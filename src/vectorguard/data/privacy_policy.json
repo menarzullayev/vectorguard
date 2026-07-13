@@ -1,0 +1,120 @@
+{
+  "langs": {
+    "en": {
+      "intro": "VectorGuard is a group-moderation shield built on one promise: we hold only the data needed to keep your chats safe, and we let you see and erase it whenever you want. We do not trade in your information, and we never store the messages you send in a chat.",
+      "contact": "VectorGuard is operated by the team behind @BugVectorNews. That channel is also where we post any change to this policy, so following it is the surest way to stay informed. Reach us there for privacy questions, data requests, or concerns.",
+      "collect": "We keep a small, fixed set of account and moderation records. Most of it is what Telegram already exposes publicly; a little of it is produced by your use of the bot, and none of it touches your offline identity:\n• <b>Your account:</b> your Telegram user ID, the interface language you choose (if any), and when your record was created. The language is a setting you give us, not a profile field.\n• <b>Verification history:</b> for each group join request — your username, display name, the group and bot involved, the outcome (pending, approved, declined, or timed out), how long you spent dragging the verification slider (an anti-cheat signal we measure), and timestamps. This is the only place we store your name or username.\n• <b>Moderation records:</b> warnings you received or issued, federation-wide bans you received or issued (with reason and who acted), and moderation-log entries where you were the target or the acting admin (action, reason, time).\n• <b>Trust and ownership:</b> groups where you are whitelisted, federations you own and their settings, federation-admin roles you hold, and groups where you added the bot (including that group's admin-configured settings).",
+      "why": "We collect this only to run the moderation features that group admins rely on, and we get it in two ways: <b>directly from you</b> when you complete a slider verification or set your language, and <b>indirectly</b> when you take part in a group or channel that uses VectorGuard and an admin acts on your account. Our lawful bases, in plain words: your <b>consent</b> (which you can withdraw with /forgetme); the <b>legitimate interest</b> of admins in protecting their communities, for which moderation data is essential; and the <b>performance of a task</b> — carrying out the specific moderation actions that group and channel admins have configured VectorGuard to enforce.",
+      "doWith": "We use your data purely to make moderation work:\n• <b>Verification:</b> the slider join-request flow decides whether a newcomer is admitted, and the slide timing helps flag automated behavior.\n• <b>Warnings:</b> we track warnings so admins can escalate fairly against repeat issues.\n• <b>Federation bans:</b> federation records let a ban in one linked group take effect across the whole federation.\n• <b>Approvals and roles:</b> whitelists let trusted members bypass restrictions, and federation-admin roles determine who can act.\n• <b>Audit trail:</b> mod-logs give admins an honest record of who did what, and when.",
+      "doNot": "Some clear lines we do not cross:\n• We <b>never</b> sell your data, and we do not share it with any outside organisation or individual.\n• We do <b>not</b> store the content of your messages or your media files — group notes, filters, and welcome texts are settings written by group admins, not a log of anyone's messages.\n• We run <b>no</b> advertising or analytics trackers, beacons, cookies, or device fingerprints.\n• VectorGuard is not meant for anyone under 13, and we do not seek out or knowingly keep their information.",
+      "retention": "We keep your account and history for as long as VectorGuard serves the groups you are part of. When you run <b>/forgetme</b>, we immediately delete the personal data that is yours to control: your approvals, your join-request history, federations you own and everything inside them, your federation-admin roles, and federation bans you issued. To be honest about the exception: moderation and safety records — warnings and mod-log entries where you are the target or the acting admin, and federation bans involving you (both those you received and those recorded against you) — are <b>kept</b> as a legitimate-interest safety record so admins can keep protecting their communities. We do not hold your personal data longer than these purposes require.",
+      "rights": "You are in control, and the tools are built into the bot:\n• <b>/getdata</b> — export everything we hold about you as machine-readable JSON plus a plain-language summary, with real group titles (where we know them) and full timestamps.\n• <b>/forgetme</b> — delete your personal data as described in Retention; this is how you withdraw your consent at any time.\nYou also have the usual GDPR rights to access, correct, and erase your data — /getdata and /forgetme cover access and erasure directly, and you can reach us via @BugVectorNews for anything else.",
+      "footer": "This policy may change over time. If we make a material change, we will post a clear notice on @BugVectorNews — check there for the latest version."
+    },
+    "uz": {
+      "intro": "VectorGuard — guruhingizni himoya qiluvchi qalqon. Bizning bitta va'damiz bor: chatlaringizni xavfsiz saqlash uchun faqat zarur bo'lgan ma'lumotni saqlaymiz, va siz uni istagan vaqtingizda ko'rishingiz hamda o'chirib tashlashingiz mumkin. Biz ma'lumotlaringiz bilan savdo qilmaymiz va chatda yuborgan xabarlaringizni hech qachon saqlamaymiz.",
+      "contact": "VectorGuard @BugVectorNews jamoasi tomonidan boshqariladi. Ushbu siyosatga kiritilgan har qanday o'zgarishni ham aynan shu kanalda e'lon qilamiz, shuning uchun unga obuna bo'lish — xabardor bo'lib turishning eng ishonchli yo'li. Maxfiylik bo'yicha savollar, ma'lumot so'rovlari yoki tashvishlaringiz bilan bizga shu yerda murojaat qiling.",
+      "collect": "Biz kichik va aniq belgilangan hisob hamda moderatsiya yozuvlarini saqlaymiz. Ularning ko'p qismi Telegram allaqachon ochiq ko'rsatib turgan ma'lumotlar; oz qismi esa botdan foydalanishingiz natijasida hosil bo'ladi, va ularning birortasi ham real hayotdagi shaxsingizga taalluqli emas:\n• <b>Hisobingiz:</b> Telegram foydalanuvchi ID'ingiz, tanlagan interfeys tilingiz (agar tanlagan bo'lsangiz) va yozuvingiz qachon yaratilgani. Til — bu siz bergan sozlama, profil maydoni emas.\n• <b>Tasdiqlash tarixi:</b> har bir guruhga qo'shilish so'rovi uchun — username'ingiz, ko'rsatiladigan ismingiz, tegishli guruh va bot, natija (kutilmoqda, tasdiqlangan, rad etilgan yoki vaqti tugagan), tasdiqlash slayderini surishga qancha vaqt sarflaganingiz (qalloblikka qarshi, biz o'lchaydigan signal) va vaqt belgilari. Ismingiz yoki username'ingizni faqat shu yerda saqlaymiz.\n• <b>Moderatsiya yozuvlari:</b> siz olgan yoki bergan ogohlantirishlar, siz olgan yoki bergan federatsiya bo'ylab banlar (sababi va kim amalga oshirgani bilan) hamda siz nishonda bo'lgan yoki admin sifatida ish yuritgan moderatsiya jurnali yozuvlari (harakat, sabab, vaqt).\n• <b>Ishonch va egalik:</b> siz oq ro'yxatga kiritilgan guruhlar, siz egalik qiladigan federatsiyalar va ularning sozlamalari, siz egallagan federatsiya-admin lavozimlari hamda siz botni qo'shgan guruhlar (o'sha guruhning admin sozlagan sozlamalari bilan).",
+      "why": "Biz bularni faqat guruh adminlari tayanadigan moderatsiya funksiyalarini ishlatish uchun to'playmiz va ularni ikki yo'l bilan olamiz: <b>bevosita sizdan</b> — slayder orqali tasdiqdan o'tganingizda yoki tilingizni tanlaganingizda, va <b>bilvosita</b> — VectorGuard'dan foydalanadigan guruh yoki kanalda ishtirok etganingizda hamda admin sizning hisobingizga nisbatan chora ko'rganida. Bizning huquqiy asoslarimiz, sodda til bilan aytganda: sizning <b>roziligingiz</b> (uni /forgetme orqali qaytarib olishingiz mumkin); adminlarning o'z hamjamiyatlarini himoya qilishdagi <b>qonuniy manfaati</b>, buning uchun moderatsiya ma'lumotlari zarur; va <b>vazifani bajarish</b> — guruh hamda kanal adminlari VectorGuard bajarishga sozlab qo'ygan aniq moderatsiya harakatlarini amalga oshirish.",
+      "doWith": "Biz ma'lumotlaringizdan faqat moderatsiyani ishlatish uchun foydalanamiz:\n• <b>Tasdiqlash:</b> slayder orqali qo'shilish so'rovi jarayoni yangi a'zoni qabul qilish yoki qilmaslikni hal qiladi, slayderni surish vaqti esa avtomatik xatti-harakatni aniqlashga yordam beradi.\n• <b>Ogohlantirishlar:</b> takroriy buzilishlarga qarshi adminlar chorani adolatli ravishda bosqichma-bosqich kuchaytira olishi uchun ogohlantirishlarni kuzatib boramiz.\n• <b>Federatsiya banlari:</b> federatsiya yozuvlari bir bog'langan guruhdagi ban butun federatsiya bo'ylab kuchga kirishiga imkon beradi.\n• <b>Tasdiqlar va lavozimlar:</b> oq ro'yxatlar ishonchli a'zolarga cheklovlarni chetlab o'tish imkonini beradi, federatsiya-admin lavozimlari esa kim chora ko'ra olishini belgilaydi.\n• <b>Audit izi:</b> moderatsiya jurnallari adminlarga kim, nima va qachon qilganini halol ko'rsatib turadi.",
+      "doNot": "Biz hech qachon buzmaydigan aniq chegaralar bor:\n• Biz ma'lumotlaringizni <b>hech qachon</b> sotmaymiz hamda hech qanday tashqi tashkilot yoki shaxs bilan bo'lishmaymiz.\n• Biz xabarlaringiz matnini yoki media fayllaringizni <b>saqlamaymiz</b> — guruh eslatmalari, filtrlar va salomlashuv matnlari bu guruh adminlari yozgan sozlamalar, hech kimning xabarlari jurnali emas.\n• Biz <b>hech qanday</b> reklama yoki analitika kuzatuvchilari, beacon'lar, cookie'lar yoxud qurilma izlaridan foydalanmaymiz.\n• VectorGuard 13 yoshgacha bo'lganlar uchun mo'ljallanmagan va biz ularning ma'lumotlarini qidirmaymiz hamda bila turib saqlab qolmaymiz.",
+      "retention": "Hisobingiz va tarixingizni VectorGuard siz a'zo bo'lgan guruhlarga xizmat qilib turgan davrgacha saqlaymiz. Siz <b>/forgetme</b> buyrug'ini ishga tushirganingizda o'zingiz boshqara oladigan shaxsiy ma'lumotlaringizni darhol o'chiramiz: tasdiqlaringizni, qo'shilish so'rovlari tarixingizni, siz egalik qiladigan federatsiyalarni va ularning ichidagi hamma narsani, federatsiya-admin lavozimlaringizni hamda siz bergan federatsiya banlarini. Istisno haqida halol bo'lamiz: moderatsiya va xavfsizlik yozuvlari — siz nishonda yoki chora ko'ruvchi admin bo'lgan ogohlantirishlar va moderatsiya jurnali yozuvlari hamda sizga aloqador federatsiya banlari (siz olganlaringiz ham, sizga nisbatan qayd etilganlari ham) — qonuniy manfaatga asoslangan xavfsizlik yozuvi sifatida <b>saqlanib qoladi</b> — bu adminlarga o'z hamjamiyatlarini himoya qilishda davom etish imkonini beradi. Shaxsiy ma'lumotlaringizni bu maqsadlar talab qilganidan uzoqroq ushlab turmaymiz.",
+      "rights": "Nazorat sizning qo'lingizda va kerakli vositalar botning o'ziga o'rnatilgan:\n• <b>/getdata</b> — biz siz haqingizda saqlaydigan hamma narsani mashina o'qiy oladigan JSON hamda sodda tildagi qisqacha xulosa ko'rinishida yuklab olasiz, unda haqiqiy guruh nomlari (bizga ma'lum bo'lsa) va to'liq vaqt belgilari bo'ladi.\n• <b>/forgetme</b> — «Saqlash» bo'limida tavsiflanganidek shaxsiy ma'lumotlaringizni o'chiradi; roziligingizni istagan vaqtda aynan shu tarzda qaytarib olasiz.\nShuningdek sizda ma'lumotlaringizni ko'rish, tuzatish va o'chirish bo'yicha odatdagi GDPR huquqlari bor — /getdata va /forgetme ko'rish hamda o'chirishni bevosita qamrab oladi, qolgan har qanday masala uchun @BugVectorNews orqali bizga murojaat qilishingiz mumkin.",
+      "footer": "Ushbu siyosat vaqt o'tishi bilan o'zgarishi mumkin. Muhim o'zgarish kiritsak, bu haqda @BugVectorNews'da aniq xabar e'lon qilamiz — eng so'nggi versiya uchun o'sha yerni kuzatib boring."
+    },
+    "ru": {
+      "intro": "VectorGuard — это защитный инструмент для модерации групп, построенный на одном простом обещании: мы храним только те данные, которые нужны для безопасности ваших чатов, и позволяем вам в любой момент их просмотреть и удалить. Мы не торгуем вашей информацией и никогда не сохраняем сообщения, которые вы отправляете в чате.",
+      "contact": "VectorGuard управляется командой, стоящей за каналом @BugVectorNews. Именно там мы публикуем любые изменения в этой политике, поэтому подписка на канал — самый надёжный способ оставаться в курсе. Пишите нам туда по вопросам конфиденциальности, запросам данных или любым сомнениям.",
+      "collect": "Мы храним небольшой, чётко определённый набор учётных и модерационных записей. Большая их часть — это то, что Telegram и так показывает публично; небольшая часть создаётся вашим использованием бота, и ничто из этого не касается вашей реальной личности:\n• <b>Ваш аккаунт:</b> ваш Telegram user ID, выбранный вами язык интерфейса (если он указан) и дату создания вашей записи. Язык — это настройка, которую вы задаёте сами, а не поле профиля.\n• <b>История проверок:</b> для каждого запроса на вступление в группу — ваше имя пользователя, отображаемое имя, группа и бот, которых это касается, результат (в ожидании, одобрено, отклонено или истекло по времени), сколько времени вы потратили на перетаскивание ползунка проверки (признак защиты от автоматизации, который мы измеряем) и временные метки. Это единственное место, где мы храним ваше имя или имя пользователя.\n• <b>Модерационные записи:</b> предупреждения, которые вы получили или вынесли, баны в рамках федерации, которые вы получили или наложили (с указанием причины и того, кто их применил), а также записи журнала модерации, где вы были объектом действия или действующим администратором (действие, причина, время).\n• <b>Доверие и владение:</b> группы, где вы в белом списке, федерации, которыми вы владеете, и их настройки, роли администратора федерации, которые у вас есть, и группы, куда вы добавили бота (включая заданные администратором настройки этой группы).",
+      "why": "Мы собираем эти данные исключительно для работы функций модерации, на которые полагаются администраторы групп, и получаем их двумя путями: <b>напрямую от вас</b>, когда вы проходите проверку ползунком или задаёте язык, и <b>косвенно</b>, когда вы участвуете в группе или канале, использующем VectorGuard, а администратор совершает действие в отношении вашего аккаунта. Наши правовые основания, проще говоря: ваше <b>согласие</b> (которое вы можете отозвать командой /forgetme); <b>законный интерес</b> администраторов в защите своих сообществ, для чего данные модерации необходимы; и <b>выполнение задачи</b> — исполнение конкретных действий модерации, которые администраторы групп и каналов настроили в VectorGuard.",
+      "doWith": "Мы используем ваши данные исключительно для того, чтобы модерация работала:\n• <b>Проверка:</b> процесс вступления с ползунком решает, будет ли допущен новый участник, а время движения ползунка помогает выявлять автоматизированное поведение.\n• <b>Предупреждения:</b> мы отслеживаем предупреждения, чтобы администраторы могли справедливо реагировать на повторные нарушения.\n• <b>Баны федерации:</b> записи федерации позволяют бану в одной связанной группе вступить в силу по всей федерации.\n• <b>Одобрения и роли:</b> белые списки позволяют доверенным участникам обходить ограничения, а роли администратора федерации определяют, кто вправе действовать.\n• <b>Журнал действий:</b> журналы модерации дают администраторам честную запись о том, кто что сделал и когда.",
+      "doNot": "Есть чёткие границы, которые мы не переступаем:\n• Мы <b>никогда</b> не продаём ваши данные и не передаём их какой-либо сторонней организации или частному лицу.\n• Мы <b>не</b> храним содержимое ваших сообщений или медиафайлы — заметки группы, фильтры и приветственные тексты являются настройками, написанными администраторами групп, а не журналом чьих-либо сообщений.\n• Мы <b>не</b> используем рекламные или аналитические трекеры, веб-маяки, файлы cookie или отпечатки устройств.\n• VectorGuard не предназначен для лиц младше 13 лет, и мы намеренно <b>не</b> собираем и не храним их данные.",
+      "retention": "Мы храним ваш аккаунт и историю столько, сколько VectorGuard обслуживает группы, в которых вы состоите. Когда вы выполняете команду <b>/forgetme</b>, мы немедленно удаляем персональные данные, которыми вы вправе управлять: ваши одобрения, историю ваших запросов на вступление, федерации, которыми вы владеете, и всё внутри них, ваши роли администратора федерации и баны федерации, которые вы наложили. Будем честны насчёт исключения: записи модерации и безопасности — предупреждения и записи журнала модерации, где вы являетесь объектом действия или действующим администратором, а также баны федерации, связанные с вами (как полученные вами, так и вынесенные вам), — <b>сохраняются</b> как запись безопасности на основании законного интереса, чтобы администраторы могли продолжать защищать свои сообщества. Мы не храним ваши персональные данные дольше, чем этого требуют указанные цели.",
+      "rights": "Контроль в ваших руках, а нужные инструменты встроены прямо в бота:\n• <b>/getdata</b> — выгрузить всё, что мы о вас храним, в виде машиночитаемого JSON плюс понятную сводку на обычном языке, с реальными названиями групп (там, где они нам известны) и полными временными метками.\n• <b>/forgetme</b> — удалить ваши персональные данные, как описано в разделе «Хранение»; именно так вы в любой момент отзываете своё согласие.\nУ вас также есть обычные права по GDPR на доступ к вашим данным, их исправление и удаление — команды /getdata и /forgetme напрямую покрывают доступ и удаление, а по всем остальным вопросам вы можете связаться с нами через @BugVectorNews.",
+      "footer": "Эта политика со временем может меняться. Если мы внесём существенное изменение, мы разместим понятное уведомление в @BugVectorNews — проверяйте канал, чтобы увидеть самую свежую версию."
+    }
+  },
+  "ui": {
+    "en": {
+      "menu_title": "VectorGuard Privacy",
+      "btn_policy": "Privacy Policy",
+      "btn_getdata": "Export My Data",
+      "btn_collect": "What We Collect",
+      "btn_rights": "Your Rights",
+      "btn_delete": "Delete My Data",
+      "cmd_policy_desc": "Read the privacy policy",
+      "cmd_getdata_desc": "Export everything we hold about you",
+      "getdata_caption": "Here is your data export, {name}. JSON plus a plain-language summary.",
+      "getdata_building": "Building your data export, one moment...",
+      "webapp_open": "Open Policy"
+    },
+    "uz": {
+      "menu_title": "VectorGuard Maxfiylik",
+      "btn_policy": "Maxfiylik siyosati",
+      "btn_getdata": "Ma'lumotni yuklash",
+      "btn_collect": "Nima to'playmiz",
+      "btn_rights": "Huquqlaringiz",
+      "btn_delete": "Ma'lumotni o'chirish",
+      "cmd_policy_desc": "Maxfiylik siyosatini o'qish",
+      "cmd_getdata_desc": "Siz haqingizdagi hamma narsani yuklash",
+      "getdata_caption": "Mana ma'lumotlaringiz eksporti, {name}. JSON va sodda tildagi xulosa.",
+      "getdata_building": "Ma'lumotlaringiz eksporti tayyorlanmoqda, bir lahza...",
+      "webapp_open": "Siyosatni ochish"
+    },
+    "ru": {
+      "menu_title": "VectorGuard Конфиденциальность",
+      "btn_policy": "Политика",
+      "btn_getdata": "Выгрузить данные",
+      "btn_collect": "Что мы собираем",
+      "btn_rights": "Ваши права",
+      "btn_delete": "Удалить данные",
+      "cmd_policy_desc": "Прочитать политику конфиденциальности",
+      "cmd_getdata_desc": "Выгрузить всё, что мы о вас храним",
+      "getdata_caption": "Вот выгрузка ваших данных, {name}. JSON и понятная сводка.",
+      "getdata_building": "Готовим выгрузку ваших данных, одну секунду...",
+      "webapp_open": "Открыть политику"
+    }
+  },
+  "headings": {
+    "contact": {
+      "uz": "Bog'lanish",
+      "ru": "Контакты",
+      "en": "Contact"
+    },
+    "collect": {
+      "uz": "Nimalarni to'playmiz",
+      "ru": "Что мы собираем",
+      "en": "What we collect"
+    },
+    "why": {
+      "uz": "Nega to'playmiz",
+      "ru": "Зачем мы это собираем",
+      "en": "Why we collect it"
+    },
+    "doWith": {
+      "uz": "Nima qilamiz",
+      "ru": "Что мы делаем",
+      "en": "What we do with it"
+    },
+    "doNot": {
+      "uz": "Nima QILMAYMIZ",
+      "ru": "Чего мы НЕ делаем",
+      "en": "What we never do"
+    },
+    "retention": {
+      "uz": "Qancha saqlaymiz",
+      "ru": "Сколько храним",
+      "en": "How long we keep it"
+    },
+    "rights": {
+      "uz": "Huquqlaringiz va vositalar",
+      "ru": "Ваши права и инструменты",
+      "en": "Your rights and tools"
+    },
+    "footer": {
+      "uz": "Siyosat o'zgarishlari",
+      "ru": "Изменения политики",
+      "en": "Changes to this policy"
+    }
+  }
+}

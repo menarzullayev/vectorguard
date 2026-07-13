@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>VectorGuard — Privacy</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #17212b);
+    --sec: var(--tg-theme-secondary-bg-color, #232e3c);
+    --text: var(--tg-theme-text-color, #f5f5f5);
+    --hint: var(--tg-theme-hint-color, #8a99a8);
+    --link: var(--tg-theme-link-color, #6ab3f3);
+    --btn: var(--tg-theme-button-color, #50a8eb);
+    --btn-text: var(--tg-theme-button-text-color, #fff);
+    --accent: #4a9eff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); padding: 16px; font-size: 15px;
+    line-height: 1.5;
+  }
+  .head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .shield { font-size: 30px; filter: drop-shadow(0 2px 6px rgba(74,158,255,.4)); }
+  h1 { font-size: 21px; margin: 0; }
+  .lead { color: var(--hint); font-size: 14px; margin: 10px 0 16px; }
+  .langs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .langs button {
+    flex: 1; background: var(--sec); color: var(--text); border: 1px solid rgba(255,255,255,.10);
+    border-radius: 10px; padding: 9px 0; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: .15s;
+  }
+  .langs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .card {
+    background: var(--sec); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px;
+    border-left: 3px solid var(--accent);
+  }
+  .card h2 { font-size: 15px; margin: 0 0 8px; color: var(--accent); }
+  .card .body { font-size: 14.5px; }
+  .card .body b { color: var(--text); }
+  .foot { color: var(--hint); font-size: 12.5px; text-align: center; margin: 18px 0 6px; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="shield">🛡</div>
+    <h1 id="title">VectorGuard</h1>
+  </div>
+  <div class="lead" id="intro"></div>
+  <div class="langs" id="langs">
+    <button data-l="uz">O'zbek</button>
+    <button data-l="ru">Русский</button>
+    <button data-l="en">English</button>
+  </div>
+  <div id="sections"></div>
+  <div class="foot">VectorGuard · @BugVectorNews</div>
+
+<script>
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+
+  var ORDER = ["contact","collect","why","doWith","doNot","retention","rights","footer"];
+  var DATA = null, CUR = "uz";
+
+  function normLang(code) {
+    if (!code) return null;
+    var b = String(code).split("-")[0].toLowerCase();
+    return (b === "uz" || b === "ru" || b === "en") ? b : null;
+  }
+  function esc(s) { return s; } // content is our own trusted policy text (allows <b>)
+  function nl2br(s) { return String(s).replace(/\n/g, "<br>"); }
+
+  function render(lang) {
+    CUR = lang;
+    document.documentElement.lang = lang;
+    var L = DATA.langs[lang], U = DATA.ui[lang], H = DATA.headings;
+    document.getElementById("title").textContent = U.menu_title || "VectorGuard";
+    document.getElementById("intro").innerHTML = nl2br(L.intro || "");
+    var out = "";
+    for (var i = 0; i < ORDER.length; i++) {
+      var k = ORDER[i];
+      var h = (H[k] && (H[k][lang] || H[k].en)) || "";
+      out += '<div class="card"><h2>' + h + '</h2><div class="body">' + nl2br(L[k] || "") + '</div></div>';
+    }
+    document.getElementById("sections").innerHTML = out;
+    var btns = document.querySelectorAll("#langs button");
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].className = (btns[j].getAttribute("data-l") === lang) ? "on" : "";
+    }
+  }
+
+  document.getElementById("langs").addEventListener("click", function (e) {
+    var l = e.target && e.target.getAttribute("data-l");
+    if (l && DATA) render(l);
+  });
+
+  fetch("/api/policy")
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      DATA = d;
+      var want = null;
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        want = normLang(tg.initDataUnsafe.user.language_code);
+      }
+      render(want || "uz");
+    })
+    .catch(function () {
+      document.getElementById("intro").textContent = "Failed to load policy. Please try again.";
+    });
+</script>
+</body>
+</html>

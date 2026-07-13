@@ -1,0 +1,27 @@
+# ── Sirlar ────────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Baza (jonli ma'lumot — hech qachon repoga tushmasin) ──────────────────
+# Diqqat: backup fayllar `vectorguard.db.bak.helpicon.221638` ko'rinishida ham
+# bo'ladi, shuning uchun naqsh `*.db.bak` EMAS, `*.db.bak*` bo'lishi shart.
+*.db
+*.db.bak*
+*.db-shm
+*.db-wal
+*.db-*
+
+# ── Python ────────────────────────────────────────────────────────────────
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+dist/
+*.egg-info/
+
+# ── Ish fayllari ──────────────────────────────────────────────────────────
+logs/
+scratchpad/

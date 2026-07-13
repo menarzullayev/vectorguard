@@ -1,0 +1,14 @@
+[Unit]
+Description=VectorGuard — aiogram bot (polling)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/nsn/Telegram/vectorguard
+ExecStart=/home/nsn/Telegram/vectorguard/.venv/bin/python -m vectorguard.bot
+EnvironmentFile=/home/nsn/Telegram/vectorguard/.env
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

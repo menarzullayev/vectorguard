@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Kirish tekshiruvi</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        var(--tg-theme-bg-color,           #17212b);
+      --card:      var(--tg-theme-secondary-bg-color, #232e3c);
+      --text:      var(--tg-theme-text-color,         #ffffff);
+      --hint:      var(--tg-theme-hint-color,         #7d8b99);
+      --line:      var(--tg-theme-section-separator-color, rgba(255,255,255,0.07));
+      --acc:       var(--tg-theme-button-color,       #3390ec);
+      --acc-t:     var(--tg-theme-button-text-color,  #ffffff);
+      --ok:        #2fb46a;
+      --ok-bg:     rgba(47,180,106,0.14);
+      --danger:    #e5484d;
+      --danger-bg: rgba(229,72,77,0.12);
+      --track:     var(--tg-theme-bg-color, #101922);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none; -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      overflow: hidden;
+    }
+    body {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 100vh;
+      padding: calc(28px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .card {
+      width: 100%; max-width: 350px;
+      background: var(--card);
+      border-radius: 24px;
+      padding: 22px 20px 18px;
+      position: relative; overflow: hidden;
+      box-shadow: 0 10px 44px rgba(0,0,0,0.28);
+    }
+
+    /* ── Group context ── */
+    .ctx { display: flex; align-items: center; gap: 12px; padding-bottom: 15px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .ctx.hidden { display: none; }
+    .avatar {
+      width: 48px; height: 48px; flex: 0 0 48px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; font-size: 19px; letter-spacing: -0.5px;
+      overflow: hidden; position: relative;
+    }
+    .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+    .ctx .meta { min-width: 0; flex: 1; }
+    .ctx .k { font-size: 11.5px; color: var(--hint); }
+    .ctx .g { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* ── Heading ── */
+    .head { text-align: center; margin-bottom: 20px; }
+    .head .ring {
+      width: 64px; height: 64px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 4px auto 16px;
+      background: color-mix(in srgb, var(--acc) 15%, transparent);
+      transition: background 0.4s, transform 0.4s cubic-bezier(.34,1.56,.64,1);
+    }
+    .head .ring svg { width: 30px; height: 30px; fill: var(--acc); transition: fill 0.3s; }
+    .head h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 6px; }
+    .head p { font-size: 13px; color: var(--hint); line-height: 1.5; max-width: 250px; margin: 0 auto; }
+
+    /* ── Slider ── */
+    .slider-wrap { width: 100%; }
+    #track {
+      position: relative; height: 60px; border-radius: 30px;
+      background: var(--track); overflow: hidden;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.18);
+      touch-action: none; outline: none;
+    }
+    #track:focus-visible { box-shadow: inset 0 1px 3px rgba(0,0,0,0.18), 0 0 0 3px color-mix(in srgb, var(--acc) 55%, transparent); }
+    #fill {
+      position: absolute; inset: 0; width: 0%; border-radius: 30px;
+      background: var(--acc); opacity: 0.16; pointer-events: none;
+    }
+    #fill.snap { transition: width 0.4s cubic-bezier(.25,.46,.45,.94); }
+
+    #slabel {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      font-size: 13.5px; font-weight: 500; color: var(--hint);
+      pointer-events: none; transition: opacity 0.2s;
+    }
+    .chev { display: inline-flex; gap: 2px; }
+    .chev i { width: 6px; height: 6px; border-top: 2px solid var(--acc); border-right: 2px solid var(--acc); transform: rotate(45deg); opacity: .3; animation: chevWave 1.4s infinite; }
+    .chev i:nth-child(2) { animation-delay: .16s; }
+    .chev i:nth-child(3) { animation-delay: .32s; }
+    @keyframes chevWave { 0%,100% { opacity: .22; } 50% { opacity: .85; } }
+
+    #handle {
+      position: absolute; top: 5px; left: 5px;
+      width: 50px; height: 50px; border-radius: 50%;
+      background: var(--acc);
+      box-shadow: 0 3px 14px color-mix(in srgb, var(--acc) 50%, transparent);
+      display: flex; align-items: center; justify-content: center;
+      cursor: grab; z-index: 2;
+      transition: transform 0.16s cubic-bezier(.34,1.56,.64,1), box-shadow 0.2s, background 0.3s;
+    }
+    #handle:active { cursor: grabbing; }
+    #handle svg { width: 22px; height: 22px; fill: #fff; pointer-events: none; }
+    #handle .ck { display: none; }
+    #track.done #handle { background: var(--ok); box-shadow: 0 3px 18px rgba(47,180,106,0.5); cursor: default; }
+    #track.done #handle .ar { display: none; }
+    #track.done #handle .ck { display: block; }
+    #track.done #fill { background: var(--ok); opacity: 0.2; }
+
+    /* Idle hint */
+    #track.hint #handle { animation: nudge 1.5s ease-in-out infinite; }
+    #track.hint #fill   { animation: shimmer 1.9s ease-in-out infinite; }
+    @keyframes nudge   { 0%,100% { transform: translateX(0); } 55% { transform: translateX(9px); } }
+    @keyframes shimmer { 0%,100% { opacity: .10; } 50% { opacity: .22; } }
+
+    .spinner { display: none; width: 22px; height: 22px; border: 2.5px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Challenge (button / math) ── */
+    .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .opt {
+      min-width: 66px; padding: 13px 20px; border-radius: 14px;
+      background: var(--track); color: var(--text);
+      font-size: 15px; font-weight: 600; border: 1px solid var(--line);
+      cursor: pointer; transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    }
+    .opt:active { transform: scale(0.96); }
+    .opt.primary { background: var(--acc); color: var(--acc-t); border-color: transparent; box-shadow: 0 3px 14px color-mix(in srgb, var(--acc) 45%, transparent); }
+    .opt.wrong { border-color: var(--danger); color: var(--danger); animation: shake 0.35s; }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+    /* ── Footer ── */
+    .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+    .badge { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--hint); }
+    .badge svg { width: 13px; height: 13px; fill: var(--hint); }
+    .chip { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--hint); background: var(--track); padding: 4px 9px; border-radius: 20px; }
+    .chip svg { width: 11px; height: 11px; fill: var(--hint); }
+    .chip.urgent { color: var(--danger); }
+
+    /* ── Result screens ── */
+    #screen-ok, #screen-error, #screen-noauth { display: none; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 12px 6px; }
+    .res-ring { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+    .res-ring.ok { background: var(--ok-bg); } .res-ring.ok svg { fill: var(--ok); }
+    .res-ring.err { background: var(--danger-bg); } .res-ring.err svg { fill: var(--danger); }
+    .res-ring svg { width: 36px; height: 36px; }
+    #screen-ok h2 { font-size: 19px; font-weight: 700; color: var(--ok); }
+    #screen-error h2, #screen-noauth h2 { font-size: 18px; font-weight: 700; }
+    .sub-sm { font-size: 13px; color: var(--hint); line-height: 1.5; max-width: 250px; }
+    .btn-retry { margin-top: 8px; padding: 11px 26px; border-radius: 13px; background: var(--acc); color: var(--acc-t); font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: transform 0.12s; }
+    .btn-retry:active { transform: scale(0.96); }
+
+    @keyframes pop  { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .anim-in { animation: fadeIn 0.32s cubic-bezier(.25,.46,.45,.94) both; }
+    .pop-in  { animation: pop 0.5s cubic-bezier(.34,1.56,.64,1) both; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #track.hint #handle, #track.hint #fill, .chev i,
+      .anim-in, .pop-in, .opt.wrong { animation: none !important; }
+      #fill.snap, #handle { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- ── NO AUTH ── -->
+  <div id="screen-noauth">
+    <div class="res-ring err">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9A7.965 7.965 0 0 1 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69l11.21-11.21A7.965 7.965 0 0 1 20 12c0 4.42-3.58 8-8 8z"/></svg>
+    </div>
+    <h2 id="txt-noauth-title">Kirish cheklangan</h2>
+    <p class="sub-sm" id="txt-noauth-sub">Bu sahifa faqat Telegram orqali guruhga kirish so'rovi yuborilganda ochiladi.</p>
+  </div>
+
+  <!-- ── MAIN ── -->
+  <div id="screen-main">
+    <div class="ctx hidden" id="ctx">
+      <div class="avatar" id="avatar"><span id="avatar-txt">G</span><img id="avatar-img" alt=""></div>
+      <div class="meta">
+        <div class="k" id="txt-ctx-join">Siz qo'shilmoqchisiz</div>
+        <div class="g" id="ctx-group">—</div>
+      </div>
+    </div>
+
+    <div class="head">
+      <div class="ring" id="lockRing">
+        <svg id="lockIcon" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+      </div>
+      <h1 id="txt-main-title">Tasdiqlang va kiring</h1>
+      <p id="txt-main-sub">Odam ekaningizni bildirish uchun tugmani oxirigacha suring</p>
+    </div>
+
+    <div class="slider-wrap" id="sliderWrap">
+      <div id="track" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Tasdiqlash uchun suring">
+        <div id="fill"></div>
+        <div id="slabel">
+          <span id="txt-slide">Suring</span>
+          <span class="chev"><i></i><i></i><i></i></span>
+        </div>
+        <div id="handle">
+          <svg class="ar" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+          <svg class="ck" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+          <div class="spinner" id="spinner"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="choices" id="choices" style="display:none;"></div>
+
+    <div class="foot">
+      <span class="badge">
+        <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 4l5 2.18V11c0 3.5-2.33 6.79-5 7.93C9.33 17.79 7 14.5 7 11V7.18L12 5z"/></svg>
+        <span id="txt-badge">Telegram himoyasi</span>
+      </span>
+      <span class="chip" id="chip" style="display:none;">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 11h-2V6h2v7z"/></svg>
+        <span id="countdown">5:00</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- ── SUCCESS ── -->
+  <div id="screen-ok">
+    <div class="res-ring ok pop-in"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+    <h2 id="txt-ok-title">Xush kelibsiz!</h2>
+    <p class="sub-sm" id="txt-ok-sub">Siz guruhga qabul qilindingiz. Oyna yopilmoqda…</p>
+  </div>
+
+  <!-- ── ERROR ── -->
+  <div id="screen-error">
+    <div class="res-ring err"><svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg></div>
+    <h2 id="txt-err-title">Xatolik yuz berdi</h2>
+    <p class="sub-sm" id="errorMsg">Iltimos, qayta urinib ko'ring.</p>
+    <button class="btn-retry" id="retryBtn">Qayta urinish</button>
+  </div>
+
+  <div aria-live="polite" class="sr-only" id="live" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const tg = window.Telegram?.WebApp;
+
+  // ── i18n ──────────────────────────────────────────────────────────────────
+  const I18N = {
+    uz: {
+      ctxJoin: "Siz qo'shilmoqchisiz",
+      noauthTitle: 'Kirish cheklangan',
+      noauthSub: "Bu sahifa faqat Telegram orqali guruhga kirish so'rovi yuborilganda ochiladi.",
+      mainTitle: 'Tasdiqlang va kiring',
+      mainSub: "Odam ekaningizni bildirish uchun tugmani oxirigacha suring",
+      slide: 'Suring',
+      badge: 'Telegram himoyasi',
+      okTitle: 'Xush kelibsiz!',
+      okSub: 'Siz guruhga qabul qilindingiz. Oyna yopilmoqda…',
+      errTitle: 'Xatolik yuz berdi',
+      retry: 'Qayta urinish',
+      errFast: "Juda tez! Iltimos, sekinroq suring.",
+      errNet: "Tarmoq xatoligi. Internetni tekshiring.",
+      errServer: "Server xatoligi. Qayta urinib ko'ring.",
+      errExpired: "Vaqt tugadi. Guruhga qaytib, qayta urinib ko'ring.",
+      btnSub: "Guruhga kirish uchun tugmani bosing",
+      btnHuman: "Men robot emasman",
+      mathSub: "Guruhga kirish uchun to'g'ri javobni tanlang:  {q} = ?",
+      mathWrong: "Noto'g'ri. Yana urinib ko'ring.",
+      okAnnounce: 'Tasdiqlandi',
+    },
+    ru: {
+      ctxJoin: 'Вы вступаете в',
+      noauthTitle: 'Доступ ограничен',
+      noauthSub: 'Эта страница открывается только при запросе на вступление через Telegram.',
+      mainTitle: 'Подтвердите вход',
+      mainSub: 'Потяните кнопку до конца, чтобы подтвердить, что вы человек',
+      slide: 'Потяните',
+      badge: 'Защита Telegram',
+      okTitle: 'Добро пожаловать!',
+      okSub: 'Вы приняты в группу. Окно закрывается…',
+      errTitle: 'Произошла ошибка',
+      retry: 'Повторить',
+      errFast: 'Слишком быстро! Потяните медленнее.',
+      errNet: 'Ошибка сети. Проверьте интернет.',
+      errServer: 'Ошибка сервера. Попробуйте снова.',
+      errExpired: 'Время истекло. Вернитесь и попробуйте снова.',
+      btnSub: 'Нажмите кнопку, чтобы войти в группу',
+      btnHuman: 'Я не робот',
+      mathSub: 'Выберите правильный ответ:  {q} = ?',
+      mathWrong: 'Неверно. Попробуйте снова.',
+      okAnnounce: 'Подтверждено',
+    },
+    en: {
+      ctxJoin: "You're joining",
+      noauthTitle: 'Access restricted',
+      noauthSub: 'This page opens only when a join request is sent through Telegram.',
+      mainTitle: 'Verify to join',
+      mainSub: 'Slide the button all the way to prove you are human',
+      slide: 'Slide',
+      badge: 'Secured by Telegram',
+      okTitle: 'Welcome!',
+      okSub: 'You have been admitted to the group. Closing…',
+      errTitle: 'Something went wrong',
+      retry: 'Try again',
+      errFast: 'Too fast! Please slide slower.',
+      errNet: 'Network error. Check your connection.',
+      errServer: 'Server error. Please try again.',
+      errExpired: 'Time expired. Go back and try again.',
+      btnSub: 'Tap the button to join the group',
+      btnHuman: "I'm not a robot",
+      mathSub: 'Pick the correct answer to join:  {q} = ?',
+      mathWrong: 'Wrong. Try again.',
+      okAnnounce: 'Verified',
+    },
+  };
+  const pickLang = () => {
+    const c = (tg?.initDataUnsafe?.user?.language_code || 'en').split('-')[0].toLowerCase();
+    return I18N[c] ? c : 'en';
+  };
+  const L = I18N[pickLang()];
+  const $ = (id) => document.getElementById(id);
+
+  const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  setTxt('txt-ctx-join', L.ctxJoin);
+  setTxt('txt-noauth-title', L.noauthTitle); setTxt('txt-noauth-sub', L.noauthSub);
+  setTxt('txt-main-title', L.mainTitle); setTxt('txt-main-sub', L.mainSub);
+  setTxt('txt-slide', L.slide); setTxt('txt-badge', L.badge);
+  setTxt('txt-ok-title', L.okTitle); setTxt('txt-ok-sub', L.okSub);
+  setTxt('txt-err-title', L.errTitle); setTxt('retryBtn', L.retry);
+  $('track').setAttribute('aria-label', L.slide);
+
+  const announce = (m) => { const el = $('live'); if (el) el.textContent = m; };
+
+  // ── Screens ────────────────────────────────────────────────────────────────
+  function show(id) {
+    ['screen-main', 'screen-ok', 'screen-error', 'screen-noauth'].forEach(s => { $(s).style.display = 'none'; });
+    const el = $(id); el.style.display = 'flex';
+    if (id !== 'screen-main') el.classList.add('anim-in');
+  }
+  $('screen-main').style.display = 'flex';
+  $('screen-main').style.flexDirection = 'column';
+
+  // ── Guard ───────────────────────────────────────────────────────────────────
+  if (!tg || !tg.initData) { show('screen-noauth'); return; }
+
+  tg.ready(); tg.expand();
+  if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+  try { tg.setHeaderColor(tg.themeParams?.secondary_bg_color ? 'secondary_bg_color' : 'bg_color'); } catch (_) {}
+  try { tg.setBackgroundColor('bg_color'); } catch (_) {}
+
+  const haptic = {
+    tick:    () => { try { tg.HapticFeedback?.impactOccurred('light'); } catch (_) {} },
+    soft:    () => { try { tg.HapticFeedback?.impactOccurred('soft'); } catch (_) {} },
+    success: () => { try { tg.HapticFeedback?.notificationOccurred('success'); } catch (_) {} },
+    error:   () => { try { tg.HapticFeedback?.notificationOccurred('error'); } catch (_) {} },
+  };
+
+  // ── Params ──────────────────────────────────────────────────────────────────
+  const params    = new URLSearchParams(location.search);
+  const chatId     = params.get('cid') || '';
+  const botId      = params.get('bid') || '';
+  const nonce      = params.get('n') || '';
+  const verifyUrl  = params.get('verify_url') || '/verify';
+  const captchaMode = (params.get('mode') || 'slider').toLowerCase();
+  const groupName  = (params.get('gn') || '').trim();
+  const timeoutMin = Math.max(1, parseInt(params.get('to') || '5', 10) || 5);
+
+  // ── Group context ────────────────────────────────────────────────────────────
+  if (groupName) {
+    $('ctx-group').textContent = groupName;
+    const av = $('avatar'), avTxt = $('avatar-txt'), avImg = $('avatar-img');
+    avTxt.textContent = [...groupName][0]?.toUpperCase() || 'G';
+    let h = 0; for (const ch of groupName) h = (h * 31 + ch.charCodeAt(0)) % 360;
+    av.style.background = `linear-gradient(135deg, hsl(${h}, 68%, 55%), hsl(${(h + 42) % 360}, 64%, 46%))`;
+    $('ctx').classList.remove('hidden');
+    if (chatId && botId) {
+      avImg.addEventListener('load', () => { avImg.style.display = 'block'; });
+      avImg.addEventListener('error', () => { avImg.style.display = 'none'; });
+      avImg.src = `/webapp/gphoto?cid=${encodeURIComponent(chatId)}&bid=${encodeURIComponent(botId)}`;
+    }
+  }
+
+  // ── Countdown ─────────────────────────────────────────────────────────────────
+  let remaining = timeoutMin * 60;
+  const cd = $('countdown');
+  $('chip').style.display = 'flex';
+  cd.textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+  const cdTimer = setInterval(() => {
+    if (done) { clearInterval(cdTimer); return; }
+    remaining = Math.max(0, remaining - 1);
+    cd.textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+    if (remaining <= 30) $('chip').classList.add('urgent');
+    if (remaining === 0) { clearInterval(cdTimer); if (!done) showError(L.errExpired, false); }
+  }, 1000);
+
+  // ── Slider ─────────────────────────────────────────────────────────────────────
+  const track = $('track'), handle = $('handle'), fill = $('fill'),
+        slabel = $('slabel'), spinner = $('spinner'),
+        lockIcon = $('lockIcon');
+  const ACC_RGB = getComputedStyle(document.documentElement).getPropertyValue('--acc') || '#3390ec';
+  const A = hexToRgb(ACC_RGB.trim()) || [51, 144, 236];
+  const OKC = [47, 180, 106];
+
+  const PAD = 5;
+  let maxLeft = 0, dragging = false, done = false, startX = 0, posAtStart = 0, curPos = 0, slideStart = 0, lastTick = -1, hintTimer = null;
+
+  function hexToRgb(h) {
+    const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h);
+    return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null;
+  }
+  const lerp = (a, b, t) => Math.round(a + (b - a) * t);
+  const mix = (t) => `rgb(${lerp(A[0], OKC[0], t)},${lerp(A[1], OKC[1], t)},${lerp(A[2], OKC[2], t)})`;
+
+  const recalc = () => { maxLeft = track.offsetWidth - handle.offsetWidth - PAD * 2; };
+  requestAnimationFrame(() => { recalc(); armHint(); });
+  window.addEventListener('resize', recalc);
+
+  function setPos(pos, pct) {
+    handle.style.transform = `translateX(${pos}px)`;
+    fill.style.width = pct + '%';
+    slabel.style.opacity = Math.max(0, 1 - pct / 42);
+    track.setAttribute('aria-valuenow', Math.round(pct));
+    const t = Math.max(0, Math.min(1, (pct - 45) / 55));
+    if (!track.classList.contains('done')) { fill.style.background = mix(t); handle.style.background = mix(t); }
+    const tk = Math.floor(pct / 25);
+    if (tk !== lastTick && tk > 0 && !done) { lastTick = tk; haptic.tick(); }
+  }
+
+  function armHint() {
+    clearTimeout(hintTimer); track.classList.remove('hint');
+    hintTimer = setTimeout(() => { if (!dragging && !done && curPos < 4) track.classList.add('hint'); }, 1700);
+  }
+  const clearHint = () => { clearTimeout(hintTimer); track.classList.remove('hint'); };
+
+  function onStart(x) {
+    if (done) return;
+    dragging = true; startX = x; posAtStart = curPos; slideStart = Date.now();
+    clearHint(); handle.style.transition = 'none'; fill.classList.remove('snap'); fill.style.transition = 'none';
+    haptic.tick();
+  }
+  function onMove(x) {
+    if (!dragging) return;
+    recalc();
+    let pos = Math.max(0, Math.min(posAtStart + (x - startX), maxLeft));
+    curPos = pos;
+    const pct = maxLeft > 0 ? (pos / maxLeft) * 100 : 0;
+    setPos(pos, pct);
+    if (pos >= maxLeft) { dragging = false; onComplete(); }
+  }
+  function onEnd() {
+    if (!dragging) return;
+    dragging = false; curPos = 0; lastTick = -1;
+    handle.style.transition = 'transform 0.42s cubic-bezier(.34,1.56,.64,1), background 0.3s';
+    fill.classList.add('snap');
+    setPos(0, 0); haptic.soft(); armHint();
+  }
+
+  handle.addEventListener('pointerdown', e => { e.preventDefault(); try { handle.setPointerCapture(e.pointerId); } catch (_) {} onStart(e.clientX); });
+  window.addEventListener('pointermove', e => onMove(e.clientX));
+  window.addEventListener('pointerup', onEnd);
+  window.addEventListener('pointercancel', onEnd);
+
+  // Keyboard a11y
+  track.addEventListener('keydown', e => {
+    if (done) return; recalc();
+    if (e.key === 'ArrowRight') { e.preventDefault(); curPos = Math.min(maxLeft, curPos + maxLeft / 8); setPos(curPos, curPos / maxLeft * 100); if (curPos >= maxLeft) onComplete(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); curPos = Math.max(0, curPos - maxLeft / 8); setPos(curPos, curPos / maxLeft * 100); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); curPos = maxLeft; setPos(maxLeft, 100); onComplete(); }
+  });
+
+  function onComplete() {
+    if (done) return;
+    done = true; clearHint();
+    const slideMs = Date.now() - slideStart;
+    track.classList.add('done');
+    handle.style.transition = 'transform 0.16s ease, background 0.3s';
+    setPos(maxLeft, 100);
+    setTimeout(() => { lockIcon && (lockIcon.style.display = 'none'); }, 200);
+    // brief check flash, then spinner while verifying
+    setTimeout(() => {
+      handle.querySelector('.ck').style.display = 'none';
+      spinner.style.display = 'block';
+    }, 420);
+    haptic.success();
+    submitVerify(slideMs);
+  }
+
+  // ── Verify POST ──────────────────────────────────────────────────────────────
+  async function submitVerify(slideMs) {
+    try {
+      const res = await fetch(verifyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          init_data: tg.initData,
+          chat_id: parseInt(chatId, 10),
+          bot_id: parseInt(botId, 10),
+          nonce: nonce,
+          slide_ms: slideMs,
+        }),
+      });
+      let json = {}; try { json = await res.json(); } catch (_) {}
+      if (res.ok && json.ok) showSuccess();
+      else showError(res.status === 429 ? L.errFast : L.errServer);
+    } catch (_) {
+      showError(L.errNet);
+    }
+  }
+
+  // ── Challenge modes (button / math) ──────────────────────────────────────────
+  function setupChallenge(m) {
+    $('sliderWrap').style.display = 'none';
+    const host = $('choices'); host.style.display = 'flex';
+    const sub = $('txt-main-sub');
+    const shownAt = Date.now();
+    const mk = (label, cls, onClick) => {
+      const b = document.createElement('button');
+      b.className = 'opt' + (cls ? ' ' + cls : '');
+      b.textContent = label; b.addEventListener('click', onClick);
+      return b;
+    };
+    if (m === 'button') {
+      if (sub) sub.textContent = L.btnSub;
+      host.appendChild(mk(L.btnHuman, 'primary', () => submitVerify(Date.now() - shownAt)));
+    } else {
+      const a = 2 + Math.floor(Math.random() * 8), c = 2 + Math.floor(Math.random() * 8), ans = a + c;
+      if (sub) sub.textContent = L.mathSub.replace('{q}', a + ' + ' + c);
+      const opts = [ans, ans + 1, ans - 1, ans + 2];
+      for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+      opts.forEach(o => host.appendChild(mk(String(o), '', (e) => {
+        if (o === ans) submitVerify(Date.now() - shownAt);
+        else { e.target.classList.add('wrong'); haptic.error(); setTimeout(() => e.target.classList.remove('wrong'), 500); }
+      })));
+    }
+  }
+  if (captchaMode === 'button' || captchaMode === 'math') { $('chip').style.marginTop = '20px'; setupChallenge(captchaMode); }
+
+  // ── Result handlers ──────────────────────────────────────────────────────────
+  function showSuccess() {
+    clearInterval(cdTimer);
+    if (groupName) $('txt-ok-sub').textContent = L.okSub;
+    announce(L.okAnnounce);
+    show('screen-ok');
+    setTimeout(() => { try { tg.close(); } catch (_) {} }, 2200);
+  }
+  function showError(msg, allowRetry = true) {
+    haptic.error();
+    $('errorMsg').textContent = msg;
+    $('retryBtn').style.display = allowRetry ? '' : 'none';
+    show('screen-error');
+    if (allowRetry) resetSlider();
+  }
+  function resetSlider() {
+    done = false; curPos = 0; lastTick = -1;
+    track.classList.remove('done');
+    handle.querySelector('.ck').style.display = '';
+    lockIcon && (lockIcon.style.display = '');
+    spinner.style.display = 'none';
+    handle.style.transition = 'transform 0.42s cubic-bezier(.34,1.56,.64,1), background 0.3s';
+    fill.classList.add('snap');
+    setPos(0, 0);
+  }
+  $('retryBtn').addEventListener('click', () => {
+    if (captchaMode === 'slider') { show('screen-main'); armHint(); }
+    else { show('screen-main'); }
+  });
+
+})();
+</script>
+</body>
+</html>

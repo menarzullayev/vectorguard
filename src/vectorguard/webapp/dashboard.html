@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>VectorGuard Dashboard</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #17212b);
+    --sec: var(--tg-theme-secondary-bg-color, #232e3c);
+    --text: var(--tg-theme-text-color, #f5f5f5);
+    --hint: var(--tg-theme-hint-color, #8a99a8);
+    --link: var(--tg-theme-link-color, #6ab3f3);
+    --btn: var(--tg-theme-button-color, #50a8eb);
+    --btn-text: var(--tg-theme-button-text-color, #fff);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); padding: 14px; font-size: 15px;
+  }
+  h1 { font-size: 19px; margin: 4px 0 14px; }
+  h2 { font-size: 16px; margin: 18px 0 8px; }
+  .hint { color: var(--hint); font-size: 13px; }
+  .card {
+    background: var(--sec); border-radius: 12px; padding: 14px; margin-bottom: 10px;
+  }
+  .group { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .group:active { opacity: .7; }
+  .group .chev { color: var(--hint); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+  .stat { background: var(--sec); border-radius: 10px; padding: 12px; }
+  .stat .n { font-size: 22px; font-weight: 700; }
+  .stat .l { color: var(--hint); font-size: 12px; margin-top: 2px; }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0;
+         border-bottom: 1px solid rgba(255,255,255,.06); }
+  .row:last-child { border-bottom: 0; }
+  label { color: var(--hint); font-size: 13px; }
+  select, textarea, input {
+    background: var(--bg); color: var(--text); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 8px; padding: 8px; font-size: 14px; font-family: inherit; width: 100%;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  .sw { position: relative; width: 46px; height: 26px; flex: 0 0 auto; }
+  .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .sw span {
+    position: absolute; inset: 0; background: #55606b; border-radius: 26px; transition: .2s;
+  }
+  .sw span::before {
+    content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: .2s;
+  }
+  .sw input:checked + span { background: var(--btn); }
+  .sw input:checked + span::before { transform: translateX(20px); }
+  button.save {
+    background: var(--btn); color: var(--btn-text); border: 0; border-radius: 8px;
+    padding: 8px 14px; font-size: 14px; margin-top: 8px; cursor: pointer;
+  }
+  .back { color: var(--link); cursor: pointer; margin-bottom: 10px; display: inline-block; }
+  #toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(60px);
+    background: #2ea043; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 14px;
+    transition: transform .25s; z-index: 9;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  .field { margin: 10px 0; }
+  .field label { display: block; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div id="app"><p class="hint">Yuklanmoqda…</p></div>
+<div id="toast"></div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const INIT = tg?.initData || "";
+const app = document.getElementById("app");
+const toastEl = document.getElementById("toast");
+
+function esc(s){ return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function toast(msg){ toastEl.textContent = msg; toastEl.classList.add("show"); setTimeout(()=>toastEl.classList.remove("show"), 1800); }
+
+async function api(path, extra){
+  const res = await fetch(path, {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ init_data: INIT, ...(extra||{}) })
+  });
+  if (!res.ok) throw new Error((await res.json().catch(()=>({}))).detail || res.status);
+  return res.json();
+}
+
+async function loadGroups(){
+  app.innerHTML = `<h1>🛡 VectorGuard</h1><p class="hint">Guruhlaringiz</p><div id="gl"><p class="hint">…</p></div>`;
+  try {
+    const { groups } = await api("/api/dashboard/groups");
+    const gl = document.getElementById("gl");
+    if (!groups.length){ gl.innerHTML = `<p class="hint">Siz admin bo'lgan guruh topilmadi. Botni guruhga admin qiling.</p>`; return; }
+    gl.innerHTML = groups.map(g =>
+      `<div class="card group" onclick="loadGroup(${g.id})"><span>${esc(g.title)}</span><span class="chev">›</span></div>`
+    ).join("");
+  } catch(e){ app.innerHTML = `<p class="hint">Xatolik: ${esc(e.message)}</p>`; }
+}
+
+async function loadGroup(id){
+  app.innerHTML = `<span class="back" onclick="loadGroups()">‹ Guruhlar</span><p class="hint">…</p>`;
+  try {
+    const { settings, stats } = await api("/api/dashboard/group", { group_id: id });
+    render(id, settings, stats);
+  } catch(e){ app.innerHTML = `<span class="back" onclick="loadGroups()">‹ Guruhlar</span><p class="hint">Xatolik: ${esc(e.message)}</p>`; }
+}
+
+function statCard(n, l){ return `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`; }
+
+function render(id, s, st){
+  const langs = [["","auto"],["uz","🇺🇿"],["ru","🇷🇺"],["en","🇬🇧"]];
+  app.innerHTML = `
+    <span class="back" onclick="loadGroups()">‹ Guruhlar</span>
+    <h1>${esc(s.title)}</h1>
+    <div class="grid">
+      ${statCard(st.total, "Jami so'rov")}
+      ${statCard(st.conversion + "%", "Konversiya")}
+      ${statCard(st.bots_stopped, "To'xtatilgan")}
+      ${statCard(st.joins_7d, "7 kun kirish")}
+      ${statCard(st.avg_slide + "ms", "O'rt. slider")}
+      ${statCard(st.bans + st.kicks, "Ban/kick")}
+    </div>
+    <div class="card">
+      <div class="row"><label>Tekshiruv muddati</label>
+        <select id="timeout" style="width:auto" onchange="setF(${id},'verify_timeout_min',this.value)">
+          ${[3,5,10,15].map(m=>`<option value="${m}" ${s.verify_timeout_min==m?"selected":""}>${m} min</option>`).join("")}
+        </select></div>
+      <div class="row"><label>Til</label>
+        <select id="lang" style="width:auto" onchange="setF(${id},'language',this.value)">
+          ${langs.map(([c,l])=>`<option value="${c}" ${s.language==c?"selected":""}>${l}</option>`).join("")}
+        </select></div>
+      <div class="row"><label>Service xabar tozalash</label>
+        <div class="sw"><input type="checkbox" ${s.clean_service?"checked":""} onchange="setF(${id},'clean_service',this.checked)"><span></span></div></div>
+      <div class="row"><label>Link filtri</label>
+        <div class="sw"><input type="checkbox" ${s.filter_links?"checked":""} onchange="setF(${id},'filter_links',this.checked)"><span></span></div></div>
+    </div>
+    <div class="card">
+      <div class="field"><label>Welcome xabar</label>
+        <textarea id="wm">${esc(s.welcome_message)}</textarea>
+        <button class="save" onclick="setF(${id},'welcome_message',document.getElementById('wm').value)">Saqlash</button></div>
+      <div class="field"><label>Qoidalar (/rules)</label>
+        <textarea id="rt">${esc(s.rules_text)}</textarea>
+        <button class="save" onclick="setF(${id},'rules_text',document.getElementById('rt').value)">Saqlash</button></div>
+    </div>`;
+}
+
+async function setF(id, field, value){
+  try { await api("/api/dashboard/setting", { group_id: id, field, value }); toast("✓ Saqlandi"); }
+  catch(e){ toast("✗ " + e.message); }
+}
+
+if (!INIT) app.innerHTML = `<p class="hint">Bu sahifa Telegram ichida ochilishi kerak.</p>`;
+else loadGroups();
+</script>
+</body>
+</html>

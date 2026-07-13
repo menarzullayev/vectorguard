@@ -1,0 +1,57 @@
+"""Prometheus metrikalari — join/verify/slider/kick kuzatuvi.
+
+/metrics endpoint orqali Prometheus scrape qiladi. Grafana'da grafik quriladi:
+join count, approve rate, slider konversiya, o'rtacha slayder vaqti.
+"""
+
+from prometheus_client import Counter, Gauge, Histogram
+
+# Join request'lar — result: pending | approved | declined | timeout
+join_requests_total = Counter(
+    "vectorguard_join_requests_total",
+    "Guruhga kirish so'rovlari (natija bo'yicha)",
+    ["result"],
+)
+
+# Verify urinishlari — result: success | too_fast | invalid | rate_limited | not_found
+verify_total = Counter(
+    "vectorguard_verify_total",
+    "Slayder verify urinishlari (natija bo'yicha)",
+    ["result"],
+)
+
+# Slayder tortish vaqti (ms) — konversiya va anti-cheat tahlili
+slide_ms = Histogram(
+    "vectorguard_slide_ms",
+    "Slayder tortish davomiyligi (ms)",
+    buckets=[50, 100, 150, 300, 500, 1000, 2000, 5000],
+)
+
+# Timeout sweep kick'lari
+kicks_total = Counter("vectorguard_kicks_total", "Timeout tufayli chiqarilganlar")
+
+# Faol guruhlar (bot admin bo'lgan) — /health yangilaydi
+active_groups = Gauge("vectorguard_active_groups", "Bot faol bo'lgan guruhlar soni")
+
+# Telegram API chidamliligi
+tg_retries_total = Counter(
+    "vectorguard_tg_retries_total",
+    "Telegram API transient xatoda qayta urinishlar (metod bo'yicha)",
+    ["method"],
+)
+circuit_opens_total = Counter(
+    "vectorguard_circuit_opens_total",
+    "Circuit breaker ochilishlari (bot bo'yicha)",
+    ["bot_id"],
+)
+
+# Anti-flood mute'lari
+flood_mutes_total = Counter("vectorguard_flood_mutes_total", "Flood uchun mute qilinganlar")
+
+# Moderatsiya harakatlari (ban/mute/kick/warn/...) — action bo'yicha
+mod_actions_total = Counter(
+    "vectorguard_mod_actions_total", "Moderatsiya harakatlari (tur bo'yicha)", ["action"]
+)
+
+# A'zolar dinamikasi — guruhdan chiqqanlar (join_requests_total{approved} kirishni beradi)
+members_left_total = Counter("vectorguard_members_left_total", "Guruhdan chiqqan a'zolar")

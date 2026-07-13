@@ -1,0 +1,526 @@
+"""Admin boshqaruv paneli (shaxsiy chat) — guruh tanlash + inline sozlamalar.
+
+Oqim: /panel → admin guruhlari ro'yxati → guruh tanlash → panel
+      (Statistika · Welcome · Timeout · Til). Hammasi inline, xabar edit bilan.
+"""
+
+import html
+import logging
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from aiogram import BaseMiddleware, Bot, F, Router
+from aiogram.filters import Command, StateFilter
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.types import CallbackQuery, Message, TelegramObject
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from vectorguard.bot.keyboards import (
+    groups_keyboard,
+    lang_keyboard,
+    locks_keyboard,
+    panel_keyboard,
+    rules_keyboard,
+    stats_keyboard,
+    timeout_keyboard,
+    welcome_keyboard,
+)
+from vectorguard.db.models import Group, Lock
+from vectorguard.i18n import t
+from vectorguard.services.analytics import extended_stats
+from vectorguard.services.user_lang import resolve_lang
+
+log = logging.getLogger(__name__)
+router = Router(name="panel")
+
+
+class WelcomeFSM(StatesGroup):
+    waiting = State()
+
+
+class RulesFSM(StatesGroup):
+    waiting = State()
+
+
+# ── Helper'lar ────────────────────────────────────────────────────────────────
+
+async def _admin_groups(
+    session: AsyncSession, bot: Bot, user_id: int
+) -> list[tuple[int, str]]:
+    """Foydalanuvchi admin/creator bo'lgan, bot hozir mavjud guruhlar."""
+    result = await session.execute(select(Group).where(Group.bot_present.is_(True)))
+    out: list[tuple[int, str]] = []
+    for g in result.scalars().all():
+        try:
+            member = await bot.get_chat_member(g.id, user_id)
+        except Exception:
+            continue
+        if member.status in ("administrator", "creator"):
+            out.append((g.id, g.title))
+    return out
+
+
+async def _is_group_admin(bot: Bot, group_id: int, user_id: int) -> bool:
+    try:
+        member = await bot.get_chat_member(group_id, user_id)
+    except Exception:
+        return False
+    return member.status in ("administrator", "creator")
+
+
+# Guruh-doir panel callback prefikslari — presser HAR SAFAR admin ekani tekshiriladi
+# (aks holda demote qilingan/eski panel tugmasini ushlab turgan foydalanuvchi guruh
+# sozlamalarini o'zgartira olardi — authz teshigi).
+_PANEL_PREFIXES = ("p:", "ts:", "ls:", "lk:", "wc:", "rc:", "cs:", "fl:", "ae:", "aa:", "g:")
+
+
+def _panel_group_id(data: str) -> int | None:
+    """Panel callback_data'sidan guruh id'ini ajratadi (turli formatlar)."""
+    if data == "g:home":
+        return None
+    if data.startswith("p:"):          # p:sub:GID
+        tail = data.rsplit(":", 1)[1]
+    elif data.startswith(_PANEL_PREFIXES):  # ts:GID:x, ls:GID:x, lk:GID:x, wc:GID, cs:GID, g:GID
+        parts = data.split(":")
+        tail = parts[1] if len(parts) > 1 else ""
+    else:
+        return None
+    return int(tail) if tail.lstrip("-").isdigit() else None
+
+
+class PanelAuthMiddleware(BaseMiddleware):
+    """Panel callback'larida presser guruh admini ekanini majburlaydi (authz)."""
+
+    async def __call__(
+        self,
+        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+        event: TelegramObject,
+        data: dict[str, Any],
+    ) -> Any:
+        if isinstance(event, CallbackQuery) and event.data and event.data.startswith(
+            _PANEL_PREFIXES
+        ):
+            gid = _panel_group_id(event.data)
+            bot = data.get("bot")
+            if gid is not None and bot is not None and event.from_user is not None and (
+                not await _is_group_admin(bot, gid, event.from_user.id)
+            ):
+                await event.answer("⛔", show_alert=False)
+                return None  # STOP — handler'ga o'tkazmaymiz
+        return await handler(event, data)
+
+
+async def _lang(obj: Message | CallbackQuery, session: AsyncSession) -> str:
+    return await resolve_lang(session, obj.from_user)
+
+
+# ── /panel ────────────────────────────────────────────────────────────────────
+
+@router.message(Command("panel"))
+async def cmd_panel(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    if msg.chat.type != "private":
+        return
+    user_id = msg.from_user.id  # type: ignore[union-attr]
+    groups = await _admin_groups(session, bot, user_id)
+    lang = await _lang(msg, session)
+    if not groups:
+        await msg.answer(t("no_groups", lang))
+        return
+    await msg.answer(t("choose_group", lang), reply_markup=groups_keyboard(groups, lang))
+
+
+# ── Guruhlar ro'yxati / panel ───────────────────────────────────────────────
+
+@router.callback_query(F.data == "g:home")
+async def cb_home(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    lang = await _lang(query, session)
+    groups = await _admin_groups(session, bot, query.from_user.id)
+    if isinstance(query.message, Message):
+        if groups:
+            await query.message.edit_text(
+                t("choose_group", lang), reply_markup=groups_keyboard(groups, lang)
+            )
+        else:
+            await query.message.edit_text(t("no_groups", lang))
+    await query.answer()
+
+
+@router.callback_query(F.data.startswith("g:"))
+async def cb_group(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    group_id = int(query.data.split(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    group = await session.get(Group, group_id)
+    title = html.escape(group.title if group else str(group_id))
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("panel_title", lang, title=title),
+            reply_markup=_panel_kb(group_id, lang, group),
+        )
+    await query.answer()
+
+
+def _panel_kb(group_id: int, lang: str, group: Group | None):  # type: ignore[no-untyped-def]
+    return panel_keyboard(
+        group_id, lang,
+        group.clean_service if group else False,
+        group.filter_links if group else False,
+        group.admin_error if group else True,
+        group.anon_admin if group else False,
+    )
+
+
+@router.callback_query(F.data.startswith("cs:"))
+async def cb_clean(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    group_id = int(query.data.split(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    group = await session.get(Group, group_id)
+    if group:
+        group.clean_service = not group.clean_service
+        await session.commit()
+    title = html.escape(group.title if group else str(group_id))
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("panel_title", lang, title=title),
+            reply_markup=_panel_kb(group_id, lang, group),
+        )
+    await query.answer()
+
+
+@router.callback_query(F.data.startswith("fl:"))
+async def cb_links(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    from vectorguard.bot.handlers.filters import filter_cache
+
+    group_id = int(query.data.split(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    group = await session.get(Group, group_id)
+    if group:
+        group.filter_links = not group.filter_links
+        await session.commit()
+        filter_cache.invalidate(group_id)  # kesh yangilansin
+    title = html.escape(group.title if group else str(group_id))
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("panel_title", lang, title=title),
+            reply_markup=_panel_kb(group_id, lang, group),
+        )
+    await query.answer()
+
+
+@router.callback_query(F.data.startswith("ae:"))
+async def cb_adminerror(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    group_id = int(query.data.split(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    group = await session.get(Group, group_id)
+    if group:
+        group.admin_error = not group.admin_error
+        await session.commit()
+    title = html.escape(group.title if group else str(group_id))
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("panel_title", lang, title=title),
+            reply_markup=_panel_kb(group_id, lang, group),
+        )
+    await query.answer()
+
+
+@router.callback_query(F.data.startswith("aa:"))
+async def cb_anonadmin(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    group_id = int(query.data.split(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    group = await session.get(Group, group_id)
+    if group:
+        group.anon_admin = not group.anon_admin
+        await session.commit()
+    title = html.escape(group.title if group else str(group_id))
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("panel_title", lang, title=title),
+            reply_markup=_panel_kb(group_id, lang, group),
+        )
+    await query.answer()
+
+
+# ── Locks (qulflar sub-menyu) ─────────────────────────────────────────────────
+
+async def _active_locks(session: AsyncSession, group_id: int) -> set[str]:
+    return {
+        lt for (lt,) in (
+            await session.execute(select(Lock.lock_type).where(Lock.group_id == group_id))
+        ).all()
+    }
+
+
+@router.callback_query(F.data.startswith("p:locks:"))
+async def cb_locks(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    active = await _active_locks(session, group_id)
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("locks_panel_title", lang), reply_markup=locks_keyboard(group_id, lang, active)
+        )
+    await query.answer()
+
+
+@router.callback_query(F.data.startswith("lk:"))
+async def cb_lock_toggle(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    from vectorguard.bot.handlers.locks import lock_cache
+
+    _, gid, lt = query.data.split(":")  # type: ignore[union-attr]
+    group_id = int(gid)
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    rows = (
+        await session.execute(
+            select(Lock).where(Lock.group_id == group_id, Lock.lock_type == lt)
+        )
+    ).scalars().all()
+    if rows:
+        for r in rows:  # ehtimoliy dublikatlarni ham to'liq o'chirish (toggle tiqilib qolmasin)
+            await session.delete(r)
+    else:
+        session.add(Lock(group_id=group_id, lock_type=lt))
+    await session.commit()
+    lock_cache.invalidate(group_id)
+    active = await _active_locks(session, group_id)
+    if isinstance(query.message, Message):
+        await query.message.edit_reply_markup(
+            reply_markup=locks_keyboard(group_id, lang, active)
+        )
+    await query.answer()
+
+
+# ── Statistika ────────────────────────────────────────────────────────────────
+
+@router.callback_query(F.data.startswith("p:stats:"))
+async def cb_stats(query: CallbackQuery, session: AsyncSession) -> None:
+    group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    stats = await extended_stats(session, group_id=group_id)
+    body = t("stats_ext_body", lang, **stats)
+    if isinstance(query.message, Message):
+        await query.message.edit_text(body, reply_markup=stats_keyboard(group_id, lang))
+    await query.answer()
+
+
+# ── Welcome (FSM) ─────────────────────────────────────────────────────────────
+
+@router.callback_query(F.data.startswith("p:welcome:"))
+async def cb_welcome(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
+    group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    group = await session.get(Group, group_id)
+    current = (
+        html.escape(group.welcome_message)
+        if group and group.welcome_message
+        else t("welcome_none", lang)
+    )
+    await state.set_state(WelcomeFSM.waiting)
+    await state.update_data(group_id=group_id)
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("welcome_prompt", lang, current=current),
+            reply_markup=welcome_keyboard(group_id, lang),
+        )
+    await query.answer()
+
+
+@router.message(StateFilter(WelcomeFSM.waiting), F.text, ~F.text.startswith("/"))
+async def welcome_received(
+    msg: Message, state: FSMContext, session: AsyncSession, bot: Bot
+) -> None:
+    data = await state.get_data()
+    group_id = data.get("group_id")
+    await state.clear()
+    lang = await _lang(msg, session)
+    group = await session.get(Group, group_id) if group_id else None
+    if group is None:
+        return
+    if not await _is_group_admin(bot, group_id, msg.from_user.id):
+        return  # FSM'ga kirgandan keyin demote qilingan bo'lishi mumkin — yozishni bloklaymiz
+    # Matnli welcome — mavjud media almashtiriladi (toza matn rejimiga o'tadi).
+    group.welcome_message = msg.text
+    group.welcome_media_id = None
+    group.welcome_media_type = None
+    await session.commit()
+    await msg.answer(t("welcome_saved", lang, text=html.escape(msg.text or "")))
+
+
+@router.message(StateFilter(WelcomeFSM.waiting), F.photo | F.video | F.animation)
+async def welcome_media_received(
+    msg: Message, state: FSMContext, session: AsyncSession, bot: Bot
+) -> None:
+    data = await state.get_data()
+    group_id = data.get("group_id")
+    await state.clear()
+    lang = await _lang(msg, session)
+    group = await session.get(Group, group_id) if group_id else None
+    if group is None:
+        return
+    if not await _is_group_admin(bot, group_id, msg.from_user.id):
+        return  # demote-mid-FSM himoyasi
+    if msg.photo:
+        group.welcome_media_id, group.welcome_media_type = msg.photo[-1].file_id, "photo"
+    elif msg.video:
+        group.welcome_media_id, group.welcome_media_type = msg.video.file_id, "video"
+    elif msg.animation:
+        group.welcome_media_id, group.welcome_media_type = msg.animation.file_id, "animation"
+    group.welcome_message = msg.caption  # media caption (ixtiyoriy)
+    await session.commit()
+    await msg.answer(t("welcome_media_saved", lang))
+
+
+@router.callback_query(F.data.startswith("wc:"))
+async def cb_welcome_clear(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
+    group_id = int(query.data.split(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    await state.clear()
+    group = await session.get(Group, group_id)
+    if group:
+        group.welcome_message = None
+        group.welcome_media_id = None
+        group.welcome_media_type = None
+        await session.commit()
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("welcome_cleared", lang), reply_markup=stats_keyboard(group_id, lang)
+        )
+    await query.answer()
+
+
+# ── Rules (FSM) ───────────────────────────────────────────────────────────────
+
+@router.callback_query(F.data.startswith("p:rules:"))
+async def cb_rules(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
+    group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    group = await session.get(Group, group_id)
+    current = (
+        html.escape(group.rules_text)
+        if group and group.rules_text
+        else t("rules_none", lang)
+    )
+    await state.set_state(RulesFSM.waiting)
+    await state.update_data(group_id=group_id)
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("rules_prompt", lang, current=current),
+            reply_markup=rules_keyboard(group_id, lang),
+        )
+    await query.answer()
+
+
+@router.message(StateFilter(RulesFSM.waiting), F.text, ~F.text.startswith("/"))
+async def rules_received(
+    msg: Message, state: FSMContext, session: AsyncSession, bot: Bot
+) -> None:
+    data = await state.get_data()
+    group_id = data.get("group_id")
+    await state.clear()
+    lang = await _lang(msg, session)
+    group = await session.get(Group, group_id) if group_id else None
+    if group is None:
+        return
+    if not await _is_group_admin(bot, group_id, msg.from_user.id):
+        return  # demote-mid-FSM himoyasi
+    group.rules_text = msg.text
+    await session.commit()
+    await msg.answer(t("rules_saved", lang))
+
+
+@router.callback_query(F.data.startswith("rc:"))
+async def cb_rules_clear(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
+    group_id = int(query.data.split(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    await state.clear()
+    group = await session.get(Group, group_id)
+    if group:
+        group.rules_text = None
+        await session.commit()
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("rules_cleared", lang), reply_markup=stats_keyboard(group_id, lang)
+        )
+    await query.answer()
+
+
+# ── Timeout ───────────────────────────────────────────────────────────────────
+
+@router.callback_query(F.data.startswith("p:timeout:"))
+async def cb_timeout(query: CallbackQuery, session: AsyncSession) -> None:
+    group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    group = await session.get(Group, group_id)
+    cur = group.verify_timeout_min if group else 5
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("timeout_title", lang, min=cur), reply_markup=timeout_keyboard(group_id, lang)
+        )
+    await query.answer()
+
+
+@router.callback_query(F.data.startswith("ts:"))
+async def cb_timeout_set(query: CallbackQuery, session: AsyncSession) -> None:
+    _, gid, minutes = query.data.split(":")  # type: ignore[union-attr]
+    group_id, mins = int(gid), int(minutes)
+    lang = await _lang(query, session)
+    group = await session.get(Group, group_id)
+    if group:
+        group.verify_timeout_min = mins
+        await session.commit()
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("timeout_set", lang, min=mins), reply_markup=stats_keyboard(group_id, lang)
+        )
+    await query.answer()
+
+
+# ── Til ───────────────────────────────────────────────────────────────────────
+
+@router.callback_query(F.data.startswith("p:lang:"))
+async def cb_lang(query: CallbackQuery, session: AsyncSession) -> None:
+    group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("lang_title", lang), reply_markup=lang_keyboard(group_id, lang)
+        )
+    await query.answer()
+
+
+@router.callback_query(F.data.startswith("ls:"))
+async def cb_lang_set(query: CallbackQuery, session: AsyncSession) -> None:
+    _, gid, code = query.data.split(":")  # type: ignore[union-attr]
+    group_id = int(gid)
+    lang = await _lang(query, session)
+    group = await session.get(Group, group_id)
+    if group:
+        group.language = code
+        await session.commit()
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("lang_set", lang), reply_markup=stats_keyboard(group_id, lang)
+        )
+    await query.answer()

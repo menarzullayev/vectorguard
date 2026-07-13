@@ -1,0 +1,382 @@
+from datetime import datetime
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy import false as sa_false
+from sqlalchemy import true as sa_true
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)  # Telegram user_id
+    # Qo'lda tanlangan til (None = Telegram language_code bo'yicha avtomatik)
+    language: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Group(Base):
+    __tablename__ = "groups"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)  # Telegram chat_id
+    title: Mapped[str] = mapped_column(String(255))
+    welcome_message: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    # Welcome media (ixtiyoriy): Telegram file_id + turi (photo/video/animation)
+    welcome_media_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    welcome_media_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Guruh qoidalari (/rules)
+    rules_text: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    # Xizmat xabarlarini (kirdi/chiqdi) avtomatik o'chirish
+    clean_service: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Havola/forward filtri (admin bo'lmaganlarning link/forward xabarini o'chirish)
+    filter_links: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Per-guruh warn sozlamalari (None = global settings'dan). W1.
+    warn_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    warn_action: Mapped[str | None] = mapped_column(String(16), nullable=True)  # mute|ban|kick
+    warn_time_min: Mapped[int | None] = mapped_column(Integer, nullable=True)   # action davomiyligi
+    # Lock enforcement harakati (None = delete). delete|warn|mute|ban|kick. W2.
+    lock_action: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Blocklist standart harakati (None = delete). W3. /blocklistmode.
+    blocklist_action: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # W4. Captcha turi (None = slider). slider|button|math. /captchamode.
+    captcha_mode: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    # W4. Antiraid avtomatik aniqlash (ko'p qo'shilish → yangilarni rad et). /autoantiraid.
+    antiraid_auto: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    # W4. Per-guruh antiflood (None = global settings). /setflood /setfloodmode /setfloodtimer.
+    flood_max: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    flood_window: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    flood_mute: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    flood_action: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # W5. Xayrlashuv xabari (a'zo chiqqanda) + eski welcome'ni tozalash.
+    goodbye_text: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    clean_welcome: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sa_false()
+    )
+    # W7. Forum topic — mod harakat/log xabarlari yuboriladigan topic (None = umumiy).
+    action_topic_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Log kanal — mod harakatlar aks ettiriladi (None = o'chiq). log_bot_id = kanalda
+    # admin bo'lgan bot (mirror shu bot orqali yuboriladi).
+    log_chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    log_bot_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Clean commands — /buyruq xabarlarini qayta ishlangach avto-o'chirish (tozalik).
+    clean_commands: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sa_false()
+    )
+    # Admin modul. admin_error: non-admin buyruq ishlatganda xato javob (default ON).
+    admin_error: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=sa_true()
+    )
+    # anon_admin: anonim adminlarga (guruh nomidan yozuvchilar) ruxsat (default OFF — xavfsizlik).
+    anon_admin: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sa_false()
+    )
+    # W8. Monetizatsiya: tarif (free/core/premium) + amal qilish muddati (None = free/doimiy).
+    tier: Mapped[str] = mapped_column(String(12), default="free", server_default="free")
+    tier_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    verify_timeout_min: Mapped[int] = mapped_column(Integer, default=5)
+    # Botni guruhga qo'shgan admin — shaxsiy paneldagi guruhlar ro'yxati uchun
+    owner_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
+    # Guruh uchun majburiy til (None = foydalanuvchi language_code bo'yicha avtomatik)
+    language: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    # Bot hozir guruhda admin/a'zomi (chiqarilsa False)
+    bot_present: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    join_requests: Mapped[list["JoinRequest"]] = relationship(back_populates="group")
+
+
+class JoinRequest(Base):
+    __tablename__ = "join_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("groups.id"))
+    # Qaysi bot bu so'rovni qabul qildi — approve ham shu bot orqali bo'lishi shart
+    bot_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    full_name: Mapped[str] = mapped_column(String(255))
+    query_id: Mapped[str] = mapped_column(String(64), unique=True)
+
+    # Bir martalik token — WebApp URL'da beriladi, verify'da tekshiriladi.
+    # query_id 10s da o'ladi, shuning uchun alohida uzoq-muddatli nonce.
+    nonce: Mapped[str] = mapped_column(String(43), unique=True, index=True)
+
+    # pending | approved | declined | timeout
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+
+    # Milliseconds user spent dragging — anti-cheat
+    slide_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    group: Mapped["Group"] = relationship(back_populates="join_requests")
+
+
+class Warn(Base):
+    """Ogohlantirish — har biri alohida qator (audit + unwarn oxirgisini o'chiradi).
+
+    Faol (active=True) warn'lar soni chegaradan oshsa → avtomatik jazo.
+    """
+
+    __tablename__ = "warns"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    admin_id: Mapped[int] = mapped_column(BigInteger)  # warn bergan admin
+    reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Federation(Base):
+    """W6 — Federatsiya: ban ro'yxatini bo'lishuvchi chatlar guruhi. Egasi + adminlar."""
+
+    __tablename__ = "federations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)  # uuid hex
+    name: Mapped[str] = mapped_column(String(128))
+    owner_user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    log_chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class FedChat(Base):
+    """Chat aynan BITTA federatsiyaga tegishli (chat_id = PK)."""
+
+    __tablename__ = "fed_chats"
+
+    chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    fed_id: Mapped[str] = mapped_column(String(36), index=True)
+
+
+class FedAdmin(Base):
+    """Federatsiyada fban qila oladigan foydalanuvchilar (egadan tashqari)."""
+
+    __tablename__ = "fed_admins"
+    __table_args__ = (UniqueConstraint("fed_id", "user_id", name="uq_fed_admins"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    fed_id: Mapped[str] = mapped_column(String(36), index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+
+
+class FedBan(Base):
+    """Federatsiya bo'ylab ban qilingan foydalanuvchi."""
+
+    __tablename__ = "fed_bans"
+    __table_args__ = (UniqueConstraint("fed_id", "user_id", name="uq_fed_bans"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    fed_id: Mapped[str] = mapped_column(String(36), index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    banned_by: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class FedSub(Base):
+    """Federatsiya boshqa fed banlariga obuna (max 5, bir daraja)."""
+
+    __tablename__ = "fed_subs"
+    __table_args__ = (UniqueConstraint("fed_id", "target_fed_id", name="uq_fed_subs"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    fed_id: Mapped[str] = mapped_column(String(36), index=True)       # obuna bo'luvchi fed
+    target_fed_id: Mapped[str] = mapped_column(String(36))            # obuna bo'linadigan fed
+
+
+class ModLog(Base):
+    """Moderatsiya harakatlari jurnali (DB — alohida kanal EMAS). /modlog ko'radi."""
+
+    __tablename__ = "mod_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    actor_id: Mapped[int] = mapped_column(BigInteger)   # harakatni qilgan admin (0=avtomatik)
+    target_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # ban|unban|mute|unmute|kick|warn|unwarn|purge|del|autowarn
+    action: Mapped[str] = mapped_column(String(32))
+    reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+
+
+class Note(Base):
+    """#trigger → avtomatik javob (note/filter). /save /get /notes /clear."""
+
+    __tablename__ = "notes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    trigger: Mapped[str] = mapped_column(String(64))       # # siz, kichik harf
+    content: Mapped[str] = mapped_column(String(2000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BlacklistWord(Base):
+    """Blocklist elementi — mos xabar o'chiriladi + harakat. W3 bilan kengaytirildi.
+
+    /addblocklist /unblocklist /blocklist /blocklistmode (+ eski /addblack aliaslar).
+    """
+
+    __tablename__ = "blacklist_words"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    word: Mapped[str] = mapped_column(String(128))          # pattern (kichik harf)
+    # Moslik rejimi: word|substring|glob|prefix|exact|lookalike|file|name|username. W3.
+    match_mode: Mapped[str] = mapped_column(String(16), default="word", server_default="word")
+    # Per-item harakat (None = Group.blocklist_action). delete|warn|mute|ban|kick.
+    action: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class ApprovedUser(Base):
+    """W7 — Ishonchli foydalanuvchi: kontent filtri/lock/blocklist'dan ozod. /approve /unapprove."""
+
+    __tablename__ = "approved_users"
+    __table_args__ = (UniqueConstraint("group_id", "user_id", name="uq_approved_users"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+
+
+class DisabledCommand(Base):
+    """W7 — Guruhda o'chirilgan buyruq (non-admin ishlatolmaydi). /disable /enable."""
+
+    __tablename__ = "disabled_commands"
+    __table_args__ = (UniqueConstraint("group_id", "command", name="uq_disabled_commands"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    command: Mapped[str] = mapped_column(String(32))
+
+
+class KeywordFilter(Base):
+    """W5 — kalit so'z → avtomatik javob (Rose 'filter'). /filter /stop /filters.
+
+    Note (#trigger) dan farqi: xabar matnida kalit so'z uchrasa (# shart emas) javob beradi.
+    """
+
+    __tablename__ = "keyword_filters"
+    __table_args__ = (UniqueConstraint("group_id", "keyword", name="uq_keyword_filters_grp_kw"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    keyword: Mapped[str] = mapped_column(String(128))       # kichik harf
+    reply: Mapped[str] = mapped_column(String(2000))
+    match_mode: Mapped[str] = mapped_column(String(16), default="word", server_default="word")
+
+
+class EmojiPackItem(Base):
+    """Custom emoji katalogi — addemoji packlaridan (tgmacicons/TgAndroidIcons/...).
+
+    ROOT adminlar shu katalogdan slotlarga emoji tanlaydi (/emojifind). Seed: data/emoji_packs.json.
+    """
+
+    __tablename__ = "emoji_pack_items"
+    __table_args__ = (UniqueConstraint("pack", "emoji_id", name="uq_emoji_pack_items"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    pack: Mapped[str] = mapped_column(String(48), index=True)
+    emoji_id: Mapped[str] = mapped_column(String(24), index=True)
+    base: Mapped[str] = mapped_column(String(16))       # asosiy (fallback) emoji belgisi
+
+
+class EmojiSlot(Base):
+    """Loyiha emoji sloti → custom_emoji_id (ROOT admin sozlaydi). ce() shundan o'qiydi."""
+
+    __tablename__ = "emoji_slots"
+
+    slot: Mapped[str] = mapped_column(String(32), primary_key=True)   # shield, lock, star...
+    emoji_id: Mapped[str] = mapped_column(String(24))
+    fallback: Mapped[str] = mapped_column(String(16))
+
+
+class Lock(Base):
+    """Per-guruh qulf — lock_type mos xabarni non-admin yuborsa o'chiriladi. W2.
+
+    /lock /unlock /locks /locktypes. Harakat Group.lock_action (delete=default).
+    """
+
+    __tablename__ = "locks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    lock_type: Mapped[str] = mapped_column(String(24))     # url|forward|media|sticker|...
+
+
+class Connection(Base):
+    """Ulanish — foydalanuvchi DM'dan qaysi guruhni boshqaradi (/connect).
+
+    Bir user → bitta ulangan guruh (user_id = PK). DM'da /connect <guruh> → o'sha
+    guruh paneli ochiladi; ulanish keyingi safar uchun saqlanadi.
+    """
+
+    __tablename__ = "connections"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    chat_id: Mapped[int] = mapped_column(BigInteger)
+    title: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class CloneBot(Base):
+    """White-label klon — foydalanuvchi o'z boti (managed bot) VectorGuard kodini yuritadi.
+
+    Bot API 9.6/10.0 managed bot: /clone → KeyboardButtonRequestManagedBot →
+    managed_bot_created → getManagedBotToken → shu jadval + registry + webhook.
+    """
+
+    __tablename__ = "clone_bots"
+
+    bot_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)  # managed bot user_id
+    owner_user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    token: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class BizConnection(Base):
+    """Telegram Business ulanishi — `.ad` on-behalf handler uchun.
+
+    Ega botni Sozlamalar → Business → Chatbots orqali ulaganda `business_connection`
+    update keladi → shu jadval. `.ad` triggeri kelganda ega ekanini (user_id) va
+    o'chirish huquqini (can_delete_all_messages) shu yerdan tekshiramiz.
+    """
+
+    __tablename__ = "biz_connections"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)  # business_connection_id
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)   # ega (business account)
+    can_delete: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sa_false()
+    )
+    is_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=sa_true()
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

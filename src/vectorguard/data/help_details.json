@@ -1,0 +1,1456 @@
+{
+  "categories": [
+    {
+      "key": "moderation",
+      "en": {
+        "intro": "Keep your group safe with powerful moderation tools. VectorGuard offers a full suite of commands to ban, mute, kick, warn members, manage pins, and maintain a clean chat history — all logged for transparency.",
+        "commands": [
+          {
+            "cmd": "/ban <reply | @user | id> [reason]",
+            "desc": "Permanently ban a user from the group."
+          },
+          {
+            "cmd": "/unban <reply | @user | id> [reason]",
+            "desc": "Lift a ban and allow a user back into the group."
+          },
+          {
+            "cmd": "/mute <reply | @user | id> [reason]",
+            "desc": "Silence a user so they cannot send messages."
+          },
+          {
+            "cmd": "/unmute <reply | @user | id> [reason]",
+            "desc": "Restore a user's ability to send messages."
+          },
+          {
+            "cmd": "/kick <reply | @user | id> [reason]",
+            "desc": "Remove a user from the group (they can rejoin)."
+          },
+          {
+            "cmd": "/tban <reply | @user | id> <duration> [reason]",
+            "desc": "Temporarily ban a user for a set time (format: 30m, 2h, 1d)."
+          },
+          {
+            "cmd": "/tmute <reply | @user | id> <duration> [reason]",
+            "desc": "Temporarily mute a user for a set time (format: 30m, 2h, 1d)."
+          },
+          {
+            "cmd": "/warn <reply | @user | id> [reason]",
+            "desc": "Issue a warning to a user; automatic action taken when warn limit is reached."
+          },
+          {
+            "cmd": "/unwarn <reply | @user | id>",
+            "desc": "Remove the last active warning from a user."
+          },
+          {
+            "cmd": "/warns <reply | @user | id>",
+            "desc": "Check the active warnings a user has in this group."
+          },
+          {
+            "cmd": "/del <reply>",
+            "desc": "Delete a replied-to message and the command message."
+          },
+          {
+            "cmd": "/purge <reply>",
+            "desc": "Delete all messages from a replied-to message up to the current message."
+          },
+          {
+            "cmd": "/promote <reply | @user | id>",
+            "desc": "Promote a user to admin."
+          },
+          {
+            "cmd": "/demote <reply | @user | id>",
+            "desc": "Remove admin status from a user."
+          },
+          {
+            "cmd": "/adminlist",
+            "desc": "List all administrators in the group."
+          },
+          {
+            "cmd": "/pin <reply> [loud]",
+            "desc": "Pin a replied-to message; add 'loud' to notify group members."
+          },
+          {
+            "cmd": "/report <reply>",
+            "desc": "Report a message to all group admins for review."
+          },
+          {
+            "cmd": "/modlog",
+            "desc": "View the last 15 moderation actions taken in this group."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Ban a spammer permanently with reason",
+            "cmd": "/ban @spamuser Repeated promotional spam"
+          },
+          {
+            "label": "Temporarily ban a user for 2 hours",
+            "cmd": "/tban 123456789 2h Off-topic flooding"
+          },
+          {
+            "label": "Warn a user by reply",
+            "cmd": "/warn (reply to message) Keep discussions on-topic"
+          },
+          {
+            "label": "Pin a message with notification",
+            "cmd": "/pin loud (reply to message)"
+          }
+        ]
+      },
+      "uz": {
+        "intro": "Guruhingizni kuchli moderatsiya vositalari bilan xavfsiz saqlang. VectorGuard a'zolarni bloklash, ovozsiz qilish, chetlatish, ogohlantirish, mahkamlangan xabarlarni boshqarish va suhbat tarixini toza tutish uchun to'liq buyruqlar to'plamini taklif etadi — barchasi shaffoflik uchun jurnalga yoziladi.",
+        "commands": [
+          {
+            "cmd": "/ban <reply | @user | id> [reason]",
+            "desc": "Foydalanuvchini guruhdan butunlay bloklaydi."
+          },
+          {
+            "cmd": "/unban <reply | @user | id> [reason]",
+            "desc": "Blokni olib tashlaydi va foydalanuvchining guruhga qaytishiga ruxsat beradi."
+          },
+          {
+            "cmd": "/mute <reply | @user | id> [reason]",
+            "desc": "Foydalanuvchini ovozsiz qiladi, shunda u xabar yubora olmaydi."
+          },
+          {
+            "cmd": "/unmute <reply | @user | id> [reason]",
+            "desc": "Foydalanuvchining xabar yuborish imkoniyatini tiklaydi."
+          },
+          {
+            "cmd": "/kick <reply | @user | id> [reason]",
+            "desc": "Foydalanuvchini guruhdan chiqaradi (u qayta qo'shila oladi)."
+          },
+          {
+            "cmd": "/tban <reply | @user | id> <duration> [reason]",
+            "desc": "Foydalanuvchini belgilangan muddatga vaqtincha bloklaydi (format: 30m, 2h, 1d)."
+          },
+          {
+            "cmd": "/tmute <reply | @user | id> <duration> [reason]",
+            "desc": "Foydalanuvchini belgilangan muddatga vaqtincha ovozsiz qiladi (format: 30m, 2h, 1d)."
+          },
+          {
+            "cmd": "/warn <reply | @user | id> [reason]",
+            "desc": "Foydalanuvchiga ogohlantirish beradi; ogohlantirishlar chegarasiga yetganda avtomatik chora ko'riladi."
+          },
+          {
+            "cmd": "/unwarn <reply | @user | id>",
+            "desc": "Foydalanuvchining oxirgi faol ogohlantirishini olib tashlaydi."
+          },
+          {
+            "cmd": "/warns <reply | @user | id>",
+            "desc": "Foydalanuvchining ushbu guruhdagi faol ogohlantirishlarini ko'rsatadi."
+          },
+          {
+            "cmd": "/del <reply>",
+            "desc": "Javob berilgan xabar va buyruq xabarini o'chiradi."
+          },
+          {
+            "cmd": "/purge <reply>",
+            "desc": "Javob berilgan xabardan joriy xabargacha bo'lgan barcha xabarlarni o'chiradi."
+          },
+          {
+            "cmd": "/promote <reply | @user | id>",
+            "desc": "Foydalanuvchini admin darajasiga ko'taradi."
+          },
+          {
+            "cmd": "/demote <reply | @user | id>",
+            "desc": "Foydalanuvchidan admin maqomini olib tashlaydi."
+          },
+          {
+            "cmd": "/adminlist",
+            "desc": "Guruhdagi barcha administratorlar ro'yxatini ko'rsatadi."
+          },
+          {
+            "cmd": "/pin <reply> [loud]",
+            "desc": "Javob berilgan xabarni mahkamlaydi; guruh a'zolariga bildirishnoma yuborish uchun 'loud' qo'shing."
+          },
+          {
+            "cmd": "/report <reply>",
+            "desc": "Xabarni ko'rib chiqish uchun barcha guruh adminlariga shikoyat qiladi."
+          },
+          {
+            "cmd": "/modlog",
+            "desc": "Ushbu guruhda ko'rilgan oxirgi 15 ta moderatsiya choralarini ko'rsatadi."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Spam tarqatuvchini sabab bilan butunlay bloklash",
+            "cmd": "/ban @spamuser Repeated promotional spam"
+          },
+          {
+            "label": "Foydalanuvchini 2 soatga vaqtincha bloklash",
+            "cmd": "/tban 123456789 2h Off-topic flooding"
+          },
+          {
+            "label": "Foydalanuvchini xabarga javob orqali ogohlantirish",
+            "cmd": "/warn (reply to message) Keep discussions on-topic"
+          },
+          {
+            "label": "Xabarni bildirishnoma bilan mahkamlash",
+            "cmd": "/pin loud (reply to message)"
+          }
+        ]
+      },
+      "ru": {
+        "intro": "Держите свою группу в безопасности с помощью мощных инструментов модерации. VectorGuard предлагает полный набор команд для блокировки, отключения звука, исключения и предупреждения участников, управления закреплёнными сообщениями и поддержания чистой истории чата — всё это фиксируется в журнале для прозрачности.",
+        "commands": [
+          {
+            "cmd": "/ban <reply | @user | id> [reason]",
+            "desc": "Навсегда блокирует пользователя в группе."
+          },
+          {
+            "cmd": "/unban <reply | @user | id> [reason]",
+            "desc": "Снимает блокировку и разрешает пользователю вернуться в группу."
+          },
+          {
+            "cmd": "/mute <reply | @user | id> [reason]",
+            "desc": "Отключает пользователю возможность отправлять сообщения."
+          },
+          {
+            "cmd": "/unmute <reply | @user | id> [reason]",
+            "desc": "Восстанавливает пользователю возможность отправлять сообщения."
+          },
+          {
+            "cmd": "/kick <reply | @user | id> [reason]",
+            "desc": "Удаляет пользователя из группы (он может вернуться)."
+          },
+          {
+            "cmd": "/tban <reply | @user | id> <duration> [reason]",
+            "desc": "Временно блокирует пользователя на заданный срок (формат: 30m, 2h, 1d)."
+          },
+          {
+            "cmd": "/tmute <reply | @user | id> <duration> [reason]",
+            "desc": "Временно отключает пользователю звук на заданный срок (формат: 30m, 2h, 1d)."
+          },
+          {
+            "cmd": "/warn <reply | @user | id> [reason]",
+            "desc": "Выносит пользователю предупреждение; при достижении лимита предупреждений применяется автоматическое действие."
+          },
+          {
+            "cmd": "/unwarn <reply | @user | id>",
+            "desc": "Снимает последнее активное предупреждение с пользователя."
+          },
+          {
+            "cmd": "/warns <reply | @user | id>",
+            "desc": "Показывает активные предупреждения пользователя в этой группе."
+          },
+          {
+            "cmd": "/del <reply>",
+            "desc": "Удаляет сообщение, на которое дан ответ, и сообщение с командой."
+          },
+          {
+            "cmd": "/purge <reply>",
+            "desc": "Удаляет все сообщения от сообщения, на которое дан ответ, до текущего."
+          },
+          {
+            "cmd": "/promote <reply | @user | id>",
+            "desc": "Повышает пользователя до администратора."
+          },
+          {
+            "cmd": "/demote <reply | @user | id>",
+            "desc": "Снимает статус администратора с пользователя."
+          },
+          {
+            "cmd": "/adminlist",
+            "desc": "Показывает список всех администраторов группы."
+          },
+          {
+            "cmd": "/pin <reply> [loud]",
+            "desc": "Закрепляет сообщение, на которое дан ответ; добавьте 'loud', чтобы уведомить участников группы."
+          },
+          {
+            "cmd": "/report <reply>",
+            "desc": "Отправляет сообщение на рассмотрение всем администраторам группы."
+          },
+          {
+            "cmd": "/modlog",
+            "desc": "Показывает последние 15 действий модерации в этой группе."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Навсегда заблокировать спамера с указанием причины",
+            "cmd": "/ban @spamuser Repeated promotional spam"
+          },
+          {
+            "label": "Временно заблокировать пользователя на 2 часа",
+            "cmd": "/tban 123456789 2h Off-topic flooding"
+          },
+          {
+            "label": "Предупредить пользователя ответом на сообщение",
+            "cmd": "/warn (reply to message) Keep discussions on-topic"
+          },
+          {
+            "label": "Закрепить сообщение с уведомлением",
+            "cmd": "/pin loud (reply to message)"
+          }
+        ]
+      }
+    },
+    {
+      "key": "reactions",
+      "en": {
+        "intro": "Manage emoji reactions in your group — remove spam reactions or purge a user's reaction activity across the entire chat.",
+        "commands": [
+          {
+            "cmd": "/delreaction [<@user | user_id>]",
+            "desc": "Delete one user's reaction from the replied-to message; if no argument is given, deletes the reaction of whoever wrote the replied-to message."
+          },
+          {
+            "cmd": "/purgereactions <reply | @user | user_id>",
+            "desc": "Remove all reactions placed by a user across the entire group (anti-spam measure)."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Remove spam reaction",
+            "cmd": "Reply to a message, then /delreaction @spammer"
+          },
+          {
+            "label": "Remove reaction without specifying user",
+            "cmd": "Reply to a message, then /delreaction (removes the reaction from whoever sent that message)"
+          },
+          {
+            "label": "Clean up all reactions from a user",
+            "cmd": "/purgereactions @spammer"
+          },
+          {
+            "label": "Purge using user ID",
+            "cmd": "/purgereactions 123456789"
+          }
+        ]
+      },
+      "uz": {
+        "intro": "Guruhingizdagi emoji reaksiyalarni boshqaring — spam reaksiyalarni olib tashlang yoki foydalanuvchining butun chatdagi barcha reaksiyalarini tozalang.",
+        "commands": [
+          {
+            "cmd": "/delreaction [<@user | user_id>]",
+            "desc": "Javob berilgan xabardan bitta foydalanuvchining reaksiyasini o'chiradi; ag'ar argument ko'rsatilmasa, o'sha xabarni yozgan kishining reaksiyasini o'chiradi."
+          },
+          {
+            "cmd": "/purgereactions <reply | @user | user_id>",
+            "desc": "Foydalanuvchi butun guruh bo'ylab qoldirgan barcha reaksiyalarni olib tashlaydi (spamga qarshi chora)."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Spam reaksiyani olib tashlash",
+            "cmd": "Reply to a message, then /delreaction @spammer"
+          },
+          {
+            "label": "Foydalanuvchini ko'rsatmasdan reaksiyani olib tashlash",
+            "cmd": "Reply to a message, then /delreaction (removes the reaction from whoever sent that message)"
+          },
+          {
+            "label": "Foydalanuvchining barcha reaksiyalarini tozalash",
+            "cmd": "/purgereactions @spammer"
+          },
+          {
+            "label": "User ID orqali tozalash",
+            "cmd": "/purgereactions 123456789"
+          }
+        ]
+      },
+      "ru": {
+        "intro": "Управляйте эмодзи-реакциями в вашей группе — удаляйте спам-реакции или очищайте все реакции пользователя по всему чату.",
+        "commands": [
+          {
+            "cmd": "/delreaction [<@user | user_id>]",
+            "desc": "Удаляет реакцию одного пользователя с сообщения, на которое дан ответ; если аргумент не указан, удаляет реакцию того, кто написал это сообщение."
+          },
+          {
+            "cmd": "/purgereactions <reply | @user | user_id>",
+            "desc": "Удаляет все реакции, оставленные пользователем по всей группе (мера против спама)."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Удалить спам-реакцию",
+            "cmd": "Reply to a message, then /delreaction @spammer"
+          },
+          {
+            "label": "Удалить реакцию без указания пользователя",
+            "cmd": "Reply to a message, then /delreaction (removes the reaction from whoever sent that message)"
+          },
+          {
+            "label": "Очистить все реакции пользователя",
+            "cmd": "/purgereactions @spammer"
+          },
+          {
+            "label": "Очистка по user ID",
+            "cmd": "/purgereactions 123456789"
+          }
+        ]
+      }
+    },
+    {
+      "key": "locks",
+      "en": {
+        "intro": "Lock away common content types to keep your group clean and on-topic. The bot automatically enforces locks by deleting, warning, muting, banning, or kicking users who send locked content.",
+        "commands": [
+          {
+            "cmd": "/lock <type> [type...]",
+            "desc": "Lock one or more content types so only admins can send them; non-admins and non-approved users will have their messages deleted or face the configured lock action."
+          },
+          {
+            "cmd": "/unlock <type> [type...]",
+            "desc": "Unlock one or more content types to allow all users to send them again; use 'all' to remove every lock at once."
+          },
+          {
+            "cmd": "/locks",
+            "desc": "Show all currently active locks in this group and the action being taken when users send locked content."
+          },
+          {
+            "cmd": "/locktypes",
+            "desc": "Display the complete list of available lock types you can lock (photo, video, url, mention, sticker, text, all, and many more)."
+          },
+          {
+            "cmd": "/lockaction <delete|warn|mute|ban|kick>",
+            "desc": "Set what happens when non-admins send locked content: delete the message, warn them, mute them, ban them, or kick them from the group."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Lock stickers and photos to keep the chat clean",
+            "cmd": "/lock sticker photo"
+          },
+          {
+            "label": "Set the lock action to mute instead of delete",
+            "cmd": "/lockaction mute"
+          },
+          {
+            "label": "Unlock specific types when you no longer need to block them",
+            "cmd": "/unlock url email"
+          },
+          {
+            "label": "Check which locks are active and what action they trigger",
+            "cmd": "/locks"
+          }
+        ]
+      },
+      "uz": {
+        "intro": "Guruhingizni toza va mavzuga mos saqlash uchun keng tarqalgan kontent turlarini bloklab qo'ying. Bot bloklarni avtomatik nazorat qiladi: bloklangan kontent yuborgan foydalanuvchilarning xabarini o'chiradi, ogohlantiradi, ovozini o'chiradi, bloklaydi yoki guruhdan chiqarib yuboradi.",
+        "commands": [
+          {
+            "cmd": "/lock <type> [type...]",
+            "desc": "Bir yoki bir nechta kontent turini bloklaydi, shunda ularni faqat adminlar yubora oladi; admin bo'lmaganlar va tasdiqlanmagan foydalanuvchilarning xabarlari o'chiriladi yoki sozlangan blok jazosiga uchraydi."
+          },
+          {
+            "cmd": "/unlock <type> [type...]",
+            "desc": "Bir yoki bir nechta kontent turini blokdan chiqaradi, shunda barcha foydalanuvchilar ularni yana yubora oladi; barcha bloklarni bir zumda olib tashlash uchun 'all' dan foydalaning."
+          },
+          {
+            "cmd": "/locks",
+            "desc": "Ushbu guruhda hozir faol bo'lgan barcha bloklarni va bloklangan kontent yuborilganda qo'llaniladigan jazoni ko'rsatadi."
+          },
+          {
+            "cmd": "/locktypes",
+            "desc": "Bloklashingiz mumkin bo'lgan barcha mavjud blok turlarining to'liq ro'yxatini ko'rsatadi (photo, video, url, mention, sticker, text, all va boshqa ko'plab turlar)."
+          },
+          {
+            "cmd": "/lockaction <delete|warn|mute|ban|kick>",
+            "desc": "Admin bo'lmaganlar bloklangan kontent yuborganda nima bo'lishini belgilaydi: xabarni o'chirish, ogohlantirish, ovozini o'chirish, bloklash yoki guruhdan chiqarib yuborish."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Chatni toza saqlash uchun stikerlar va rasmlarni bloklang",
+            "cmd": "/lock sticker photo"
+          },
+          {
+            "label": "Blok jazosini o'chirish o'rniga ovozini o'chirishga sozlang",
+            "cmd": "/lockaction mute"
+          },
+          {
+            "label": "Endi bloklash kerak bo'lmagan turlarni blokdan chiqaring",
+            "cmd": "/unlock url email"
+          },
+          {
+            "label": "Qaysi bloklar faol va ular qanday jazoni ishga tushirishini tekshiring",
+            "cmd": "/locks"
+          }
+        ]
+      },
+      "ru": {
+        "intro": "Заблокируйте распространённые типы контента, чтобы держать группу чистой и в рамках темы. Бот автоматически следит за блокировками: удаляет сообщения, предупреждает, отключает голос, банит или исключает пользователей, отправивших заблокированный контент.",
+        "commands": [
+          {
+            "cmd": "/lock <type> [type...]",
+            "desc": "Блокирует один или несколько типов контента, чтобы их могли отправлять только администраторы; сообщения неадминов и неодобренных пользователей будут удалены или подпадут под настроенное действие блокировки."
+          },
+          {
+            "cmd": "/unlock <type> [type...]",
+            "desc": "Разблокирует один или несколько типов контента, чтобы все пользователи снова могли их отправлять; используйте 'all', чтобы снять все блокировки сразу."
+          },
+          {
+            "cmd": "/locks",
+            "desc": "Показывает все активные блокировки в этой группе и действие, применяемое при отправке заблокированного контента."
+          },
+          {
+            "cmd": "/locktypes",
+            "desc": "Отображает полный список доступных типов блокировок, которые вы можете заблокировать (photo, video, url, mention, sticker, text, all и многие другие)."
+          },
+          {
+            "cmd": "/lockaction <delete|warn|mute|ban|kick>",
+            "desc": "Задаёт, что происходит, когда неадмины отправляют заблокированный контент: удалить сообщение, предупредить, отключить голос, забанить или исключить из группы."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Заблокируйте стикеры и фото, чтобы чат оставался чистым",
+            "cmd": "/lock sticker photo"
+          },
+          {
+            "label": "Установите действие блокировки на отключение голоса вместо удаления",
+            "cmd": "/lockaction mute"
+          },
+          {
+            "label": "Разблокируйте отдельные типы, когда их больше не нужно блокировать",
+            "cmd": "/unlock url email"
+          },
+          {
+            "label": "Проверьте, какие блокировки активны и какое действие они запускают",
+            "cmd": "/locks"
+          }
+        ]
+      }
+    },
+    {
+      "key": "blocklist",
+      "en": {
+        "intro": "Blocklists let you filter out unwanted content — from words and phrases to file types and user identities. When a match is found, the bot automatically takes action: delete the message, warn, mute, ban, or kick the user.",
+        "commands": [
+          {
+            "cmd": "/blocklist",
+            "desc": "List all blocklisted words and patterns with their match modes and actions."
+          },
+          {
+            "cmd": "/addblocklist <spec> [{action}] [reason]",
+            "desc": "Add a new blocklist entry; spec can be a word, pattern, or typed mode like 'file:*.exe' or 'username:spammer'; optional {action} in curly braces overrides the default (delete/warn/mute/ban/kick)."
+          },
+          {
+            "cmd": "/unblocklist <spec>",
+            "desc": "Remove a blocklist entry by its pattern."
+          },
+          {
+            "cmd": "/blocklistmode <delete|warn|mute|ban|kick>",
+            "desc": "Set the default action to take when a blocklisted item is detected."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Block a word with default action",
+            "cmd": "/addblocklist spam"
+          },
+          {
+            "label": "Block all .exe files with a ban",
+            "cmd": "/addblocklist file:*.exe {ban} distributing malware"
+          },
+          {
+            "label": "Block users by username pattern",
+            "cmd": "/addblocklist username:*scammer* {mute}"
+          },
+          {
+            "label": "Set blocklist default action to warn",
+            "cmd": "/blocklistmode warn"
+          }
+        ]
+      },
+      "uz": {
+        "intro": "Bloklash ro'yxatlari kiruvchi keraksiz kontentni filtrlashga yordam beradi — so'z va iboralardan tortib fayl turlari hamda foydalanuvchi identifikatorlarigacha. Moslik topilganda bot avtomatik chora ko'radi: xabarni o'chiradi, ogohlantiradi, ovozdan mahrum qiladi (mute), bloklaydi yoki foydalanuvchini chiqarib yuboradi.",
+        "commands": [
+          {
+            "cmd": "/blocklist",
+            "desc": "Barcha bloklangan so'z va shablonlarni ularning moslik rejimlari va choralari bilan birga ro'yxat qilib ko'rsatadi."
+          },
+          {
+            "cmd": "/addblocklist <spec> [{action}] [reason]",
+            "desc": "Yangi bloklash yozuvini qo'shadi; spec so'z, shablon yoki 'file:*.exe' hamda 'username:spammer' kabi turlangan rejim bo'lishi mumkin; jingalak qavsdagi ixtiyoriy {action} standart chorani (delete/warn/mute/ban/kick) almashtiradi."
+          },
+          {
+            "cmd": "/unblocklist <spec>",
+            "desc": "Bloklash yozuvini uning shabloni bo'yicha o'chiradi."
+          },
+          {
+            "cmd": "/blocklistmode <delete|warn|mute|ban|kick>",
+            "desc": "Bloklangan element aniqlanganda qo'llaniladigan standart chorani belgilaydi."
+          }
+        ],
+        "examples": [
+          {
+            "label": "So'zni standart chora bilan bloklash",
+            "cmd": "/addblocklist spam"
+          },
+          {
+            "label": "Barcha .exe fayllarni ban bilan bloklash",
+            "cmd": "/addblocklist file:*.exe {ban} distributing malware"
+          },
+          {
+            "label": "Foydalanuvchilarni username shabloni bo'yicha bloklash",
+            "cmd": "/addblocklist username:*scammer* {mute}"
+          },
+          {
+            "label": "Bloklash standart chorasini ogohlantirishga o'rnatish",
+            "cmd": "/blocklistmode warn"
+          }
+        ]
+      },
+      "ru": {
+        "intro": "Списки блокировки помогают отфильтровывать нежелательный контент — от слов и фраз до типов файлов и личностей пользователей. При совпадении бот автоматически принимает меры: удаляет сообщение, выдаёт предупреждение, отключает голос (mute), банит или исключает пользователя.",
+        "commands": [
+          {
+            "cmd": "/blocklist",
+            "desc": "Показывает список всех заблокированных слов и шаблонов с их режимами совпадения и мерами."
+          },
+          {
+            "cmd": "/addblocklist <spec> [{action}] [reason]",
+            "desc": "Добавляет новую запись в список блокировки; spec может быть словом, шаблоном или типизированным режимом вроде 'file:*.exe' или 'username:spammer'; необязательный {action} в фигурных скобках переопределяет меру по умолчанию (delete/warn/mute/ban/kick)."
+          },
+          {
+            "cmd": "/unblocklist <spec>",
+            "desc": "Удаляет запись из списка блокировки по её шаблону."
+          },
+          {
+            "cmd": "/blocklistmode <delete|warn|mute|ban|kick>",
+            "desc": "Задаёт меру по умолчанию, применяемую при обнаружении заблокированного элемента."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Заблокировать слово с мерой по умолчанию",
+            "cmd": "/addblocklist spam"
+          },
+          {
+            "label": "Заблокировать все .exe файлы с баном",
+            "cmd": "/addblocklist file:*.exe {ban} distributing malware"
+          },
+          {
+            "label": "Заблокировать пользователей по шаблону username",
+            "cmd": "/addblocklist username:*scammer* {mute}"
+          },
+          {
+            "label": "Установить меру по умолчанию для блокировки на предупреждение",
+            "cmd": "/blocklistmode warn"
+          }
+        ]
+      }
+    },
+    {
+      "key": "filter",
+      "en": {
+        "intro": "\nKeep your chat organized with smart filtering and note-taking! Set up automatic replies when members mention keywords, block unwanted content, and save useful information for the group to reference.\n",
+        "commands": [
+          {
+            "cmd": "/filter <keyword[:mode]> <reply text>",
+            "desc": "Add a keyword filter that auto-replies when a member says the keyword; supports word, glob, prefix, exact, and substring matching modes."
+          },
+          {
+            "cmd": "/stop <keyword>",
+            "desc": "Remove a keyword filter so the bot stops auto-replying to that keyword."
+          },
+          {
+            "cmd": "/filters",
+            "desc": "List all active keyword filters in the chat."
+          },
+          {
+            "cmd": "/save <#trigger> <note text>",
+            "desc": "Save a note that members can retrieve by typing #trigger in the chat or using /get; admins only."
+          },
+          {
+            "cmd": "/get <#trigger>",
+            "desc": "Retrieve a saved note by its trigger name."
+          },
+          {
+            "cmd": "/notes",
+            "desc": "List all saved notes in the chat."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Set up a keyword filter",
+            "cmd": "/filter hello Hey there! Welcome to the chat."
+          },
+          {
+            "label": "Use glob pattern matching",
+            "cmd": "/filter hello* Reply to 'hello', 'hello there', etc."
+          },
+          {
+            "label": "Save a note and retrieve it",
+            "cmd": "/save #rules Please read the chat rules before posting."
+          },
+          {
+            "label": "Trigger a note by mentioning it",
+            "cmd": "#rules"
+          }
+        ]
+      },
+      "uz": {
+        "intro": "\nAqlli filtrlash va eslatmalar bilan chatingizni tartibli saqlang! A'zolar kalit so'zlarni tilga olganda avtomatik javoblarni sozlang, keraksiz kontentni bloklang va guruh murojaat qilishi uchun foydali ma'lumotlarni saqlab qo'ying.\n",
+        "commands": [
+          {
+            "cmd": "/filter <keyword[:mode]> <reply text>",
+            "desc": "A'zo kalit so'zni aytganda avtomatik javob beruvchi kalit so'z filtrini qo'shadi; so'z, glob, prefiks, aniq moslik va bo'lak bo'yicha moslashtirish rejimlarini qo'llab-quvvatlaydi."
+          },
+          {
+            "cmd": "/stop <keyword>",
+            "desc": "Kalit so'z filtrini o'chiradi, shunda bot bu kalit so'zga avtomatik javob berishni to'xtatadi."
+          },
+          {
+            "cmd": "/filters",
+            "desc": "Chatdagi barcha faol kalit so'z filtrlarini ro'yxat qilib chiqaradi."
+          },
+          {
+            "cmd": "/save <#trigger> <note text>",
+            "desc": "A'zolar chatda #trigger yozib yoki /get orqali oladigan eslatmani saqlaydi; faqat adminlar uchun."
+          },
+          {
+            "cmd": "/get <#trigger>",
+            "desc": "Saqlangan eslatmani trigger nomi bo'yicha oladi."
+          },
+          {
+            "cmd": "/notes",
+            "desc": "Chatdagi barcha saqlangan eslatmalarni ro'yxat qilib chiqaradi."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Kalit so'z filtrini sozlash",
+            "cmd": "/filter hello Hey there! Welcome to the chat."
+          },
+          {
+            "label": "Glob shablonli moslikdan foydalanish",
+            "cmd": "/filter hello* Reply to 'hello', 'hello there', etc."
+          },
+          {
+            "label": "Eslatmani saqlash va olish",
+            "cmd": "/save #rules Please read the chat rules before posting."
+          },
+          {
+            "label": "Eslatmani tilga olib chaqirish",
+            "cmd": "#rules"
+          }
+        ]
+      },
+      "ru": {
+        "intro": "\nДержите чат в порядке с помощью умной фильтрации и заметок! Настраивайте автоматические ответы, когда участники упоминают ключевые слова, блокируйте нежелательный контент и сохраняйте полезную информацию, к которой группа сможет обращаться.\n",
+        "commands": [
+          {
+            "cmd": "/filter <keyword[:mode]> <reply text>",
+            "desc": "Добавляет фильтр по ключевому слову, который автоматически отвечает, когда участник произносит это слово; поддерживает режимы совпадения по слову, glob, префиксу, точному соответствию и подстроке."
+          },
+          {
+            "cmd": "/stop <keyword>",
+            "desc": "Удаляет фильтр по ключевому слову, чтобы бот перестал автоматически отвечать на него."
+          },
+          {
+            "cmd": "/filters",
+            "desc": "Показывает список всех активных фильтров по ключевым словам в чате."
+          },
+          {
+            "cmd": "/save <#trigger> <note text>",
+            "desc": "Сохраняет заметку, которую участники могут получить, набрав #trigger в чате или используя /get; только для админов."
+          },
+          {
+            "cmd": "/get <#trigger>",
+            "desc": "Получает сохранённую заметку по имени её триггера."
+          },
+          {
+            "cmd": "/notes",
+            "desc": "Показывает список всех сохранённых заметок в чате."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Настроить фильтр по ключевому слову",
+            "cmd": "/filter hello Hey there! Welcome to the chat."
+          },
+          {
+            "label": "Использовать совпадение по glob-шаблону",
+            "cmd": "/filter hello* Reply to 'hello', 'hello there', etc."
+          },
+          {
+            "label": "Сохранить заметку и получить её",
+            "cmd": "/save #rules Please read the chat rules before posting."
+          },
+          {
+            "label": "Вызвать заметку, упомянув её",
+            "cmd": "#rules"
+          }
+        ]
+      }
+    },
+    {
+      "key": "security",
+      "en": {
+        "intro": "Keep your group safe from spam, raids, and unwanted content with VectorGuard's security tools. Control CAPTCHA modes, activate anti-raid protection, set flood limits, and manage approved users — all with simple commands.",
+        "commands": [
+          {
+            "cmd": "/captchamode <slider|button|math>",
+            "desc": "Set which CAPTCHA verification type new members must solve to join."
+          },
+          {
+            "cmd": "/antiraid [30m|2h|1d|off]",
+            "desc": "Activate anti-raid protection for a set duration (auto-declines all new join requests); use 'off' to disable or no argument for default."
+          },
+          {
+            "cmd": "/autoantiraid <on|off>",
+            "desc": "Automatically enable anti-raid when join requests spike; toggles auto-detection on or off."
+          },
+          {
+            "cmd": "/setflood <3-100>",
+            "desc": "Set the maximum consecutive messages allowed per user before antiflood triggers (3–100 range)."
+          },
+          {
+            "cmd": "/approve <reply|@username|user_id>",
+            "desc": "Approve a user to bypass locks, blocklists, and antiflood restrictions in this chat."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Enable slider CAPTCHA",
+            "cmd": "/captchamode slider"
+          },
+          {
+            "label": "Activate anti-raid for 2 hours during a spam attack",
+            "cmd": "/antiraid 2h"
+          },
+          {
+            "label": "Set antiflood to 7 messages max",
+            "cmd": "/setflood 7"
+          },
+          {
+            "label": "Approve a trusted user by reply",
+            "cmd": "/approve (reply to their message)"
+          }
+        ]
+      },
+      "uz": {
+        "intro": "VectorGuard xavfsizlik vositalari bilan guruhingizni spam, reyd va keraksiz kontentdan himoya qiling. CAPTCHA rejimlarini boshqaring, anti-reyd himoyasini yoqing, flud chegaralarini belgilang va tasdiqlangan foydalanuvchilarni sozlang — barchasi oddiy buyruqlar orqali.",
+        "commands": [
+          {
+            "cmd": "/captchamode <slider|button|math>",
+            "desc": "Yangi a'zolar qo'shilish uchun qaysi CAPTCHA tekshiruv turini yechishi kerakligini belgilaydi."
+          },
+          {
+            "cmd": "/antiraid [30m|2h|1d|off]",
+            "desc": "Belgilangan muddatga anti-reyd himoyasini yoqadi (barcha yangi qo'shilish so'rovlarini avtomatik rad etadi); o'chirish uchun 'off' yoki standart qiymat uchun argumentsiz ishlating."
+          },
+          {
+            "cmd": "/autoantiraid <on|off>",
+            "desc": "Qo'shilish so'rovlari keskin ko'payganda anti-reydni avtomatik yoqadi; avtomatik aniqlashni yoqadi yoki o'chiradi."
+          },
+          {
+            "cmd": "/setflood <3-100>",
+            "desc": "Antiflud ishga tushishidan oldin har bir foydalanuvchiga ruxsat etilgan ketma-ket xabarlarning maksimal sonini belgilaydi (3–100 oralig'ida)."
+          },
+          {
+            "cmd": "/approve <reply|@username|user_id>",
+            "desc": "Foydalanuvchiga ushbu chatda qulflar, bloklash ro'yxatlari va antiflud cheklovlarini chetlab o'tish uchun ruxsat beradi."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Slider CAPTCHA'ni yoqish",
+            "cmd": "/captchamode slider"
+          },
+          {
+            "label": "Spam hujumi paytida anti-reydni 2 soatga yoqish",
+            "cmd": "/antiraid 2h"
+          },
+          {
+            "label": "Antifludni maksimal 7 xabarga sozlash",
+            "cmd": "/setflood 7"
+          },
+          {
+            "label": "Ishonchli foydalanuvchini javob orqali tasdiqlash",
+            "cmd": "/approve (reply to their message)"
+          }
+        ]
+      },
+      "ru": {
+        "intro": "Защитите свою группу от спама, рейдов и нежелательного контента с помощью инструментов безопасности VectorGuard. Управляйте режимами CAPTCHA, включайте защиту от рейдов, задавайте лимиты флуда и управляйте одобренными пользователями — всё это простыми командами.",
+        "commands": [
+          {
+            "cmd": "/captchamode <slider|button|math>",
+            "desc": "Задаёт, какой тип проверки CAPTCHA новые участники должны пройти для вступления."
+          },
+          {
+            "cmd": "/antiraid [30m|2h|1d|off]",
+            "desc": "Включает защиту от рейдов на заданный срок (автоматически отклоняет все новые заявки на вступление); используйте 'off' для отключения или без аргумента для значения по умолчанию."
+          },
+          {
+            "cmd": "/autoantiraid <on|off>",
+            "desc": "Автоматически включает защиту от рейдов при всплеске заявок на вступление; включает или отключает автоопределение."
+          },
+          {
+            "cmd": "/setflood <3-100>",
+            "desc": "Задаёт максимальное число подряд идущих сообщений на пользователя до срабатывания антифлуда (диапазон 3–100)."
+          },
+          {
+            "cmd": "/approve <reply|@username|user_id>",
+            "desc": "Одобряет пользователя, позволяя ему обходить блокировки, чёрные списки и ограничения антифлуда в этом чате."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Включить CAPTCHA со слайдером",
+            "cmd": "/captchamode slider"
+          },
+          {
+            "label": "Включить защиту от рейдов на 2 часа во время спам-атаки",
+            "cmd": "/antiraid 2h"
+          },
+          {
+            "label": "Установить антифлуд максимум на 7 сообщений",
+            "cmd": "/setflood 7"
+          },
+          {
+            "label": "Одобрить доверенного пользователя через ответ",
+            "cmd": "/approve (reply to their message)"
+          }
+        ]
+      }
+    },
+    {
+      "key": "federation",
+      "en": {
+        "intro": "Build protective federations across multiple groups to enforce bans network-wide. Ban spammers once, and they're blocked everywhere your federation covers—all handled automatically across all joined chats.",
+        "commands": [
+          {
+            "cmd": "/newfed <name>",
+            "desc": "Create a new federation with the specified name; you become the owner and can manage all federation settings."
+          },
+          {
+            "cmd": "/fban <reply | @user | id> [reason]",
+            "desc": "Federation ban a user across all chats in the federation; they will be kicked from every group that has joined the federation."
+          },
+          {
+            "cmd": "/unfban <reply | @user | id>",
+            "desc": "Remove a user from the federation ban list; they can rejoin chats in the federation."
+          },
+          {
+            "cmd": "/joinfed <federation_id>",
+            "desc": "Join this group to a federation; all federation bans will be enforced here, and future bans apply across all members."
+          },
+          {
+            "cmd": "/fedinfo [federation_id]",
+            "desc": "View federation statistics including name, member count, total bans, and subscriptions."
+          },
+          {
+            "cmd": "/myfeds",
+            "desc": "List all federations you own, along with their IDs."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Create and join a federation",
+            "cmd": "/newfed AntiSpam Network"
+          },
+          {
+            "label": "Ban a spammer federation-wide",
+            "cmd": "/fban @troll_user Spam account, abusive"
+          },
+          {
+            "label": "Join your group to an existing federation",
+            "cmd": "/joinfed a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p"
+          },
+          {
+            "label": "Check federation size and bans",
+            "cmd": "/fedinfo a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p"
+          }
+        ]
+      },
+      "uz": {
+        "intro": "Bir nechta guruh bo'ylab himoya federatsiyalarini quring va bloklashlarni butun tarmoq bo'ylab qo'llang. Spam tarqatuvchini bir marta bloklang — va u federatsiyangiz qamrab olgan hamma joyda bloklanadi, barcha qo'shilgan chatlarda avtomatik tarzda.",
+        "commands": [
+          {
+            "cmd": "/newfed <name>",
+            "desc": "Ko'rsatilgan nom bilan yangi federatsiya yarating; siz uning egasi bo'lasiz va federatsiyaning barcha sozlamalarini boshqara olasiz."
+          },
+          {
+            "cmd": "/fban <reply | @user | id> [reason]",
+            "desc": "Foydalanuvchini federatsiyadagi barcha chatlar bo'ylab bloklang; u federatsiyaga qo'shilgan har bir guruhdan chiqarib yuboriladi."
+          },
+          {
+            "cmd": "/unfban <reply | @user | id>",
+            "desc": "Foydalanuvchini federatsiya bloklash ro'yxatidan olib tashlang; u federatsiyadagi chatlarga qayta qo'shila oladi."
+          },
+          {
+            "cmd": "/joinfed <federation_id>",
+            "desc": "Bu guruhni federatsiyaga qo'shing; barcha federatsiya bloklashlari shu yerda amal qiladi, kelajakdagi bloklashlar esa hamma a'zolarga tarqaladi."
+          },
+          {
+            "cmd": "/fedinfo [federation_id]",
+            "desc": "Federatsiya statistikasini ko'ring: nom, a'zolar soni, jami bloklashlar va obunalar."
+          },
+          {
+            "cmd": "/myfeds",
+            "desc": "O'zingiz egalik qiladigan barcha federatsiyalarni ID'lari bilan birga ro'yxatlang."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Federatsiya yarating va unga qo'shiling",
+            "cmd": "/newfed AntiSpam Network"
+          },
+          {
+            "label": "Spam tarqatuvchini butun federatsiya bo'ylab bloklang",
+            "cmd": "/fban @troll_user Spam account, abusive"
+          },
+          {
+            "label": "Guruhingizni mavjud federatsiyaga qo'shing",
+            "cmd": "/joinfed a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p"
+          },
+          {
+            "label": "Federatsiya hajmi va bloklashlarini tekshiring",
+            "cmd": "/fedinfo a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p"
+          }
+        ]
+      },
+      "ru": {
+        "intro": "Создавайте защитные федерации из нескольких групп, чтобы применять баны по всей сети. Забаньте спамера один раз — и он будет заблокирован везде, куда распространяется ваша федерация, во всех подключённых чатах автоматически.",
+        "commands": [
+          {
+            "cmd": "/newfed <name>",
+            "desc": "Создать новую федерацию с указанным именем; вы становитесь владельцем и можете управлять всеми её настройками."
+          },
+          {
+            "cmd": "/fban <reply | @user | id> [reason]",
+            "desc": "Забанить пользователя во всех чатах федерации; он будет исключён из каждой группы, подключённой к федерации."
+          },
+          {
+            "cmd": "/unfban <reply | @user | id>",
+            "desc": "Убрать пользователя из списка банов федерации; он снова сможет вступать в чаты федерации."
+          },
+          {
+            "cmd": "/joinfed <federation_id>",
+            "desc": "Подключить эту группу к федерации; здесь начнут действовать все баны федерации, а будущие баны будут применяться ко всем участникам."
+          },
+          {
+            "cmd": "/fedinfo [federation_id]",
+            "desc": "Посмотреть статистику федерации: имя, число участников, общее количество банов и подписки."
+          },
+          {
+            "cmd": "/myfeds",
+            "desc": "Показать список всех федераций, которыми вы владеете, вместе с их ID."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Создать федерацию и подключиться к ней",
+            "cmd": "/newfed AntiSpam Network"
+          },
+          {
+            "label": "Забанить спамера по всей федерации",
+            "cmd": "/fban @troll_user Spam account, abusive"
+          },
+          {
+            "label": "Подключить вашу группу к существующей федерации",
+            "cmd": "/joinfed a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p"
+          },
+          {
+            "label": "Проверить размер федерации и баны",
+            "cmd": "/fedinfo a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p"
+          }
+        ]
+      }
+    },
+    {
+      "key": "settings",
+      "en": {
+        "intro": "Settings for managing group configuration, welcome messages, rules, and disabled commands. Control visibility options, export/import configurations, and adjust core behaviors.",
+        "commands": [
+          {
+            "cmd": "/panel",
+            "desc": "Opens your admin control panel to manage group settings, welcome/rules, statistics, and locks from private chat."
+          },
+          {
+            "cmd": "/setwelcome <text>",
+            "desc": "Sets a welcome message sent to new members joining the group."
+          },
+          {
+            "cmd": "/setrules <text>",
+            "desc": "Sets the group rules that members can view with /rules."
+          },
+          {
+            "cmd": "/setgoodbye [text | off]",
+            "desc": "Sets a goodbye message when members leave the group, or disables it with 'off'."
+          },
+          {
+            "cmd": "/cleanwelcome <on | off>",
+            "desc": "Automatically deletes welcome messages after 5 minutes or when the next user joins."
+          },
+          {
+            "cmd": "/export",
+            "desc": "Generates a JSON file containing all group settings, locks, blocklist, filters, and notes for backup or copying to other groups."
+          },
+          {
+            "cmd": "/import",
+            "desc": "Imports configuration from a JSON file (reply to a document or text message) to restore or copy settings from another group."
+          },
+          {
+            "cmd": "/disable <command>",
+            "desc": "Disables a user-accessible command so non-admins cannot use it."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Set a welcome message",
+            "cmd": "/setwelcome Welcome to our group! Please read /rules before posting."
+          },
+          {
+            "label": "Enable automatic cleanup of old welcomes",
+            "cmd": "/cleanwelcome on"
+          },
+          {
+            "label": "Disable the stats command for non-admins",
+            "cmd": "/disable stats"
+          },
+          {
+            "label": "Export all group settings",
+            "cmd": "/export"
+          }
+        ]
+      },
+      "uz": {
+        "intro": "Guruh sozlamalarini, salomlashish xabarlarini, qoidalarni va o'chirilgan buyruqlarni boshqarish uchun sozlamalar. Ko'rinish parametrlarini nazorat qiling, konfiguratsiyalarni eksport/import qiling va asosiy xatti-harakatlarni sozlang.",
+        "commands": [
+          {
+            "cmd": "/panel",
+            "desc": "Shaxsiy chatdan guruh sozlamalari, salomlashish/qoidalar, statistika va bloklashlarni boshqarish uchun admin boshqaruv panelini ochadi."
+          },
+          {
+            "cmd": "/setwelcome <text>",
+            "desc": "Guruhga qo'shilgan yangi a'zolarga yuboriladigan salomlashish xabarini o'rnatadi."
+          },
+          {
+            "cmd": "/setrules <text>",
+            "desc": "A'zolar /rules orqali ko'ra oladigan guruh qoidalarini o'rnatadi."
+          },
+          {
+            "cmd": "/setgoodbye [text | off]",
+            "desc": "A'zolar guruhni tark etganda xayrlashuv xabarini o'rnatadi yoki 'off' bilan uni o'chiradi."
+          },
+          {
+            "cmd": "/cleanwelcome <on | off>",
+            "desc": "Salomlashish xabarlarini 5 daqiqadan so'ng yoki keyingi foydalanuvchi qo'shilganda avtomatik o'chiradi."
+          },
+          {
+            "cmd": "/export",
+            "desc": "Zaxira nusxasi olish yoki boshqa guruhlarga ko'chirish uchun barcha guruh sozlamalari, bloklashlar, bloklash ro'yxati, filtrlar va eslatmalarni o'z ichiga olgan JSON fayl yaratadi."
+          },
+          {
+            "cmd": "/import",
+            "desc": "Sozlamalarni tiklash yoki boshqa guruhdan ko'chirish uchun JSON fayldan konfiguratsiyani import qiladi (hujjatga yoki matnli xabarga javob bering)."
+          },
+          {
+            "cmd": "/disable <command>",
+            "desc": "Foydalanuvchilarga ochiq buyruqni o'chiradi, shunda oddiy foydalanuvchilar undan foydalana olmaydi."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Salomlashish xabarini o'rnatish",
+            "cmd": "/setwelcome Welcome to our group! Please read /rules before posting."
+          },
+          {
+            "label": "Eski salomlashishlarni avtomatik tozalashni yoqish",
+            "cmd": "/cleanwelcome on"
+          },
+          {
+            "label": "Oddiy foydalanuvchilar uchun stats buyrug'ini o'chirish",
+            "cmd": "/disable stats"
+          },
+          {
+            "label": "Barcha guruh sozlamalarini eksport qilish",
+            "cmd": "/export"
+          }
+        ]
+      },
+      "ru": {
+        "intro": "Настройки для управления конфигурацией группы, приветственными сообщениями, правилами и отключёнными командами. Управляйте параметрами видимости, экспортируйте/импортируйте конфигурации и настраивайте основные функции.",
+        "commands": [
+          {
+            "cmd": "/panel",
+            "desc": "Открывает панель управления администратора для управления настройками группы, приветствием/правилами, статистикой и блокировками из личного чата."
+          },
+          {
+            "cmd": "/setwelcome <text>",
+            "desc": "Устанавливает приветственное сообщение, отправляемое новым участникам, вступающим в группу."
+          },
+          {
+            "cmd": "/setrules <text>",
+            "desc": "Устанавливает правила группы, которые участники могут просмотреть с помощью /rules."
+          },
+          {
+            "cmd": "/setgoodbye [text | off]",
+            "desc": "Устанавливает прощальное сообщение при выходе участников из группы или отключает его с помощью 'off'."
+          },
+          {
+            "cmd": "/cleanwelcome <on | off>",
+            "desc": "Автоматически удаляет приветственные сообщения через 5 минут или когда вступает следующий пользователь."
+          },
+          {
+            "cmd": "/export",
+            "desc": "Создаёт JSON-файл со всеми настройками группы, блокировками, чёрным списком, фильтрами и заметками для резервного копирования или переноса в другие группы."
+          },
+          {
+            "cmd": "/import",
+            "desc": "Импортирует конфигурацию из JSON-файла (ответьте на документ или текстовое сообщение) для восстановления или копирования настроек из другой группы."
+          },
+          {
+            "cmd": "/disable <command>",
+            "desc": "Отключает доступную пользователям команду, чтобы не-администраторы не могли её использовать."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Установить приветственное сообщение",
+            "cmd": "/setwelcome Welcome to our group! Please read /rules before posting."
+          },
+          {
+            "label": "Включить автоматическую очистку старых приветствий",
+            "cmd": "/cleanwelcome on"
+          },
+          {
+            "label": "Отключить команду stats для не-администраторов",
+            "cmd": "/disable stats"
+          },
+          {
+            "label": "Экспортировать все настройки группы",
+            "cmd": "/export"
+          }
+        ]
+      }
+    },
+    {
+      "key": "tier",
+      "en": {
+        "intro": "Manage your group's tier and unlock premium features with Telegram Stars. View your current subscription, upgrade to expanded limits and white-label clone features, or create your own branded bot instance.",
+        "commands": [
+          {
+            "cmd": "/upgrade",
+            "desc": "Display available tiers (Core and Premium) with prices in Telegram Stars to unlock expanded limits and features for your group."
+          },
+          {
+            "cmd": "/subscription",
+            "desc": "Check your group's current tier status, expiration date, and feature limits (blocklist, filters, locks)."
+          },
+          {
+            "cmd": "/clone",
+            "desc": "Create or connect your own bot as a white-label VectorGuard clone (Premium-only feature available in private chat)."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Check current subscription in your group",
+            "cmd": "/subscription"
+          },
+          {
+            "label": "View tier options and prices",
+            "cmd": "/upgrade"
+          },
+          {
+            "label": "Set up a white-label clone (must be Premium group owner)",
+            "cmd": "/clone"
+          },
+          {
+            "label": "View tier limits",
+            "cmd": "/subscription"
+          }
+        ]
+      },
+      "uz": {
+        "intro": "Guruhingiz tarifini boshqaring va Telegram Stars orqali premium imkoniyatlarni oching. Joriy obunangizni ko'ring, kengaytirilgan limitlar hamda oq yorliqli (white-label) klon funksiyalariga o'ting yoki o'z brendingiz ostidagi bot nusxasini yarating.",
+        "commands": [
+          {
+            "cmd": "/upgrade",
+            "desc": "Guruhingiz uchun kengaytirilgan limitlar va imkoniyatlarni ochish maqsadida mavjud tariflarni (Core va Premium) Telegram Stars narxlari bilan ko'rsatadi."
+          },
+          {
+            "cmd": "/subscription",
+            "desc": "Guruhingizning joriy tarif holatini, amal qilish muddatini va imkoniyat limitlarini (bloklash ro'yxati, filtrlar, qulflar) tekshiradi."
+          },
+          {
+            "cmd": "/clone",
+            "desc": "O'z botingizni oq yorliqli (white-label) VectorGuard kloni sifatida yaratadi yoki ulaydi (faqat Premium uchun, shaxsiy chatda mavjud)."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Guruhingizdagi joriy obunani tekshirish",
+            "cmd": "/subscription"
+          },
+          {
+            "label": "Tarif variantlari va narxlarni ko'rish",
+            "cmd": "/upgrade"
+          },
+          {
+            "label": "Oq yorliqli klonni sozlash (Premium guruh egasi bo'lish shart)",
+            "cmd": "/clone"
+          },
+          {
+            "label": "Tarif limitlarini ko'rish",
+            "cmd": "/subscription"
+          }
+        ]
+      },
+      "ru": {
+        "intro": "Управляйте тарифом вашей группы и открывайте премиум-возможности с помощью Telegram Stars. Просмотрите текущую подписку, перейдите на расширенные лимиты и функции white-label клона или создайте собственный брендированный экземпляр бота.",
+        "commands": [
+          {
+            "cmd": "/upgrade",
+            "desc": "Показывает доступные тарифы (Core и Premium) с ценами в Telegram Stars, чтобы открыть расширенные лимиты и возможности для вашей группы."
+          },
+          {
+            "cmd": "/subscription",
+            "desc": "Проверяет текущий статус тарифа вашей группы, дату истечения и лимиты функций (список блокировки, фильтры, замки)."
+          },
+          {
+            "cmd": "/clone",
+            "desc": "Создаёт или подключает собственного бота как white-label клон VectorGuard (функция только для Premium, доступна в личном чате)."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Проверить текущую подписку в вашей группе",
+            "cmd": "/subscription"
+          },
+          {
+            "label": "Посмотреть варианты тарифов и цены",
+            "cmd": "/upgrade"
+          },
+          {
+            "label": "Настроить white-label клон (нужно быть владельцем Premium-группы)",
+            "cmd": "/clone"
+          },
+          {
+            "label": "Посмотреть лимиты тарифа",
+            "cmd": "/subscription"
+          }
+        ]
+      }
+    },
+    {
+      "key": "privacy",
+      "en": {
+        "intro": "\nTake control of your personal data with VectorGuard's privacy tools. View warnings, export your information in standard JSON format, and delete all your stored data with a single secure command.\n",
+        "commands": [
+          {
+            "cmd": "/privacy",
+            "desc": "Open the privacy center (in DMs only) with buttons to view the privacy policy, see what data is collected about you, export your data, or delete your account."
+          },
+          {
+            "cmd": "/policy",
+            "desc": "Display the complete privacy policy in native rich format or via a Telegraph page (works in DMs or groups)."
+          },
+          {
+            "cmd": "/getdata",
+            "desc": "Export all your personal data as a JSON file with a summary (DMs only to protect your privacy)."
+          },
+          {
+            "cmd": "/forgetme",
+            "desc": "Permanently delete all your stored personal data after confirming with a red button (approvals, join requests, federations you own, and admin roles)."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Check your privacy and warnings in a group",
+            "cmd": "/privacy"
+          },
+          {
+            "label": "Export your data as JSON in DMs",
+            "cmd": "/getdata"
+          },
+          {
+            "label": "Delete your account and all data permanently",
+            "cmd": "/forgetme"
+          },
+          {
+            "label": "View the full privacy policy",
+            "cmd": "/policy"
+          }
+        ]
+      },
+      "uz": {
+        "intro": "\nVectorGuard maxfiylik vositalari bilan shaxsiy ma'lumotlaringizni to'liq nazorat qiling. Ogohlantirishlarni ko'ring, ma'lumotlaringizni standart JSON formatida eksport qiling va saqlangan barcha ma'lumotlaringizni bitta xavfsiz buyruq bilan o'chirib tashlang.\n",
+        "commands": [
+          {
+            "cmd": "/privacy",
+            "desc": "Maxfiylik markazini oching (faqat shaxsiy xabarlarda): maxfiylik siyosatini ko'rish, siz haqingizda qanday ma'lumot yig'ilganini bilish, ma'lumotlaringizni eksport qilish yoki hisobingizni o'chirish tugmalari bilan."
+          },
+          {
+            "cmd": "/policy",
+            "desc": "To'liq maxfiylik siyosatini chiroyli formatda yoki Telegraph sahifasi orqali ko'rsatadi (shaxsiy xabarlarda ham, guruhlarda ham ishlaydi)."
+          },
+          {
+            "cmd": "/getdata",
+            "desc": "Barcha shaxsiy ma'lumotlaringizni qisqacha xulosa bilan JSON fayl sifatida eksport qiladi (maxfiyligingizni himoya qilish uchun faqat shaxsiy xabarlarda)."
+          },
+          {
+            "cmd": "/forgetme",
+            "desc": "Qizil tugma bilan tasdiqlagach, saqlangan barcha shaxsiy ma'lumotlaringizni butunlay o'chiradi (tasdiqlashlar, qo'shilish so'rovlari, sizga tegishli federatsiyalar va admin rollari)."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Guruhda maxfiylik va ogohlantirishlaringizni tekshiring",
+            "cmd": "/privacy"
+          },
+          {
+            "label": "Shaxsiy xabarlarda ma'lumotlaringizni JSON sifatida eksport qiling",
+            "cmd": "/getdata"
+          },
+          {
+            "label": "Hisobingiz va barcha ma'lumotlaringizni butunlay o'chiring",
+            "cmd": "/forgetme"
+          },
+          {
+            "label": "To'liq maxfiylik siyosatini ko'ring",
+            "cmd": "/policy"
+          }
+        ]
+      },
+      "ru": {
+        "intro": "\nВозьмите под контроль свои личные данные с помощью инструментов конфиденциальности VectorGuard. Просматривайте предупреждения, экспортируйте свою информацию в стандартном формате JSON и удаляйте все сохранённые данные одной защищённой командой.\n",
+        "commands": [
+          {
+            "cmd": "/privacy",
+            "desc": "Открывает центр конфиденциальности (только в личных сообщениях) с кнопками для просмотра политики конфиденциальности, того, какие данные о вас собраны, экспорта данных или удаления аккаунта."
+          },
+          {
+            "cmd": "/policy",
+            "desc": "Показывает полную политику конфиденциальности в удобном оформлении или через страницу Telegraph (работает в личных сообщениях и в группах)."
+          },
+          {
+            "cmd": "/getdata",
+            "desc": "Экспортирует все ваши личные данные в виде файла JSON с кратким описанием (только в личных сообщениях для защиты вашей конфиденциальности)."
+          },
+          {
+            "cmd": "/forgetme",
+            "desc": "Навсегда удаляет все сохранённые личные данные после подтверждения красной кнопкой (одобрения, заявки на вступление, принадлежащие вам федерации и роли администратора)."
+          }
+        ],
+        "examples": [
+          {
+            "label": "Проверьте конфиденциальность и предупреждения в группе",
+            "cmd": "/privacy"
+          },
+          {
+            "label": "Экспортируйте данные в формате JSON в личных сообщениях",
+            "cmd": "/getdata"
+          },
+          {
+            "label": "Удалите аккаунт и все данные навсегда",
+            "cmd": "/forgetme"
+          },
+          {
+            "label": "Просмотрите полную политику конфиденциальности",
+            "cmd": "/policy"
+          }
+        ]
+      }
+    }
+  ]
+}

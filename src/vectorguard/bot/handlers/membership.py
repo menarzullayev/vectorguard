@@ -1,0 +1,97 @@
+"""Bot guruhga qo'shilishi/chiqarilishini kuzatadi (my_chat_member).
+
+Bot admin/a'zo bo'lganda Group yaratiladi va kim qo'shgani (owner_user_id)
+saqlanadi — shaxsiy paneldagi "mening guruhlarim" ro'yxati uchun.
+"""
+
+import contextlib
+import logging
+
+from aiogram import Bot, Router
+from aiogram.types import ChatMemberUpdated
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from vectorguard.core.metrics import members_left_total
+from vectorguard.db.models import Group
+from vectorguard.services.federation import enforce_check
+from vectorguard.services.fillings import apply_fillings, build_context
+from vectorguard.services.verification import ban_member, get_pending_by_user, restrict_member
+
+log = logging.getLogger(__name__)
+router = Router(name="membership")
+
+_PRESENT = {"member", "administrator", "creator"}
+_ENTERED_FROM = {"left", "kicked", "restricted"}
+_LEFT = {"left", "kicked"}
+
+
+@router.my_chat_member()
+async def on_my_chat_member(event: ChatMemberUpdated, session: AsyncSession) -> None:
+    chat = event.chat
+    if chat.type not in ("group", "supergroup"):
+        return
+
+    new_status = event.new_chat_member.status
+    present = new_status in _PRESENT
+
+    group = await session.get(Group, chat.id)
+    if group is None:
+        group = Group(id=chat.id, title=chat.title or "")
+        session.add(group)
+
+    group.title = chat.title or group.title
+    group.bot_present = present
+    # Botni qo'shgan/promote qilgan odamni egasi sifatida belgilaymiz (bir marta)
+    if present and group.owner_user_id is None and event.from_user:
+        group.owner_user_id = event.from_user.id
+
+    await session.commit()
+    log.info(
+        "my_chat_member chat=%s status=%s present=%s owner=%s",
+        chat.id, new_status, present, group.owner_user_id,
+    )
+
+
+@router.chat_member()
+async def on_chat_member(event: ChatMemberUpdated, bot: Bot, session: AsyncSession) -> None:
+    """Yangi a'zo kirganda — agar pending join request bo'lsa, slider o'tmaguncha mute.
+
+    Telegram guard bot flow query_id 10s da expire bo'lib default approve qiladi.
+    Shuning uchun kirgan zahoti restrict qilamiz; slider o'tsa verify unrestrict qiladi,
+    o'tmasa timeout sweep kick qiladi.
+    """
+    if event.chat.type not in ("group", "supergroup"):
+        return
+    old = event.old_chat_member.status
+    new = event.new_chat_member.status
+    # A'zolar dinamikasi: chiqib ketish (analytics/Grafana uchun) + xayrlashuv (W5)
+    if old in _PRESENT and new in _LEFT and not event.new_chat_member.user.is_bot:
+        members_left_total.inc()
+        group = await session.get(Group, event.chat.id)
+        if group and group.goodbye_text:
+            u = event.new_chat_member.user
+            ctx = build_context(
+                first=u.first_name, last=u.last_name, username=u.username,
+                user_id=u.id, chat_title=event.chat.title or "",
+            )
+            with contextlib.suppress(Exception):
+                await bot.send_message(event.chat.id, apply_fillings(group.goodbye_text, ctx))
+    if not (new in _PRESENT and old in _ENTERED_FROM):
+        return
+
+    user_id = event.new_chat_member.user.id
+    if event.new_chat_member.user.is_bot:
+        return
+
+    # Federatsiya bani (fban) — fbanlangan a'zo kirsa darhol ban qilamiz. W6.
+    if await enforce_check(session, event.chat.id, user_id) is not None:
+        await ban_member(bot.id, event.chat.id, user_id)
+        log.info("fedban enforce: banned user=%s group=%s on join", user_id, event.chat.id)
+        return
+
+    req = await get_pending_by_user(session, group_id=event.chat.id, user_id=user_id)
+    if req is None:
+        return  # bizning guard tekshiruvisiz kirgan (boshqa yo'l) — tegmaymiz
+
+    ok = await restrict_member(bot.id, event.chat.id, user_id, can_send=False)
+    log.info("entry restrict user=%s group=%s ok=%s (pending verify)", user_id, event.chat.id, ok)
