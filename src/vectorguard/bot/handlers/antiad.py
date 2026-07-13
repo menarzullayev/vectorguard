@@ -527,16 +527,29 @@ async def cb_ad_undo(query: CallbackQuery, bot: Bot, session: AsyncSession) -> N
 
     await _add_ctx_sample(session, chat_id, ctx, query.from_user.id, is_spam=False)
 
-    # Shu reklama uchun berilgan faol warn'ni bekor qilamiz.
-    res = await session.execute(
-        update(Warn)
-        .where(
-            Warn.group_id == chat_id,
-            Warn.user_id == ctx.user_id,
-            Warn.active.is_(True),
-            Warn.reason.like("ad:%"),
+    # FAQAT ENG OXIRGI faol ad-warn'ni bekor qilamiz — ya'ni aynan shu xabar uchun
+    # berilganini. Barchasini bekor qilsak, foydalanuvchining OLDINGI (asosli)
+    # reklama ogohlantirishlari ham yuvilib ketardi: bitta xato pozitiv butun
+    # jazo tarixini tozalab yuborishi mumkin emas.
+    last_id = (
+        await session.execute(
+            select(Warn.id)
+            .where(
+                Warn.group_id == chat_id,
+                Warn.user_id == ctx.user_id,
+                Warn.active.is_(True),
+                Warn.reason.like("ad:%"),
+            )
+            .order_by(Warn.id.desc())
+            .limit(1)
         )
-        .values(active=False)
+    ).scalar_one_or_none()
+    res = (
+        await session.execute(
+            update(Warn).where(Warn.id == last_id).values(active=False)
+        )
+        if last_id is not None
+        else None
     )
     await session.commit()
     await _log(
@@ -548,7 +561,8 @@ async def cb_ad_undo(query: CallbackQuery, bot: Bot, session: AsyncSession) -> N
             t("antiad_undone", lang, user=_mention(ctx.user_id, ctx.name)), reply_markup=None
         )
     await query.answer(
-        t("antiad_cb_undo_done", lang, n=res.rowcount or 0), show_alert=True
+        t("antiad_cb_undo_done", lang, n=(res.rowcount if res is not None else 0)),
+        show_alert=True,
     )
 
 

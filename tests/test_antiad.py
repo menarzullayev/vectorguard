@@ -576,20 +576,27 @@ async def test_cb_ham_keeps_message_and_trains(session: AsyncSession):
     assert not (await session.execute(select(Warn))).scalars().all()  # JAZO YO'Q
 
 
-async def test_cb_undo_revokes_warn(session: AsyncSession):
-    """↩️ "Xato edi" → faol ad-warn bekor qilinadi + ham namunasi."""
+async def test_cb_undo_revokes_only_latest_warn(session: AsyncSession):
+    """↩️ "Xato edi" → FAQAT eng oxirgi ad-warn bekor qilinadi.
+
+    Bitta xato pozitiv foydalanuvchining OLDINGI (asosli) ogohlantirishlarini
+    yuvib yubormasligi kerak — aks holda spamer bitta "xato" bilan butun jazo
+    tarixini tozalab olardi.
+    """
     from vectorguard.bot.handlers.antiad import cb_ad_undo
 
     await _enable(session)
     _mkctx()
-    session.add(Warn(group_id=-1, user_id=7, admin_id=0, reason="ad:72: CTA×5", active=True))
+    session.add(Warn(group_id=-1, user_id=7, admin_id=0, reason="ad:80: oldingi", active=True))
+    session.add(Warn(group_id=-1, user_id=7, admin_id=0, reason="ad:70: shu xabar", active=True))
     await session.commit()
     bot = _bot([5])
 
     await cb_ad_undo(_query("aw:u:42", user_id=5), bot, session)
 
-    warns = (await session.execute(select(Warn))).scalars().all()
-    assert warns[0].active is False
+    warns = (await session.execute(select(Warn).order_by(Warn.id))).scalars().all()
+    assert warns[0].active is True, "oldingi asosli warn ham bekor qilindi!"
+    assert warns[1].active is False, "shu xabar uchun warn bekor qilinmadi"
     samples = (await session.execute(select(SpamSample))).scalars().all()
     assert len(samples) == 1 and samples[0].is_spam is False
 
