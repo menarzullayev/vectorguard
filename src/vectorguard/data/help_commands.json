@@ -425,6 +425,54 @@
       "uz": "Guruh ulanishini uzadi.",
       "ru": "Отключает подключение к группе.",
       "en": "Disconnects from the group."
+    },
+    "/antiad": {
+      "cmd": "/antiad [on|off]",
+      "uz": "Anti-reklama skanerini yoqadi/o'chiradi (argumentsiz — almashtiradi).",
+      "ru": "Включает/выключает антирекламный сканер (без аргумента — переключает).",
+      "en": "Enable/disable the anti-ad scanner (no argument — toggles)."
+    },
+    "/antiadlevel": {
+      "cmd": "/antiadlevel <0-100>",
+      "uz": "Reklama chegarasi. Past = qattiqroq. Standart: 60.",
+      "ru": "Порог рекламы. Ниже = строже. По умолчанию: 60.",
+      "en": "Ad threshold. Lower = stricter. Default: 60."
+    },
+    "/antiadmode": {
+      "cmd": "/antiadmode <delete|warn|mute|ban|kick>",
+      "uz": "Reklama topilganda nima qilish. Standart: warn.",
+      "ru": "Что делать при обнаружении рекламы. По умолчанию: warn.",
+      "en": "What to do when an ad is found. Default: warn."
+    },
+    "/antiadgrace": {
+      "cmd": "/antiadgrace <0-300>",
+      "uz": "Foydalanuvchiga o'zi o'chirish uchun beriladigan soniya (0 = darhol o'chir).",
+      "ru": "Сколько секунд дать пользователю удалить самому (0 = удалять сразу).",
+      "en": "Seconds given to the user to self-delete (0 = delete instantly)."
+    },
+    "/spam": {
+      "cmd": "/spam <reply>",
+      "uz": "Reply qilingan xabarni reklama namunasi sifatida o'rgatadi + o'chiradi.",
+      "ru": "Обучает модель на сообщении как на рекламе + удаляет его.",
+      "en": "Trains the model on the replied message as an ad + deletes it."
+    },
+    "/notspam": {
+      "cmd": "/notspam <reply>",
+      "uz": "Reply qilingan xabarni \"reklama emas\" namunasi sifatida o'rgatadi.",
+      "ru": "Обучает модель на сообщении как на «не рекламе».",
+      "en": "Trains the model on the replied message as \"not an ad\"."
+    },
+    "/antiadtest": {
+      "cmd": "/antiadtest <reply>",
+      "uz": "Quruq sinov: xabar necha ball olishini va sabablarini ko'rsatadi.",
+      "ru": "Сухой тест: показывает балл сообщения и причины.",
+      "en": "Dry run: shows the message's score and the reasons."
+    },
+    "/antiadstats": {
+      "cmd": "/antiadstats",
+      "uz": "Anti-reklama holati: chegara, harakat, namunalar soni, model holati.",
+      "ru": "Статус антирекламы: порог, действие, число образцов, состояние модели.",
+      "en": "Anti-ad status: threshold, action, sample counts, model state."
     }
   }
 }

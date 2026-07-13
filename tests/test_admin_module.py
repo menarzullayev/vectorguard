@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tests.conftest import TEST_BOT_ID
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.bot.handlers.moderation import (
     _guard,
@@ -21,7 +22,6 @@ from vectorguard.bot.handlers.moderation import (
     cmd_promote,
 )
 from vectorguard.db.models import Group
-from tests.conftest import TEST_BOT_ID
 
 GID = -1002500
 

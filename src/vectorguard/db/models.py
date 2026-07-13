@@ -83,6 +83,16 @@ class Group(Base):
     anon_admin: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=sa_false()
     )
+    # Anti-reklama. antiad_enabled: skaner yoqilganmi (default OFF — ixtiyoriy).
+    # antiad_action: chegaradan oshganda nima qilish (None = warn).
+    # antiad_threshold: 0..100 ball chegarasi (None = antiad.DEFAULT_THRESHOLD).
+    # antiad_grace_sec: foydalanuvchiga o'zi o'chirishga beriladigan vaqt (0 = darhol).
+    antiad_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sa_false()
+    )
+    antiad_action: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    antiad_threshold: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    antiad_grace_sec: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # W8. Monetizatsiya: tarif (free/core/premium) + amal qilish muddati (None = free/doimiy).
     tier: Mapped[str] = mapped_column(String(12), default="free", server_default="free")
     tier_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -246,6 +256,24 @@ class BlacklistWord(Base):
     # Per-item harakat (None = Group.blocklist_action). delete|warn|mute|ban|kick.
     action: Mapped[str | None] = mapped_column(String(16), nullable=True)
     reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class SpamSample(Base):
+    """Anti-reklama o'quv namunasi — adminlar /spam va /notspam bilan beradi.
+
+    group_id = None → global namuna (barcha guruhlarga ta'sir qiladi; ROOT qo'shadi).
+    Aks holda faqat o'sha guruh modeliga kiradi — har jamoaning "reklama" tushunchasi
+    har xil (dev guruhda ish e'loni normal, o'quv guruhida yo'q).
+    """
+
+    __tablename__ = "spam_samples"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
+    text: Mapped[str] = mapped_column(String(1000))
+    is_spam: Mapped[bool] = mapped_column(Boolean, index=True)
+    added_by: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class ApprovedUser(Base):

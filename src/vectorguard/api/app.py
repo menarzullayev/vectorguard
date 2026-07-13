@@ -26,6 +26,7 @@ from vectorguard.bot.antiflood import AntiFloodMiddleware
 from vectorguard.bot.cleancmd import CleanCommandMiddleware
 from vectorguard.bot.handlers import (
     admin_ux,
+    antiad,
     business,
     commands,
     connections,
@@ -89,6 +90,9 @@ def _build_dispatcher() -> Dispatcher:
     dp.include_router(admin_ux.router)  # W7 approval/disable/import-export/privacy
     dp.include_router(monetize.router)  # W8 tier/upgrade/Stars/clone
     dp.include_router(emoji_admin.router)  # ROOT: custom emoji sozlash
+    # antiad: reklama skaneri locks/filters'dan OLDIN — reklama topilmasa SkipHandler
+    # (aks holda locks'ning url qulfi reklamani jimgina o'chirib, grace oqimini yutardi)
+    dp.include_router(antiad.router)
     # locks: enforcement filters.scan'dan OLDIN; qulf topilmasa SkipHandler → filters ishlaydi
     dp.include_router(locks.router)
     dp.include_router(filters.router)
@@ -169,6 +173,9 @@ def create_app() -> FastAPI:
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await task
+            # Anti-reklama grace vazifalari (asyncio.sleep'da kutayotganlar) — bekor
+            # qilamiz, aks holda ular DB sessiyasini engine yopilgandan keyin ochardi.
+            await antiad.cancel_tasks()
             if settings.webhook_base_url:
                 for bot in all_bots():
                     with contextlib.suppress(Exception):

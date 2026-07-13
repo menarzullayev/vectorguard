@@ -47,12 +47,14 @@ def panel_keyboard(
     filter_links: bool = False,
     admin_error: bool = True,
     anon_admin: bool = False,
+    antiad: bool = False,
 ) -> InlineKeyboardMarkup:
     """Guruh boshqaruv paneli."""
     clean_key = "btn_clean_on" if clean_service else "btn_clean_off"
     links_key = "btn_links_on" if filter_links else "btn_links_off"
     ae_key = "btn_adminerror_on" if admin_error else "btn_adminerror_off"
     aa_key = "btn_anonadmin_on" if anon_admin else "btn_anonadmin_off"
+    ad_key = "btn_antiad_on" if antiad else "btn_antiad_off"
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
@@ -88,6 +90,13 @@ def panel_keyboard(
                 InlineKeyboardButton(
                     text=t(clean_key, language_code),
                     callback_data=f"cs:{group_id}",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text=t(ad_key, language_code),
+                    callback_data=f"ad:{group_id}",
+                    icon_custom_emoji_id=_icon("shield"),
                 ),
             ],
             [

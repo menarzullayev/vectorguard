@@ -8,8 +8,8 @@ import pytest
 from aiogram.types import Chat, Message
 from aiogram.types import User as TgUser
 
-from vectorguard.bot.antiflood import AdminCache, AntiFloodMiddleware, _is_group_user_msg
 from tests.conftest import TEST_BOT_ID
+from vectorguard.bot.antiflood import AdminCache, AntiFloodMiddleware, _is_group_user_msg
 
 
 def _event(chat_id: int = -100, user_id: int = 5) -> types.SimpleNamespace:

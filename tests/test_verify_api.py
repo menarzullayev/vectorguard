@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.conftest import TEST_BOT_ID, make_init_data
 from vectorguard.config import settings
 from vectorguard.services.verification import (
     approve_join,
@@ -12,7 +13,6 @@ from vectorguard.services.verification import (
     kick_member,
     restrict_member,
 )
-from tests.conftest import TEST_BOT_ID, make_init_data
 
 GID = -1001234500000
 

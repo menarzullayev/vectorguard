@@ -2,6 +2,7 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tests.conftest import TEST_BOT_ID
 from vectorguard.services.verification import (
     get_group_stats,
     get_pending_by_nonce,
@@ -10,7 +11,6 @@ from vectorguard.services.verification import (
     store_join_request,
     upsert_group,
 )
-from tests.conftest import TEST_BOT_ID
 
 GID = -1001234567890
 UID = 555

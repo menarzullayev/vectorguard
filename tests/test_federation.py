@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tests.conftest import TEST_BOT_ID
 from vectorguard.bot.handlers.federation import cmd_fban, cmd_newfed
 from vectorguard.db.models import FedAdmin, FedBan, FedChat, Federation, FedSub
 from vectorguard.services.federation import (
@@ -14,7 +15,6 @@ from vectorguard.services.federation import (
     get_chat_fed,
     is_fed_admin,
 )
-from tests.conftest import TEST_BOT_ID
 
 # ── enforce_check ─────────────────────────────────────────────────────────────
 
