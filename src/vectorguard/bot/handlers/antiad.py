@@ -32,8 +32,8 @@ from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
-from aiogram.types import Message
-from sqlalchemy import func, select
+from aiogram.types import CallbackQuery, Message
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
@@ -46,12 +46,14 @@ from vectorguard.bot.handlers.moderation import (
     _mention,
     _parse_onoff,
 )
+from vectorguard.bot.keyboards import antiad_keyboard, antiad_undo_keyboard
 from vectorguard.db import async_session_factory
-from vectorguard.db.models import Group, JoinRequest, SpamSample
+from vectorguard.db.models import Group, JoinRequest, SpamSample, Warn
 from vectorguard.i18n import t
 from vectorguard.services import antiad as engine
 from vectorguard.services.approval import approved_cache
 from vectorguard.services.tiers import as_utc
+from vectorguard.services.user_lang import resolve_lang
 from vectorguard.services.verification import ban_member, kick_member, restrict_member
 
 log = logging.getLogger(__name__)
@@ -134,6 +136,35 @@ _pending: set[tuple[int, int]] = set()
 # Ishlayotgan grace vazifalari — referens SAQLANADI (aks holda GC ularni yo'q qilishi
 # mumkin) va shutdown'da bekor qilinadi (app.py lifespan → cancel_tasks()).
 _tasks: set[asyncio.Task[None]] = set()
+
+# Aniqlangan reklamalar — inline tugmalar uchun kontekst (matn + muallif). Tugma
+# bosilganda asl xabar allaqachon o'chirilgan bo'lishi mumkin, shuning uchun matnni
+# namuna sifatida saqlash uchun oldindan eslab qolamiz.
+# Xotirada (restartda yo'qoladi → tugma "eskirgan" deydi). Cheklangan hajm.
+_MAX_CTX = 500
+
+
+class _AdCtx:
+    __slots__ = ("text", "user_id", "name", "task", "warn_msg")
+
+    def __init__(self, text: str, user_id: int, name: str) -> None:
+        self.text = text
+        self.user_id = user_id
+        self.name = name
+        self.task: asyncio.Task[None] | None = None
+        self.warn_msg: Message | None = None
+
+
+# kalit: (chat_id, REKLAMA xabarining id'si) — callback_data shuni olib yuradi
+_ad_ctx: dict[tuple[int, int], _AdCtx] = {}
+
+
+def _remember(chat_id: int, ad_msg_id: int, ctx: _AdCtx) -> None:
+    if len(_ad_ctx) >= _MAX_CTX:  # eng eskisini chiqaramiz (dict tartibi = kiritish)
+        _ad_ctx.pop(next(iter(_ad_ctx)), None)
+    _ad_ctx[(chat_id, ad_msg_id)] = ctx
+
+
 # Per-(guruh, foydalanuvchi) qulf — spam portlashida (10 ta reklama ketma-ket) bir
 # nechta grace vazifasi bir vaqtda _apply_warn chaqirib, warn limitini bir necha
 # marta "kesib o'tishi" va takroriy ban/mute yuborishi mumkin edi.
@@ -153,6 +184,7 @@ async def cancel_tasks() -> None:
     _tasks.clear()
     _pending.clear()
     _user_locks.clear()
+    _ad_ctx.clear()
 
 
 # ── Yordamchilar ─────────────────────────────────────────────────────────────
@@ -212,25 +244,30 @@ async def _message_exists(bot: Bot, chat_id: int, msg_id: int) -> bool | None:
 
 
 async def _apply_ad_action(
-    msg: Message, bot: Bot, session: AsyncSession, lang: str, action: str, reason: str
+    chat_msg: Message, bot: Bot, session: AsyncSession, lang: str,
+    action: str, reason: str, uid: int, name: str,
 ) -> None:
-    """Xabar ALLAQACHON o'chirilgan; bu — a'zoga nisbatan harakat."""
-    if msg.from_user is None:
-        return
-    uid, name = msg.from_user.id, msg.from_user.full_name
+    """Xabar ALLAQACHON o'chirilgan; bu — a'zoga nisbatan harakat.
+
+    `chat_msg` — SHU GURUHDAGI istalgan xabar; `_apply_warn(quiet=True)` undan faqat
+    `chat.id` ni oladi (guruhga javob yozmaydi). Tugma-callback'da asl reklama xabari
+    yo'q (o'chirilgan), shuning uchun u yerda bot ogohlantirishi uzatiladi — o'sha
+    guruhda, o'sha chat.id. Aynan shuning uchun uid/name ALOHIDA beriladi.
+    """
+    chat_id = chat_msg.chat.id
     if action == "warn":
-        await _apply_warn(msg, bot, session, lang, 0, uid, name, reason, quiet=True)
+        await _apply_warn(chat_msg, bot, session, lang, 0, uid, name, reason, quiet=True)
     elif action == "mute":
-        if await restrict_member(bot.id, msg.chat.id, uid, can_send=False):
-            await _log(session, msg.chat.id, 0, uid, "ad_mute", reason)
+        if await restrict_member(bot.id, chat_id, uid, can_send=False):
+            await _log(session, chat_id, 0, uid, "ad_mute", reason)
     elif action == "ban":
-        if await ban_member(bot.id, msg.chat.id, uid):
-            await _log(session, msg.chat.id, 0, uid, "ad_ban", reason)
+        if await ban_member(bot.id, chat_id, uid):
+            await _log(session, chat_id, 0, uid, "ad_ban", reason)
     elif action == "kick":
-        if await kick_member(bot.id, msg.chat.id, uid):
-            await _log(session, msg.chat.id, 0, uid, "ad_kick", reason)
+        if await kick_member(bot.id, chat_id, uid):
+            await _log(session, chat_id, 0, uid, "ad_kick", reason)
     else:  # delete
-        await _log(session, msg.chat.id, 0, uid, "ad_del", reason)
+        await _log(session, chat_id, 0, uid, "ad_del", reason)
 
 
 async def _grace_task(
@@ -246,10 +283,11 @@ async def _grace_task(
         if exists is False:
             # Foydalanuvchi o'zi o'chirdi — jazo YO'Q (aynan shu maqsad).
             with contextlib.suppress(Exception):
-                await warn_msg.edit_text(t("antiad_forgiven", lang))
+                await warn_msg.edit_text(t("antiad_forgiven", lang), reply_markup=None)
             await asyncio.sleep(_FORGIVEN_TTL)
             with contextlib.suppress(Exception):
                 await warn_msg.delete()
+            _ad_ctx.pop((msg.chat.id, msg.message_id), None)
             async with async_session_factory() as session:
                 if msg.from_user is not None:
                     await _log(
@@ -261,6 +299,7 @@ async def _grace_task(
             # Aniqlab bo'lmadi → FAIL-SAFE: jazolamaymiz, ogohlantirishni olib tashlaymiz.
             with contextlib.suppress(Exception):
                 await warn_msg.delete()
+            _ad_ctx.pop((msg.chat.id, msg.message_id), None)
             return
 
         # Hali turibdi → o'chiramiz + harakat.
@@ -268,11 +307,12 @@ async def _grace_task(
         # _apply_warn ning "sana → limitni tekshir → eskalatsiya" ketma-ketligi
         # bir vaqtda bajarilib, takroriy ban/mute yuborardi.
         uid = msg.from_user.id if msg.from_user else 0
+        name = msg.from_user.full_name if msg.from_user else "?"
         async with _user_lock(msg.chat.id, uid):
             with contextlib.suppress(Exception):
                 await bot.delete_message(msg.chat.id, msg.message_id)
             async with async_session_factory() as session:
-                await _apply_ad_action(msg, bot, session, lang, action, reason)
+                await _apply_ad_action(msg, bot, session, lang, action, reason, uid, name)
         with contextlib.suppress(Exception):
             await warn_msg.edit_text(
                 t(
@@ -281,9 +321,12 @@ async def _grace_task(
                         msg.from_user.id if msg.from_user else 0,
                         msg.from_user.full_name if msg.from_user else "?",
                     ),
-                )
+                ),
+                # "Xato edi" tugmasi qoladi — admin warn'ni bekor qilib, modelni
+                # "bu reklama emas" deb o'rgata oladi.
+                reply_markup=antiad_undo_keyboard(msg.message_id, lang),
             )
-    except asyncio.CancelledError:  # shutdown
+    except asyncio.CancelledError:  # shutdown yoki admin tugmasi bosildi
         raise
     except Exception:  # noqa: BLE001
         log.exception("antiad grace task xatosi")
@@ -326,7 +369,7 @@ async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     if cfg.grace <= 0:
         with contextlib.suppress(Exception):
             await bot.delete_message(msg.chat.id, msg.message_id)
-        await _apply_ad_action(msg, bot, session, lang, cfg.action, reason)
+        await _apply_ad_action(msg, bot, session, lang, cfg.action, reason, uid, name)
         with contextlib.suppress(Exception):
             await bot.send_message(
                 msg.chat.id, t("antiad_enforced", lang, user=_mention(uid, name))
@@ -340,7 +383,8 @@ async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
     try:
         warn_msg = await msg.reply(
-            t("antiad_warning", lang, user=_mention(uid, name), sec=cfg.grace)
+            t("antiad_warning", lang, user=_mention(uid, name), sec=cfg.grace),
+            reply_markup=antiad_keyboard(msg.message_id, lang),
         )
     except Exception as e:  # noqa: BLE001
         # Ogohlantirish yubora olmadik (bot yozish huquqisiz / flood-wait / topic yopiq).
@@ -351,7 +395,7 @@ async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
         _pending.discard(key)
         with contextlib.suppress(Exception):
             await bot.delete_message(msg.chat.id, msg.message_id)
-        await _apply_ad_action(msg, bot, session, lang, cfg.action, reason)
+        await _apply_ad_action(msg, bot, session, lang, cfg.action, reason, uid, name)
         return
 
     task = asyncio.create_task(
@@ -361,6 +405,151 @@ async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     # (asyncio'ning ma'lum tuzog'i) va shutdown'da bekor qila olmaymiz.
     _tasks.add(task)
     task.add_done_callback(_tasks.discard)
+
+    # Tugma bosilganda kerak bo'ladigan kontekst (asl xabar o'chgan bo'lishi mumkin).
+    ctx = _AdCtx(text, uid, name)
+    ctx.task = task
+    ctx.warn_msg = warn_msg
+    _remember(msg.chat.id, msg.message_id, ctx)
+
+
+# ── Inline tugmalar (faqat adminlar) ─────────────────────────────────────────
+#
+# `aw:<s|h|u>:<reklama xabari id>`. Bu prefiks _PANEL_PREFIXES da EMAS (u yerdagi
+# format `xx:<guruh_id>`), shuning uchun PanelAuthMiddleware gate QILMAYDI —
+# admin tekshiruvi shu yerda, HAR bosishda.
+
+async def _cb_guard(query: CallbackQuery, bot: Bot, session: AsyncSession) -> str | None:
+    """Guruh admini ekanini tekshiradi. OK → lang, aks holda None (+ alert)."""
+    if not isinstance(query.message, Message) or query.from_user is None:
+        return None
+    lang = await resolve_lang(session, query.from_user)
+    if not await admin_cache.is_admin(bot, query.message.chat.id, query.from_user.id):
+        await query.answer(t("antiad_cb_admin_only", lang), show_alert=True)
+        return None
+    return lang
+
+
+def _cb_ad_id(data: str) -> int | None:
+    parts = data.split(":")
+    return int(parts[2]) if len(parts) == 3 and parts[2].lstrip("-").isdigit() else None
+
+
+async def _add_ctx_sample(
+    session: AsyncSession, chat_id: int, ctx: _AdCtx, actor: int, *, is_spam: bool
+) -> None:
+    session.add(
+        SpamSample(
+            group_id=chat_id, text=ctx.text[:1000], is_spam=is_spam, added_by=actor
+        )
+    )
+    await session.commit()
+    antiad_cache.invalidate(chat_id)  # model qayta o'rgatilsin
+
+
+@router.callback_query(F.data.startswith("aw:s:"))
+async def cb_ad_spam(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    """⛔ "Bu reklama" — muhlatni kutmay darhol o'chiradi + o'rgatadi + jazolaydi."""
+    lang = await _cb_guard(query, bot, session)
+    if lang is None:
+        return
+    chat_id = query.message.chat.id  # type: ignore[union-attr]
+    ad_id = _cb_ad_id(query.data or "")
+    ctx = _ad_ctx.pop((chat_id, ad_id), None) if ad_id is not None else None
+    if ctx is None:
+        await query.answer(t("antiad_cb_expired", lang), show_alert=True)
+        return
+
+    if ctx.task is not None:
+        ctx.task.cancel()  # grace vazifasi endi kerak emas
+    _pending.discard((chat_id, ad_id))  # type: ignore[arg-type]
+
+    with contextlib.suppress(Exception):
+        await bot.delete_message(chat_id, ad_id)  # type: ignore[arg-type]
+
+    await _add_ctx_sample(session, chat_id, ctx, query.from_user.id, is_spam=True)
+
+    cfg = await antiad_cache.get(session, chat_id)
+    async with _user_lock(chat_id, ctx.user_id):
+        # chat_msg = bot ogohlantirishi (o'sha guruhda) — _apply_warn undan faqat chat.id oladi
+        await _apply_ad_action(
+            query.message, bot, session, lang, cfg.action, "ad:admin", ctx.user_id, ctx.name
+        )
+    with contextlib.suppress(Exception):
+        await query.message.edit_text(  # type: ignore[union-attr]
+            t("antiad_enforced", lang, user=_mention(ctx.user_id, ctx.name)),
+            reply_markup=antiad_undo_keyboard(ad_id, lang),  # type: ignore[arg-type]
+        )
+    await query.answer(t("antiad_cb_spam_done", lang))
+
+
+@router.callback_query(F.data.startswith("aw:h:"))
+async def cb_ad_ham(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    """✅ "Reklama emas" — muhlatni bekor qiladi, xabar QOLADI, jazo YO'Q + o'rgatadi."""
+    lang = await _cb_guard(query, bot, session)
+    if lang is None:
+        return
+    chat_id = query.message.chat.id  # type: ignore[union-attr]
+    ad_id = _cb_ad_id(query.data or "")
+    ctx = _ad_ctx.pop((chat_id, ad_id), None) if ad_id is not None else None
+    if ctx is None:
+        await query.answer(t("antiad_cb_expired", lang), show_alert=True)
+        return
+
+    if ctx.task is not None:
+        ctx.task.cancel()  # muhlat tugashiga yo'l qo'ymaymiz → xabar o'chmaydi
+    _pending.discard((chat_id, ad_id))  # type: ignore[arg-type]
+
+    await _add_ctx_sample(session, chat_id, ctx, query.from_user.id, is_spam=False)
+    await _log(session, chat_id, query.from_user.id, ctx.user_id, "ad_dismissed", "admin: not ad")
+
+    with contextlib.suppress(Exception):
+        await query.message.delete()  # type: ignore[union-attr]
+    await query.answer(t("antiad_cb_ham_done", lang), show_alert=True)
+
+
+@router.callback_query(F.data.startswith("aw:u:"))
+async def cb_ad_undo(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    """↩️ "Xato edi" — enforcement'dan keyin: warn'ni bekor qiladi + o'rgatadi.
+
+    Xabarni QAYTARIB BO'LMAYDI (Telegram'da o'chirilgan xabar tiklanmaydi) — buni
+    adminga ochiq aytamiz.
+    """
+    lang = await _cb_guard(query, bot, session)
+    if lang is None:
+        return
+    chat_id = query.message.chat.id  # type: ignore[union-attr]
+    ad_id = _cb_ad_id(query.data or "")
+    ctx = _ad_ctx.pop((chat_id, ad_id), None) if ad_id is not None else None
+    if ctx is None:
+        await query.answer(t("antiad_cb_expired", lang), show_alert=True)
+        return
+
+    await _add_ctx_sample(session, chat_id, ctx, query.from_user.id, is_spam=False)
+
+    # Shu reklama uchun berilgan faol warn'ni bekor qilamiz.
+    res = await session.execute(
+        update(Warn)
+        .where(
+            Warn.group_id == chat_id,
+            Warn.user_id == ctx.user_id,
+            Warn.active.is_(True),
+            Warn.reason.like("ad:%"),
+        )
+        .values(active=False)
+    )
+    await session.commit()
+    await _log(
+        session, chat_id, query.from_user.id, ctx.user_id, "ad_undo", "admin: false positive"
+    )
+
+    with contextlib.suppress(Exception):
+        await query.message.edit_text(  # type: ignore[union-attr]
+            t("antiad_undone", lang, user=_mention(ctx.user_id, ctx.name)), reply_markup=None
+        )
+    await query.answer(
+        t("antiad_cb_undo_done", lang, n=res.rowcount or 0), show_alert=True
+    )
 
 
 # ── Buyruqlar ────────────────────────────────────────────────────────────────
@@ -477,7 +666,10 @@ async def _add_sample(
         with contextlib.suppress(Exception):
             await bot.delete_message(msg.chat.id, target.message_id)
         if target.from_user is not None:
-            await _apply_ad_action(target, bot, session, lang, cfg.action, "ad:admin")
+            await _apply_ad_action(
+                target, bot, session, lang, cfg.action, "ad:admin",
+                target.from_user.id, target.from_user.full_name,
+            )
     await msg.answer(t("antiad_sample_spam" if is_spam else "antiad_sample_ham", lang))
 
 

@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.bot.handlers.antiad import (
+    _ad_ctx,
     _add_sample,
     _grace_task,
     _is_new_member,
@@ -198,10 +199,12 @@ def _clear_caches():
     antiad_cache._cache.clear()
     admin_cache._cache.clear()
     _pending.clear()          # testlar orasida oqmasin (grace kutayotgan xabarlar)
+    _ad_ctx.clear()           # tugma konteksti ham
     yield
     antiad_cache._cache.clear()
     admin_cache._cache.clear()
     _pending.clear()
+    _ad_ctx.clear()
 
 
 async def _enable(session: AsyncSession, chat_id: int = -1, **kw) -> Group:  # type: ignore[no-untyped-def]
@@ -488,6 +491,122 @@ async def test_cache_no_model_without_samples(session: AsyncSession):
     await _enable(session)
     cfg = await antiad_cache.get(session, -1)
     assert cfg.model is None  # evristika yolg'iz ishlaydi
+
+
+# ── 7b. Inline tugmalar (faqat adminlar) ─────────────────────────────────────
+
+def _query(data: str, user_id: int = 5, chat_id: int = -1) -> AsyncMock:
+    """CallbackQuery mock — query.message guruhdagi bot ogohlantirishi."""
+    q = AsyncMock()
+    q.data = data
+    q.from_user = TgUser(id=user_id, is_bot=False, first_name="A")
+    warn = _m(message_id=100, chat=Chat(id=chat_id, type="supergroup"))
+    object.__setattr__(warn, "edit_text", AsyncMock())
+    object.__setattr__(warn, "delete", AsyncMock())
+    q.message = warn
+    return q
+
+
+def _mkctx(text: str = AD_SERVICE, uid: int = 7) -> object:
+    """Tugma konteksti — skaner reklama topganda eslab qoladigan narsa.
+
+    (Yuqoridagi `_ctx` KLASSI bilan chalkashtirmang — u sessiya kontekst-menejeri.)
+    """
+    from vectorguard.bot.handlers.antiad import _AdCtx
+
+    c = _AdCtx(text, uid, "Spammer")
+    _ad_ctx[(-1, 42)] = c  # (chat_id, reklama xabari id)
+    return c
+
+
+async def test_cb_non_admin_blocked(session: AsyncSession):
+    """Admin BO'LMAGAN foydalanuvchi tugmani bosa olmaydi — hech nima o'zgarmaydi."""
+    from vectorguard.bot.handlers.antiad import _ad_ctx, cb_ad_spam
+
+    await _enable(session)
+    _mkctx()
+    bot = _bot([])  # hech kim admin emas
+    q = _query("aw:s:42", user_id=999)
+
+    await cb_ad_spam(q, bot, session)
+
+    bot.delete_message.assert_not_called()
+    assert not (await session.execute(select(SpamSample))).scalars().all()
+    assert (-1, 42) in _ad_ctx  # kontekst iste'mol qilinmadi
+    q.answer.assert_awaited()
+
+
+async def test_cb_spam_deletes_and_trains(session: AsyncSession):
+    """⛔ "Bu reklama" → muhlatni kutmay o'chiradi + spam namunasi + warn."""
+    from vectorguard.bot.handlers.antiad import cb_ad_spam
+
+    await _enable(session)
+    c = _mkctx()
+    task = AsyncMock()
+    task.cancel = lambda: None
+    c.task = task  # type: ignore[attr-defined]
+    bot = _bot([5])
+
+    await cb_ad_spam(_query("aw:s:42", user_id=5), bot, session)
+
+    bot.delete_message.assert_awaited_once_with(-1, 42)
+    samples = (await session.execute(select(SpamSample))).scalars().all()
+    assert len(samples) == 1 and samples[0].is_spam is True
+    assert len((await session.execute(select(Warn))).scalars().all()) == 1
+
+
+async def test_cb_ham_keeps_message_and_trains(session: AsyncSession):
+    """✅ "Reklama emas" → xabar QOLADI, jazo YO'Q, ham namunasi saqlanadi."""
+    from vectorguard.bot.handlers.antiad import cb_ad_ham
+
+    await _enable(session)
+    c = _mkctx()
+    cancelled = []
+    task = AsyncMock()
+    task.cancel = lambda: cancelled.append(1)
+    c.task = task  # type: ignore[attr-defined]
+    bot = _bot([5])
+
+    await cb_ad_ham(_query("aw:h:42", user_id=5), bot, session)
+
+    assert cancelled, "grace vazifasi bekor qilinmadi → xabar baribir o'chib ketardi"
+    bot.delete_message.assert_not_called()
+    samples = (await session.execute(select(SpamSample))).scalars().all()
+    assert len(samples) == 1 and samples[0].is_spam is False
+    assert not (await session.execute(select(Warn))).scalars().all()  # JAZO YO'Q
+
+
+async def test_cb_undo_revokes_warn(session: AsyncSession):
+    """↩️ "Xato edi" → faol ad-warn bekor qilinadi + ham namunasi."""
+    from vectorguard.bot.handlers.antiad import cb_ad_undo
+
+    await _enable(session)
+    _mkctx()
+    session.add(Warn(group_id=-1, user_id=7, admin_id=0, reason="ad:72: CTA×5", active=True))
+    await session.commit()
+    bot = _bot([5])
+
+    await cb_ad_undo(_query("aw:u:42", user_id=5), bot, session)
+
+    warns = (await session.execute(select(Warn))).scalars().all()
+    assert warns[0].active is False
+    samples = (await session.execute(select(SpamSample))).scalars().all()
+    assert len(samples) == 1 and samples[0].is_spam is False
+
+
+async def test_cb_expired_context(session: AsyncSession):
+    """Bot restart bo'lgach kontekst yo'qoladi → tugma "eskirgan" deydi, buzilmaydi."""
+    from vectorguard.bot.handlers.antiad import _ad_ctx, cb_ad_spam
+
+    await _enable(session)
+    _ad_ctx.clear()
+    bot = _bot([5])
+    q = _query("aw:s:42", user_id=5)
+
+    await cb_ad_spam(q, bot, session)
+
+    bot.delete_message.assert_not_called()
+    assert not (await session.execute(select(SpamSample))).scalars().all()
 
 
 # ── 8. /spam admin-nishon himoyasi ───────────────────────────────────────────

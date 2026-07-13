@@ -29,6 +29,52 @@ ADMIN_RIGHTS = "+".join(
 )
 
 
+def antiad_keyboard(ad_msg_id: int, language_code: str | None) -> InlineKeyboardMarkup:
+    """Anti-reklama ogohlantirishidagi admin tugmalari (muhlat davomida).
+
+    callback: `aw:s:<ad_msg_id>` (bu reklama) / `aw:h:<ad_msg_id>` (reklama emas).
+    Kalit — REKLAMA xabarining id'si (ogohlantirishniki emas): shunda klaviaturani
+    yuborishdan OLDIN qurish mumkin. chat_id callback'da kerak emas — u
+    query.message.chat.id dan olinadi (qisqaroq payload; boshqa guruhga
+    soxtalashtirib ta'sir qilib bo'lmaydi). Admin tekshiruvi handler ichida
+    (bu prefiks _PANEL_PREFIXES da EMAS → PanelAuthMiddleware gate qilmaydi).
+    """
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_ad_spam", language_code),
+                    callback_data=f"aw:s:{ad_msg_id}",
+                    icon_custom_emoji_id=_icon("trash"),
+                    style=ButtonStyle.DANGER,
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_ad_ham", language_code),
+                    callback_data=f"aw:h:{ad_msg_id}",
+                    icon_custom_emoji_id=_icon("check"),
+                    style=ButtonStyle.SUCCESS,
+                ),
+            ]
+        ]
+    )
+
+
+def antiad_undo_keyboard(ad_msg_id: int, language_code: str | None) -> InlineKeyboardMarkup:
+    """Enforcement'dan keyin — "xato edi" tugmasi (warn'ni bekor qiladi + o'rgatadi)."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_ad_undo", language_code),
+                    callback_data=f"aw:u:{ad_msg_id}",
+                    icon_custom_emoji_id=_icon("cancel"),
+                    style=ButtonStyle.SUCCESS,
+                )
+            ]
+        ]
+    )
+
+
 def groups_keyboard(
     groups: list[tuple[int, str]], language_code: str | None
 ) -> InlineKeyboardMarkup:
