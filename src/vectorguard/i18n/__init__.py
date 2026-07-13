@@ -1464,6 +1464,170 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "Open the privacy center in a direct message — so your data isn't "
               "exposed to the whole group.",
     },
+
+    # ── Anti-reklama ─────────────────────────────────────────────────────────
+    "antiad_warning": {
+        "uz": "{warning} {user}, bu xabar reklama sifatida baholandi.\n\n"
+              "{timer} <b>{sec} soniya</b> ichida o'zingiz o'chiring — shunda hech qanday "
+              "chora ko'rilmaydi. Aks holda xabar o'chiriladi va ogohlantirish beriladi.",
+        "ru": "{warning} {user}, это сообщение расценено как реклама.\n\n"
+              "{timer} Удалите его самостоятельно в течение <b>{sec} сек</b> — тогда никаких "
+              "мер не будет. Иначе сообщение удалим и выдадим предупреждение.",
+        "en": "{warning} {user}, this message was flagged as an ad.\n\n"
+              "{timer} Delete it yourself within <b>{sec}s</b> — then nothing happens. "
+              "Otherwise the message will be removed and you'll get a warning.",
+    },
+    "antiad_forgiven": {
+        "uz": "{check} Rahmat — xabar o'chirildi, hech qanday chora ko'rilmadi.",
+        "ru": "{check} Спасибо — сообщение удалено, меры не приняты.",
+        "en": "{check} Thanks — message removed, no action taken.",
+    },
+    "antiad_enforced": {
+        "uz": "{shield} {user} — reklama xabari o'chirildi.",
+        "ru": "{shield} {user} — рекламное сообщение удалено.",
+        "en": "{shield} {user} — ad message removed.",
+    },
+    "antiad_on": {
+        "uz": "{check} Anti-reklama YOQILDI. Sozlash: /antiadlevel, /antiadmode, /antiadgrace. "
+              "O'rgatish: xabarga reply qilib /spam yoki /notspam.",
+        "ru": "{check} Антиреклама ВКЛЮЧЕНА. Настройка: /antiadlevel, /antiadmode, "
+              "/antiadgrace. Обучение: ответом на сообщение /spam или /notspam.",
+        "en": "{check} Anti-ad ENABLED. Tune: /antiadlevel, /antiadmode, /antiadgrace. "
+              "Train: reply to a message with /spam or /notspam.",
+    },
+    "antiad_off": {
+        "uz": "{cross} Anti-reklama o'chirildi.",
+        "ru": "{cross} Антиреклама выключена.",
+        "en": "{cross} Anti-ad disabled.",
+    },
+    "antiad_on_short": {"uz": "yoqilgan", "ru": "включена", "en": "on"},
+    "antiad_off_short": {"uz": "o'chiq", "ru": "выключена", "en": "off"},
+    "antiad_bad_mode": {
+        "uz": "{cross} Noto'g'ri rejim. Mavjud: {modes}\nMisol: <code>/antiadmode warn</code>",
+        "ru": "{cross} Неверный режим. Доступно: {modes}\nПример: <code>/antiadmode warn</code>",
+        "en": "{cross} Invalid mode. Available: {modes}\nExample: <code>/antiadmode warn</code>",
+    },
+    "antiad_mode_set": {
+        "uz": "{check} Anti-reklama harakati: <b>{mode}</b>",
+        "ru": "{check} Действие антирекламы: <b>{mode}</b>",
+        "en": "{check} Anti-ad action: <b>{mode}</b>",
+    },
+    "antiad_bad_level": {
+        "uz": "{cross} Chegara 0–100 oralig'ida bo'lishi kerak.\n"
+              "Misol: <code>/antiadlevel 60</code> (past = qattiqroq)",
+        "ru": "{cross} Порог должен быть от 0 до 100.\n"
+              "Пример: <code>/antiadlevel 60</code> (ниже = строже)",
+        "en": "{cross} Threshold must be 0–100.\n"
+              "Example: <code>/antiadlevel 60</code> (lower = stricter)",
+    },
+    "antiad_level_set": {
+        "uz": "{check} Anti-reklama chegarasi: <b>{level}</b>/100",
+        "ru": "{check} Порог антирекламы: <b>{level}</b>/100",
+        "en": "{check} Anti-ad threshold: <b>{level}</b>/100",
+    },
+    "antiad_bad_grace": {
+        "uz": "{cross} Muhlat 0–300 soniya bo'lishi kerak (0 = darhol o'chirish).\n"
+              "Misol: <code>/antiadgrace 10</code>",
+        "ru": "{cross} Отсрочка должна быть 0–300 секунд (0 = удалять сразу).\n"
+              "Пример: <code>/antiadgrace 10</code>",
+        "en": "{cross} Grace must be 0–300 seconds (0 = delete instantly).\n"
+              "Example: <code>/antiadgrace 10</code>",
+    },
+    "antiad_grace_set": {
+        "uz": "{check} O'zi o'chirish muhlati: <b>{sec} soniya</b>",
+        "ru": "{check} Время на самостоятельное удаление: <b>{sec} сек</b>",
+        "en": "{check} Self-delete grace period: <b>{sec}s</b>",
+    },
+    "antiad_need_reply": {
+        "uz": "{cross} Bu buyruqni xabarga <b>reply</b> qilib ishlating.",
+        "ru": "{cross} Используйте эту команду <b>ответом</b> на сообщение.",
+        "en": "{cross} Use this command as a <b>reply</b> to a message.",
+    },
+    "antiad_target_admin": {
+        "uz": "{cross} Admin xabarini reklama deb belgilab bo'lmaydi.",
+        "ru": "{cross} Нельзя пометить сообщение админа как рекламу.",
+        "en": "{cross} Can't flag an admin's message as an ad.",
+    },
+    "antiad_sample_short": {
+        "uz": "{cross} Namuna juda qisqa (kamida {min} belgi) — model buzilmasin.",
+        "ru": "{cross} Образец слишком короткий (минимум {min} символов).",
+        "en": "{cross} Sample too short (at least {min} characters).",
+    },
+    "antiad_sample_spam": {
+        "uz": "{check} Reklama namunasi saqlandi — model o'rganadi. Xabar o'chirildi.",
+        "ru": "{check} Образец рекламы сохранён — модель обучается. Сообщение удалено.",
+        "en": "{check} Ad sample saved — model will learn. Message removed.",
+    },
+    "antiad_sample_ham": {
+        "uz": "{check} \"Reklama emas\" namunasi saqlandi — model o'rganadi.",
+        "ru": "{check} Образец «не реклама» сохранён — модель обучается.",
+        "en": "{check} \"Not an ad\" sample saved — model will learn.",
+    },
+    "antiad_test": {
+        "uz": "{search} <b>Anti-reklama sinovi</b>\n\n"
+              "Ball: <b>{score}</b>/100 (chegara {threshold})\n"
+              "Xulosa: <b>{verdict}</b>\n"
+              "Sabablar: <i>{reasons}</i>",
+        "ru": "{search} <b>Тест антирекламы</b>\n\n"
+              "Балл: <b>{score}</b>/100 (порог {threshold})\n"
+              "Вердикт: <b>{verdict}</b>\n"
+              "Причины: <i>{reasons}</i>",
+        "en": "{search} <b>Anti-ad test</b>\n\n"
+              "Score: <b>{score}</b>/100 (threshold {threshold})\n"
+              "Verdict: <b>{verdict}</b>\n"
+              "Reasons: <i>{reasons}</i>",
+    },
+    "antiad_is_ad": {"uz": "REKLAMA", "ru": "РЕКЛАМА", "en": "AD"},
+    "antiad_is_clean": {"uz": "toza", "ru": "чисто", "en": "clean"},
+    "antiad_model_on": {
+        "uz": "o'rgatilgan (faol)",
+        "ru": "обучена (активна)",
+        "en": "trained (active)",
+    },
+    "antiad_model_off": {
+        "uz": "hali o'rgatilmagan (kamida {need_spam} reklama + {need_ham} toza namuna kerak; "
+              "hozircha faqat evristika ishlaydi)",
+        "ru": "ещё не обучена (нужно минимум {need_spam} рекламных + {need_ham} чистых "
+              "образцов; пока работает только эвристика)",
+        "en": "not trained yet (needs at least {need_spam} ad + {need_ham} clean samples; "
+              "heuristics only for now)",
+    },
+    "antiad_stats": {
+        "uz": "{shield} <b>Anti-reklama</b>\n\n"
+              "Holat: <b>{state}</b>\n"
+              "Chegara: <b>{level}</b>/100 · Harakat: <b>{mode}</b> · Muhlat: <b>{sec}s</b>\n"
+              "Namunalar: <b>{spam}</b> reklama / <b>{ham}</b> toza\n"
+              "Model: {model}",
+        "ru": "{shield} <b>Антиреклама</b>\n\n"
+              "Статус: <b>{state}</b>\n"
+              "Порог: <b>{level}</b>/100 · Действие: <b>{mode}</b> · Отсрочка: <b>{sec}с</b>\n"
+              "Образцы: <b>{spam}</b> реклама / <b>{ham}</b> чистые\n"
+              "Модель: {model}",
+        "en": "{shield} <b>Anti-ad</b>\n\n"
+              "State: <b>{state}</b>\n"
+              "Threshold: <b>{level}</b>/100 · Action: <b>{mode}</b> · Grace: <b>{sec}s</b>\n"
+              "Samples: <b>{spam}</b> ad / <b>{ham}</b> clean\n"
+              "Model: {model}",
+    },
+    "cmd_antiad": {
+        "uz": "Anti-reklama skaneri (yoq/o'chir)",
+        "ru": "Антирекламный сканер (вкл/выкл)",
+        "en": "Anti-ad scanner (on/off)",
+    },
+    "cmd_spam": {
+        "uz": "Reply: bu — reklama (o'rgat + o'chir)",
+        "ru": "Ответом: это реклама (обучить + удалить)",
+        "en": "Reply: this is an ad (train + delete)",
+    },
+    "cmd_notspam": {
+        "uz": "Reply: bu reklama emas (o'rgat)",
+        "ru": "Ответом: это не реклама (обучить)",
+        "en": "Reply: not an ad (train)",
+    },
+    "btn_antiad_on": {"uz": "Anti-reklama: YOQ", "ru": "Антиреклама: ВКЛ", "en": "Anti-ad: ON"},
+    "btn_antiad_off": {
+        "uz": "Anti-reklama: O'CHIQ", "ru": "Антиреклама: ВЫКЛ", "en": "Anti-ad: OFF",
+    },
 }
 
 

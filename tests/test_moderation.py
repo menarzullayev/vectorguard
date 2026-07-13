@@ -8,6 +8,7 @@ from aiogram.types import Chat, Message
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tests.conftest import TEST_BOT_ID
 from vectorguard.bot.handlers.moderation import (
     _active_warns,
     _fmt_dur,
@@ -19,7 +20,6 @@ from vectorguard.bot.handlers.moderation import (
 )
 from vectorguard.db.models import Warn
 from vectorguard.services.verification import ban_member, unban_member
-from tests.conftest import TEST_BOT_ID
 
 GID = -1002000
 

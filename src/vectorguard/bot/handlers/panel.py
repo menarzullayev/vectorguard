@@ -17,6 +17,7 @@ from aiogram.types import CallbackQuery, Message, TelegramObject
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from vectorguard.bot.handlers.antiad import antiad_cache
 from vectorguard.bot.keyboards import (
     groups_keyboard,
     lang_keyboard,
@@ -73,7 +74,9 @@ async def _is_group_admin(bot: Bot, group_id: int, user_id: int) -> bool:
 # Guruh-doir panel callback prefikslari — presser HAR SAFAR admin ekani tekshiriladi
 # (aks holda demote qilingan/eski panel tugmasini ushlab turgan foydalanuvchi guruh
 # sozlamalarini o'zgartira olardi — authz teshigi).
-_PANEL_PREFIXES = ("p:", "ts:", "ls:", "lk:", "wc:", "rc:", "cs:", "fl:", "ae:", "aa:", "g:")
+_PANEL_PREFIXES = (
+    "p:", "ts:", "ls:", "lk:", "wc:", "rc:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
+)
 
 
 def _panel_group_id(data: str) -> int | None:
@@ -171,7 +174,31 @@ def _panel_kb(group_id: int, lang: str, group: Group | None):  # type: ignore[no
         group.filter_links if group else False,
         group.admin_error if group else True,
         group.anon_admin if group else False,
+        group.antiad_enabled if group else False,
     )
+
+
+@router.callback_query(F.data.startswith("ad:"))
+async def cb_antiad(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    """Anti-reklama toggle. PanelAuthMiddleware admin ekanini tekshiradi; bu yerda
+    ham qayta tekshiramiz (middleware chetlab o'tilsa ham himoya qolsin)."""
+    group_id = int(query.data.split(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    group = await session.get(Group, group_id)
+    if group:
+        group.antiad_enabled = not group.antiad_enabled
+        await session.commit()
+        antiad_cache.invalidate(group_id)
+    title = html.escape(group.title if group else str(group_id))
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("panel_title", lang, title=title),
+            reply_markup=_panel_kb(group_id, lang, group),
+        )
+    await query.answer()
 
 
 @router.callback_query(F.data.startswith("cs:"))

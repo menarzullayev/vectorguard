@@ -2,8 +2,8 @@
 
 from unittest.mock import AsyncMock
 
-from vectorguard.services.verification import send_welcome
 from tests.conftest import TEST_BOT_ID
+from vectorguard.services.verification import send_welcome
 
 GID = -1009900
 

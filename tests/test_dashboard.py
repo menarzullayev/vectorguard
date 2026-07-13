@@ -2,9 +2,9 @@
 
 from fastapi.testclient import TestClient
 
+from tests.conftest import make_init_data
 from vectorguard.api.dashboard import _BOOL_FIELDS, _INT_FIELDS, _STR_FIELDS, _user_id
 from vectorguard.config import settings
-from tests.conftest import make_init_data
 
 
 def test_user_id_valid():

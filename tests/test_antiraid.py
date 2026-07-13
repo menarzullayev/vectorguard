@@ -4,11 +4,11 @@ from unittest.mock import AsyncMock
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tests.conftest import TEST_BOT_ID
 from vectorguard.bot.antiflood import AntiFloodMiddleware, FloodConfigCache
 from vectorguard.config import settings
 from vectorguard.db.models import Group
 from vectorguard.services.antiraid import AntiRaid
-from tests.conftest import TEST_BOT_ID
 
 # ── Antiraid service ──────────────────────────────────────────────────────────
 

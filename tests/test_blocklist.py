@@ -7,11 +7,11 @@ from aiogram.types import Chat, Document, Message
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tests.conftest import TEST_BOT_ID
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.bot.handlers.filters import filter_cache, scan
 from vectorguard.db.models import BlacklistWord, Group
 from vectorguard.services.blocklist import compile_item, match, normalize_lookalike, parse_add
-from tests.conftest import TEST_BOT_ID
 
 
 def _mk(text: str | None = None, **kw) -> Message:  # type: ignore[no-untyped-def]
