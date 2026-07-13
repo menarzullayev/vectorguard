@@ -1609,6 +1609,49 @@ _MESSAGES: dict[str, dict[str, str]] = {
               "Samples: <b>{spam}</b> ad / <b>{ham}</b> clean\n"
               "Model: {model}",
     },
+    # Anti-reklama inline tugmalari (faqat adminlar bosa oladi)
+    "btn_ad_spam": {"uz": "Bu reklama", "ru": "Это реклама", "en": "It's an ad"},
+    "btn_ad_ham": {"uz": "Reklama emas", "ru": "Не реклама", "en": "Not an ad"},
+    "btn_ad_undo": {"uz": "Xato edi", "ru": "Это была ошибка", "en": "That was wrong"},
+    "antiad_cb_admin_only": {
+        "uz": "⛔ Bu tugmani faqat guruh adminlari bosa oladi.",
+        "ru": "⛔ Эту кнопку могут нажимать только админы группы.",
+        "en": "⛔ Only group admins can use this button.",
+    },
+    "antiad_cb_expired": {
+        "uz": "⏳ Bu tugma eskirgan (bot qayta ishga tushgan). "
+              "Xabarga reply qilib /spam yoki /notspam ishlating.",
+        "ru": "⏳ Кнопка устарела (бот перезапускался). "
+              "Ответьте на сообщение командой /spam или /notspam.",
+        "en": "⏳ This button expired (the bot restarted). "
+              "Reply to the message with /spam or /notspam instead.",
+    },
+    "antiad_cb_spam_done": {
+        "uz": "Reklama o'chirildi va model o'rgandi.",
+        "ru": "Реклама удалена, модель обучена.",
+        "en": "Ad removed, model trained.",
+    },
+    "antiad_cb_ham_done": {
+        "uz": "✅ Xabar joyida qoldi, jazo berilmadi. Model \"bu reklama emas\" deb o'rgandi — "
+              "shunga o'xshash xabarlar endi kamroq belgilanadi.",
+        "ru": "✅ Сообщение осталось, наказания нет. Модель обучена: «это не реклама» — "
+              "похожие сообщения будут отмечаться реже.",
+        "en": "✅ Message kept, no punishment. The model learned \"not an ad\" — "
+              "similar messages will be flagged less often.",
+    },
+    "antiad_cb_undo_done": {
+        "uz": "↩️ {n} ta ogohlantirish bekor qilindi va model o'rgandi.\n\n"
+              "Diqqat: o'chirilgan xabarni Telegram qaytarib bo'lmaydi.",
+        "ru": "↩️ Отменено предупреждений: {n}. Модель обучена.\n\n"
+              "Внимание: удалённое сообщение Telegram вернуть нельзя.",
+        "en": "↩️ {n} warning(s) revoked, model trained.\n\n"
+              "Note: Telegram can't restore a deleted message.",
+    },
+    "antiad_undone": {
+        "uz": "{cancel} {user} — xato aniqlandi, ogohlantirish bekor qilindi.",
+        "ru": "{cancel} {user} — ошибка, предупреждение отменено.",
+        "en": "{cancel} {user} — false positive, warning revoked.",
+    },
     "cmd_antiad": {
         "uz": "Anti-reklama skaneri (yoq/o'chir)",
         "ru": "Антирекламный сканер (вкл/выкл)",
