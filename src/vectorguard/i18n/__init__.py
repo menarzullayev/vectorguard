@@ -1,0 +1,1489 @@
+"""Yengil, dependency'siz i18n. uz / ru / en.
+
+Telegram `language_code` (masalan 'ru', 'en-US') → til kodi → matn.
+Matnlardagi emoji'lar {placeholder} sifatida — t() ularni custom emoji (yoki
+oddiy fallback) bilan to'ldiradi. Emoji nomlari: vectorguard.bot.emoji.CUSTOM_EMOJI.
+"""
+
+from __future__ import annotations
+
+DEFAULT_LANG = "en"
+SUPPORTED = ("uz", "ru", "en")
+
+# Bot tomon (server) xabarlari. {wave},{stats},{check}... = emoji placeholder.
+_MESSAGES: dict[str, dict[str, str]] = {
+    "start": {
+        "uz": (
+            "{shield} <b>VectorGuard</b>\n\n"
+            "Guruhingiz uchun ishonchli qo'riqchi.\n\n"
+            "Har bir yangi a'zo bir necha soniyalik tekshiruvdan o'tadi — "
+            "odamlar bemalol kiradi, botlar to'xtaydi.\n\n"
+            "{lock} Xavfsiz    {bolt} Tez    {globe} 3 til"
+        ),
+        "ru": (
+            "{shield} <b>VectorGuard</b>\n\n"
+            "Надёжный страж вашей группы.\n\n"
+            "Каждый новый участник проходит проверку за несколько секунд — "
+            "люди входят свободно, боты останавливаются.\n\n"
+            "{lock} Безопасно    {bolt} Быстро    {globe} 3 языка"
+        ),
+        "en": (
+            "{shield} <b>VectorGuard</b>\n\n"
+            "A reliable guardian for your group.\n\n"
+            "Every new member passes a quick check in seconds — "
+            "people get in freely, bots are stopped.\n\n"
+            "{lock} Secure    {bolt} Fast    {globe} 3 languages"
+        ),
+    },
+    "btn_add": {
+        "uz": "Guruhni himoyalash",
+        "ru": "Защитить группу",
+        "en": "Protect group",
+    },
+    "btn_guide": {
+        "uz": "Qanday ishlaydi",
+        "ru": "Как это работает",
+        "en": "How it works",
+    },
+    "btn_dashboard": {
+        "uz": "Boshqaruv paneli",
+        "ru": "Панель управления",
+        "en": "Dashboard",
+    },
+    "guide": {
+        "uz": (
+            "{book} <b>O'rnatish qo'llanmasi</b>\n\n"
+            "{one} <b>Guruhni himoyalash</b>\n"
+            "«Guruhni himoyalash» tugmasini bosib, guruhingizni tanlang.\n\n"
+            "{two} <b>«Process join requests» ni yoqing</b>\n"
+            "Qo'shish oynasida (rasmga qarang) qizil tugmani yoqing — "
+            "bu kirish so'rovlarini boshqarish uchun zarur. So'ng «Add Bot as Admin».\n\n"
+            "{three} <b>Tasdiqlashni yoqing</b>\n"
+            "Guruh → <i>Boshqarish → Havolalar → Kirishni tasdiqlash</i> "
+            "(Approve New Members) ni yoqing.\n\n"
+            "{check} Tayyor! Endi havola orqali kirgan har kim slayder tekshiruvidan o'tadi."
+        ),
+        "ru": (
+            "{book} <b>Инструкция по установке</b>\n\n"
+            "{one} <b>Защитить группу</b>\n"
+            "Нажмите «Защитить группу» и выберите свою группу.\n\n"
+            "{two} <b>Включите «Process join requests»</b>\n"
+            "В окне добавления (см. фото) включите красный переключатель — "
+            "он нужен для обработки заявок. Затем «Add Bot as Admin».\n\n"
+            "{three} <b>Включите одобрение</b>\n"
+            "Группа → <i>Управление → Ссылки → Одобрение вступления</i> "
+            "(Approve New Members).\n\n"
+            "{check} Готово! Теперь каждый, кто входит по ссылке, проходит проверку слайдером."
+        ),
+        "en": (
+            "{book} <b>Setup guide</b>\n\n"
+            "{one} <b>Protect group</b>\n"
+            "Tap “Protect group” and choose your group.\n\n"
+            "{two} <b>Enable “Process join requests”</b>\n"
+            "In the Add Bot window (see photo) turn on the red toggle — "
+            "it's required to handle join requests. Then “Add Bot as Admin”.\n\n"
+            "{three} <b>Enable approval</b>\n"
+            "Group → <i>Manage → Invite Links → Approve New Members</i>.\n\n"
+            "{check} Done! Everyone who joins via the link now passes the slider check."
+        ),
+    },
+    "stats_title": {
+        "uz": "{stats} <b>{title} — statistika</b>",
+        "ru": "{stats} <b>{title} — статистика</b>",
+        "en": "{stats} <b>{title} — statistics</b>",
+    },
+    "stats_body": {
+        "uz": (
+            "Jami so'rovlar: <b>{total}</b>\n"
+            "{check} Qabul qilindi: <b>{approved}</b>\n"
+            "{cross} Rad etildi: <b>{declined}</b>\n"
+            "{timer} Vaqt tugadi: <b>{timeout}</b>\n"
+            "{hourglass} Kutilmoqda: <b>{pending}</b>"
+        ),
+        "ru": (
+            "Всего запросов: <b>{total}</b>\n"
+            "{check} Одобрено: <b>{approved}</b>\n"
+            "{cross} Отклонено: <b>{declined}</b>\n"
+            "{timer} Истекло время: <b>{timeout}</b>\n"
+            "{hourglass} В ожидании: <b>{pending}</b>"
+        ),
+        "en": (
+            "Total requests: <b>{total}</b>\n"
+            "{check} Approved: <b>{approved}</b>\n"
+            "{cross} Declined: <b>{declined}</b>\n"
+            "{timer} Timed out: <b>{timeout}</b>\n"
+            "{hourglass} Pending: <b>{pending}</b>"
+        ),
+    },
+    "stats_ext_body": {
+        "uz": (
+            "Jami so'rovlar: <b>{total}</b>\n"
+            "{check} Qabul: <b>{approved}</b> ({conversion}% konversiya)\n"
+            "{cross} Rad: <b>{declined}</b>  {timer} Timeout: <b>{timeout}</b>\n"
+            "{hourglass} Kutilmoqda: <b>{pending}</b>\n"
+            "{robot} To'xtatilgan bot/spam: <b>{bots_stopped}</b>\n"
+            "{timer} O'rtacha slider: <b>{avg_slide}</b> ms\n"
+            "{chartup} 7 kunda kirgan: <b>{joins_7d}</b>\n"
+            "{shield} Mod: ban <b>{bans}</b> · mute <b>{mutes}</b> · kick <b>{kicks}</b> · "
+            "warn <b>{warns}</b>"
+        ),
+        "ru": (
+            "Всего запросов: <b>{total}</b>\n"
+            "{check} Принято: <b>{approved}</b> ({conversion}% конверсия)\n"
+            "{cross} Отклонено: <b>{declined}</b>  {timer} Таймаут: <b>{timeout}</b>\n"
+            "{hourglass} В ожидании: <b>{pending}</b>\n"
+            "{robot} Остановлено ботов/спама: <b>{bots_stopped}</b>\n"
+            "{timer} Средний слайдер: <b>{avg_slide}</b> мс\n"
+            "{chartup} За 7 дней вошло: <b>{joins_7d}</b>\n"
+            "{shield} Мод: бан <b>{bans}</b> · мут <b>{mutes}</b> · кик <b>{kicks}</b> · "
+            "варн <b>{warns}</b>"
+        ),
+        "en": (
+            "Total requests: <b>{total}</b>\n"
+            "{check} Approved: <b>{approved}</b> ({conversion}% conversion)\n"
+            "{cross} Declined: <b>{declined}</b>  {timer} Timeout: <b>{timeout}</b>\n"
+            "{hourglass} Pending: <b>{pending}</b>\n"
+            "{robot} Bots/spam stopped: <b>{bots_stopped}</b>\n"
+            "{timer} Avg slider: <b>{avg_slide}</b> ms\n"
+            "{chartup} Joined in 7 days: <b>{joins_7d}</b>\n"
+            "{shield} Mod: ban <b>{bans}</b> · mute <b>{mutes}</b> · kick <b>{kicks}</b> · "
+            "warn <b>{warns}</b>"
+        ),
+    },
+    "digest_title": {
+        "uz": "{stats} <b>{title} — haftalik hisobot</b>",
+        "ru": "{stats} <b>{title} — недельный отчёт</b>",
+        "en": "{stats} <b>{title} — weekly report</b>",
+    },
+    "only_group": {
+        "uz": "{cross} Bu buyruq faqat guruhda ishlaydi.",
+        "ru": "{cross} Эта команда работает только в группе.",
+        "en": "{cross} This command works only in groups.",
+    },
+    "only_admin": {
+        "uz": "{cross} Faqat adminlar bu buyruqni ishlata oladi.",
+        "ru": "{cross} Только администраторы могут использовать эту команду.",
+        "en": "{cross} Only admins can use this command.",
+    },
+    "setwelcome_usage": {
+        "uz": "Foydalanish: /setwelcome &lt;xabar matni&gt;",
+        "ru": "Использование: /setwelcome &lt;текст приветствия&gt;",
+        "en": "Usage: /setwelcome &lt;welcome text&gt;",
+    },
+    "group_not_found": {
+        "uz": "{cross} Guruh hali ro'yxatda yo'q. Kirish so'rovi kelgandan keyin urinib ko'ring.",
+        "ru": "{cross} Группа ещё не в базе. Попробуйте после первого запроса на вступление.",
+        "en": "{cross} Group not registered yet. Try again after the first join request.",
+    },
+    "welcome_saved": {
+        "uz": "{check} Xush kelibsiz xabari saqlandi:\n\n{text}",
+        "ru": "{check} Приветствие сохранено:\n\n{text}",
+        "en": "{check} Welcome message saved:\n\n{text}",
+    },
+    # ── Admin panel (shaxsiy chat) ───────────────────────────────────────────
+    "choose_group": {
+        "uz": "{shield} Boshqariladigan guruhni tanlang:",
+        "ru": "{shield} Выберите группу для управления:",
+        "en": "{shield} Choose a group to manage:",
+    },
+    "no_groups": {
+        "uz": (
+            "{shield} Siz hali bot admin bo'lgan guruhga ega emassiz.\n\n"
+            "Botni guruhingizga qo'shing — keyin bu yerda boshqarasiz."
+        ),
+        "ru": (
+            "{shield} У вас пока нет групп, где бот администратор.\n\n"
+            "Добавьте бота в группу — затем управляйте здесь."
+        ),
+        "en": (
+            "{shield} You don't have any groups where the bot is an admin yet.\n\n"
+            "Add the bot to your group — then manage it here."
+        ),
+    },
+    "panel_title": {
+        "uz": "{shield} <b>{title}</b>\nBoshqaruv paneli",
+        "ru": "{shield} <b>{title}</b>\nПанель управления",
+        "en": "{shield} <b>{title}</b>\nControl panel",
+    },
+    "btn_stats": {"uz": "Statistika", "ru": "Статистика", "en": "Statistics"},
+    "btn_welcome": {"uz": "Welcome xabar", "ru": "Приветствие", "en": "Welcome message"},
+    "btn_timeout": {"uz": "Timeout", "ru": "Timeout", "en": "Timeout"},
+    "btn_lang": {"uz": "Til", "ru": "Язык", "en": "Language"},
+    "btn_back": {"uz": "‹ Orqaga", "ru": "‹ Назад", "en": "‹ Back"},
+    "btn_groups": {"uz": "‹ Guruhlar", "ru": "‹ Группы", "en": "‹ Groups"},
+    "welcome_prompt": {
+        "uz": "{wave} Welcome yuboring — matn yoki media (rasm/video/GIF).\n\nJoriy: {current}",
+        "ru": "{wave} Отправьте приветствие — текст или медиа (фото/видео).\n\nТекущее: {current}",
+        "en": "{wave} Send a welcome — text or media (photo/video/GIF).\n\nCurrent: {current}",
+    },
+    "welcome_none": {
+        "uz": "<i>o'rnatilmagan</i>",
+        "ru": "<i>не задано</i>",
+        "en": "<i>not set</i>",
+    },
+    "btn_welcome_clear": {"uz": "O'chirish", "ru": "Удалить", "en": "Clear"},
+    "welcome_cleared": {
+        "uz": "{check} Welcome xabar o'chirildi.",
+        "ru": "{check} Приветствие удалено.",
+        "en": "{check} Welcome message cleared.",
+    },
+    "welcome_media_saved": {
+        "uz": "{check} Media welcome saqlandi.",
+        "ru": "{check} Медиа-приветствие сохранено.",
+        "en": "{check} Media welcome saved.",
+    },
+    # ── Rules (/rules, panel) ────────────────────────────────────────────────
+    "btn_rules": {"uz": "Qoidalar", "ru": "Правила", "en": "Rules"},
+    "btn_rules_clear": {"uz": "O'chirish", "ru": "Удалить", "en": "Clear"},
+    "rules_none": {"uz": "<i>o'rnatilmagan</i>", "ru": "<i>не заданы</i>", "en": "<i>not set</i>"},
+    "rules_prompt": {
+        "uz": "{book} Guruh qoidalari matnini yuboring.\n\nJoriy: {current}",
+        "ru": "{book} Отправьте текст правил группы.\n\nТекущие: {current}",
+        "en": "{book} Send the group rules text.\n\nCurrent: {current}",
+    },
+    "rules_saved": {
+        "uz": "{check} Qoidalar saqlandi.",
+        "ru": "{check} Правила сохранены.",
+        "en": "{check} Rules saved.",
+    },
+    "rules_cleared": {
+        "uz": "{check} Qoidalar o'chirildi.",
+        "ru": "{check} Правила удалены.",
+        "en": "{check} Rules cleared.",
+    },
+    "rules_show": {
+        "uz": "{book} <b>Guruh qoidalari</b>\n\n{rules}",
+        "ru": "{book} <b>Правила группы</b>\n\n{rules}",
+        "en": "{book} <b>Group rules</b>\n\n{rules}",
+    },
+    "rules_not_set": {
+        "uz": "{book} Bu guruhda qoidalar hali o'rnatilmagan.",
+        "ru": "{book} В этой группе правила ещё не заданы.",
+        "en": "{book} No rules set for this group yet.",
+    },
+    "setrules_usage": {
+        "uz": "Foydalanish: /setrules &lt;qoidalar matni&gt;",
+        "ru": "Использование: /setrules &lt;текст правил&gt;",
+        "en": "Usage: /setrules &lt;rules text&gt;",
+    },
+    # ── Anti-flood ───────────────────────────────────────────────────────────
+    "flood_muted": {
+        "uz": "{cross} {user} flud uchun {min} daqiqaga vaqtincha ovozsiz qilindi.",
+        "ru": "{cross} {user} временно заглушён на {min} мин за флуд.",
+        "en": "{cross} {user} was muted for {min} min for flooding.",
+    },
+    # ── Moderatsiya (ban/mute/kick/warn + tozalash) ──────────────────────────
+    "mod_no_target": {
+        "uz": "{cross} Nishonni ko'rsating: xabarga reply qiling yoki @username/ID bering.",
+        "ru": "{cross} Укажите цель: ответьте на сообщение или дайте @username/ID.",
+        "en": "{cross} Specify a target: reply to a message or give @username/ID.",
+    },
+    "mod_cant_admin": {
+        "uz": "{cross} Adminga nisbatan bu amalni bajarib bo'lmaydi.",
+        "ru": "{cross} Это действие нельзя применить к администратору.",
+        "en": "{cross} Can't apply this action to an admin.",
+    },
+    "mod_failed": {
+        "uz": "{cross} Amal bajarilmadi (huquq yetarli emas yoki xatolik).",
+        "ru": "{cross} Не удалось выполнить (нет прав или ошибка).",
+        "en": "{cross} Action failed (missing rights or an error).",
+    },
+    "mod_reply_needed": {
+        "uz": "{cross} Bu buyruq uchun xabarga reply qiling.",
+        "ru": "{cross} Для этой команды ответьте на сообщение.",
+        "en": "{cross} Reply to a message to use this command.",
+    },
+    "mod_tusage": {
+        "uz": "Foydalanish: /tban 2h [sabab] (reply) yoki /tban @user 2h. Muddat: 30m/2h/1d.",
+        "ru": "Использование: /tban 2h [причина] (reply) или /tban @user 2h. Срок: 30m/2h/1d.",
+        "en": "Usage: /tban 2h [reason] (reply) or /tban @user 2h. Duration: 30m/2h/1d.",
+    },
+    "reactions_deleted": {
+        "uz": "{check} {user}ning reaksiyasi ushbu xabardan olib tashlandi.",
+        "ru": "{check} Реакция {user} удалена с этого сообщения.",
+        "en": "{check} {user}'s reaction was removed from this message.",
+    },
+    "reactions_purged": {
+        "uz": "{check} {user}ning guruhdagi barcha reaksiyalari tozalandi.",
+        "ru": "{check} Все реакции {user} в этой группе удалены.",
+        "en": "{check} All of {user}'s reactions in this group were cleared.",
+    },
+    "setlog_usage": {
+        "uz": "{cross} Kanaldan xabarni bu yerga forward qilib /setlog deb reply qiling, "
+              "yoki /setlog @kanal (bot kanalda admin bo'lishi shart).",
+        "ru": "{cross} Перешлите сообщение из канала и ответьте /setlog, или /setlog @канал "
+              "(бот должен быть админом канала).",
+        "en": "{cross} Forward a message from the channel and reply /setlog, or /setlog "
+              "@channel (the bot must be admin there).",
+    },
+    "setlog_failed": {
+        "uz": "{cross} Kanalga yoza olmadim — bot o'sha kanalda admin ekanini tekshiring.",
+        "ru": "{cross} Не удалось написать в канал — убедитесь, что бот там админ.",
+        "en": "{cross} Couldn't post to the channel — make sure the bot is admin there.",
+    },
+    "setlog_connected": {
+        "uz": "{check} VectorGuard log kanali ulandi. Mod harakatlar shu yerda ko'rinadi.",
+        "ru": "{check} Лог-канал VectorGuard подключён. Действия модерации будут здесь.",
+        "en": "{check} VectorGuard log channel connected. Moderation actions will appear here.",
+    },
+    "setlog_done": {
+        "uz": "{check} Log kanal o'rnatildi — mod harakatlar unga aks ettiriladi.",
+        "ru": "{check} Лог-канал установлен — действия модерации будут дублироваться туда.",
+        "en": "{check} Log channel set — moderation actions will be mirrored there.",
+    },
+    "unsetlog_done": {
+        "uz": "{check} Log kanal o'chirildi.", "ru": "{check} Лог-канал отключён.",
+        "en": "{check} Log channel disabled.",
+    },
+    "logchannel_on": {
+        "uz": "{clipboard} Log kanal yoqilgan: <code>{chat}</code>",
+        "ru": "{clipboard} Лог-канал включён: <code>{chat}</code>",
+        "en": "{clipboard} Log channel is on: <code>{chat}</code>",
+    },
+    "logchannel_off": {
+        "uz": "{clipboard} Log kanal o'rnatilmagan. /setlog bilan yoqing.",
+        "ru": "{clipboard} Лог-канал не установлен. Включите через /setlog.",
+        "en": "{clipboard} No log channel set. Enable it with /setlog.",
+    },
+    "cleancommands_on": {
+        "uz": "{check} Clean commands YOQILDI — buyruq xabarlari avto-o'chiriladi.",
+        "ru": "{check} Clean commands ВКЛючены — командные сообщения будут удаляться.",
+        "en": "{check} Clean commands ON — command messages will be auto-deleted.",
+    },
+    "cleancommands_off": {
+        "uz": "{check} Clean commands o'chirildi.",
+        "ru": "{check} Clean commands выключены.",
+        "en": "{check} Clean commands OFF.",
+    },
+    "admincache_done": {
+        "uz": "{check} Admin keshi yangilandi — yangi adminlar darhol tan olinadi.",
+        "ru": "{check} Кэш админов обновлён — новые админы учтены сразу.",
+        "en": "{check} Admin cache refreshed — new admins recognized immediately.",
+    },
+    "adminerror_on": {
+        "uz": "{check} Admin-xato xabarlari YOQILDI — oddiy foydalanuvchi admin buyrug'ini "
+              "ishlatsa ogohlantiriladi.",
+        "ru": "{check} Сообщения об ошибке ВКЛючены — обычные пользователи получат "
+              "предупреждение при попытке админ-команды.",
+        "en": "{check} Admin-error messages ON — normal users are warned when using "
+              "admin commands.",
+    },
+    "adminerror_off": {
+        "uz": "{check} Admin-xato xabarlari o'chirildi — admin buyruqlari oddiy "
+              "foydalanuvchilar uchun jimgina e'tiborsiz qoldiriladi.",
+        "ru": "{check} Сообщения об ошибке выключены — админ-команды обычных "
+              "пользователей молча игнорируются.",
+        "en": "{check} Admin-error messages OFF — admin commands from normal users "
+              "are silently ignored.",
+    },
+    "anonadmin_on": {
+        "uz": "{warning} Anonim adminlarga ruxsat YOQILDI — guruh nomidan yozuvchilar "
+              "huquq tekshiruvisiz admin buyruqlarini ishlata oladi. Tavsiya etilmaydi.",
+        "ru": "{warning} Анонимные админы ВКЛючены — пишущие от имени группы могут "
+              "использовать админ-команды без проверки прав. Не рекомендуется.",
+        "en": "{warning} Anonymous admins ON — those posting as the group can use "
+              "admin commands without permission checks. Not recommended.",
+    },
+    "anonadmin_off": {
+        "uz": "{check} Anonim adminlarga ruxsat o'chirildi (standart) — anonim rejimni "
+              "o'chirib buyruq ishlating.",
+        "ru": "{check} Анонимные админы выключены (по умолчанию) — отключите анонимный "
+              "режим, чтобы использовать команды.",
+        "en": "{check} Anonymous admins OFF (default) — turn off anonymous mode to "
+              "use commands.",
+    },
+    "anon_blocked": {
+        "uz": "{cross} Anonim adminlar buyruq ishlata olmaydi. Anonim rejimni o'chiring "
+              "yoki admin /anonadmin on bilan ruxsat bersin.",
+        "ru": "{cross} Анонимные админы не могут использовать команды. Отключите анонимный "
+              "режим или включите /anonadmin on.",
+        "en": "{cross} Anonymous admins can't use commands. Disable anonymous mode or "
+              "have an admin enable it with /anonadmin on.",
+    },
+    "mod_already_admin": {
+        "uz": "{cross} {user} allaqachon admin.",
+        "ru": "{cross} {user} уже админ.",
+        "en": "{cross} {user} is already an admin.",
+    },
+    "mod_not_admin": {
+        "uz": "{cross} {user} admin emas.",
+        "ru": "{cross} {user} не админ.",
+        "en": "{cross} {user} is not an admin.",
+    },
+    "mod_cant_demote_self": {
+        "uz": "{cross} O'zingizni demote qila olmaysiz.",
+        "ru": "{cross} Нельзя снять админку с себя.",
+        "en": "{cross} You can't demote yourself.",
+    },
+    "mod_cant_demote_owner": {
+        "uz": "{cross} Guruh egasini demote qilib bo'lmaydi.",
+        "ru": "{cross} Нельзя снять админку с владельца группы.",
+        "en": "{cross} You can't demote the group owner.",
+    },
+    "mod_promoted_titled": {
+        "uz": "{check} {user} admin bo'ldi — «{title}».",
+        "ru": "{check} {user} назначен админом — «{title}».",
+        "en": "{check} {user} promoted to admin — “{title}”.",
+    },
+    "mod_promoted_notitle": {
+        "uz": "{check} {user} admin bo'ldi, lekin lavozim nomini o'rnatib bo'lmadi "
+              "(bot huquqi yetmasligi mumkin).",
+        "ru": "{check} {user} назначен админом, но титул задать не удалось "
+              "(возможно, у бота нет прав).",
+        "en": "{check} {user} promoted to admin, but the custom title couldn't be set "
+              "(the bot may lack permission).",
+    },
+    "btn_adminerror_on": {"uz": "🔔 Admin-xato: ON", "ru": "🔔 Ошибка-админ: ВКЛ",
+                          "en": "🔔 Admin-error: ON"},
+    "btn_adminerror_off": {"uz": "🔕 Admin-xato: OFF", "ru": "🔕 Ошибка-админ: ВЫКЛ",
+                           "en": "🔕 Admin-error: OFF"},
+    "btn_anonadmin_on": {"uz": "🕵️ Anonim: ON", "ru": "🕵️ Аноним: ВКЛ",
+                         "en": "🕵️ Anon: ON"},
+    "btn_anonadmin_off": {"uz": "🕵️ Anonim: OFF", "ru": "🕵️ Аноним: ВЫКЛ",
+                          "en": "🕵️ Anon: OFF"},
+    "mod_banned": {"uz": "{check} {user} ban qilindi.", "ru": "{check} {user} забанен.",
+                   "en": "{check} {user} banned."},
+    "mod_unbanned": {"uz": "{check} {user} banidan chiqarildi.", "ru": "{check} {user} разбанен.",
+                     "en": "{check} {user} unbanned."},
+    "mod_muted": {"uz": "{check} {user} ovozsiz qilindi.", "ru": "{check} {user} заглушён.",
+                  "en": "{check} {user} muted."},
+    "mod_unmuted": {"uz": "{check} {user} ovozi tiklandi.", "ru": "{check} {user} размучен.",
+                    "en": "{check} {user} unmuted."},
+    "mod_kicked": {"uz": "{check} {user} chiqarildi.", "ru": "{check} {user} исключён.",
+                   "en": "{check} {user} kicked."},
+    "mod_tbanned": {
+        "uz": "{check} {user} {dur}ga ban qilindi.",
+        "ru": "{check} {user} забанен на {dur}.",
+        "en": "{check} {user} banned for {dur}.",
+    },
+    "mod_tmuted": {
+        "uz": "{check} {user} {dur}ga ovozsiz qilindi.",
+        "ru": "{check} {user} заглушён на {dur}.",
+        "en": "{check} {user} muted for {dur}.",
+    },
+    "mod_warned": {
+        "uz": "{cross} {user} ogohlantirildi ({n}/{limit}).",
+        "ru": "{cross} {user} предупреждён ({n}/{limit}).",
+        "en": "{cross} {user} warned ({n}/{limit}).",
+    },
+    "mod_warn_limit": {
+        "uz": "{cross} {user} {limit} ta ogohlantirishga yetdi → {action}.",
+        "ru": "{cross} {user} набрал {limit} предупреждений → {action}.",
+        "en": "{cross} {user} reached {limit} warnings → {action}.",
+    },
+    "mod_unwarned": {
+        "uz": "{check} {user} ogohlantirishi olib tashlandi ({n} qoldi).",
+        "ru": "{check} Предупреждение {user} снято (осталось {n}).",
+        "en": "{check} Warning removed for {user} ({n} left).",
+    },
+    "mod_no_warns": {
+        "uz": "{check} {user}da faol ogohlantirish yo'q.",
+        "ru": "{check} У {user} нет активных предупреждений.",
+        "en": "{check} {user} has no active warnings.",
+    },
+    "mod_purged": {
+        "uz": "{check} {n} tagacha xabar o'chirildi.",
+        "ru": "{check} Удалено до {n} сообщений.",
+        "en": "{check} Purged up to {n} messages.",
+    },
+    "mod_purge_too_big": {
+        "uz": "{cross} Juda ko'p — bir marta {n} tadan ortiq emas. Yaqinroq xabarga reply qiling.",
+        "ru": "{cross} Слишком много — не более {n} за раз. Ответьте на более близкое сообщение.",
+        "en": "{cross} Too many — max {n} at once. Reply to a closer message.",
+    },
+    "mod_log_title": {
+        "uz": "{book} <b>So'nggi moderatsiya harakatlari</b>",
+        "ru": "{book} <b>Последние действия модерации</b>",
+        "en": "{book} <b>Recent moderation actions</b>",
+    },
+    "mod_log_empty": {
+        "uz": "{book} Hali moderatsiya harakatlari yo'q.",
+        "ru": "{book} Пока нет действий модерации.",
+        "en": "{book} No moderation actions yet.",
+    },
+    "btn_clean_on": {"uz": "Service tozalash: YOQ", "ru": "Чистка служебных: ВКЛ",
+                     "en": "Clean service: ON"},
+    "btn_clean_off": {"uz": "Service tozalash: O'CH", "ru": "Чистка служебных: ВЫКЛ",
+                      "en": "Clean service: OFF"},
+    "clean_toggled": {
+        "uz": "{check} Xizmat xabarlarini tozalash: {state}.",
+        "ru": "{check} Чистка служебных сообщений: {state}.",
+        "en": "{check} Service message cleanup: {state}.",
+    },
+    # ── Filtrlar (note/#trigger + blacklist + link) ──────────────────────────
+    "note_save_usage": {
+        "uz": "Foydalanish: /save &lt;trigger&gt; &lt;matn&gt;. So'ng #trigger javob beradi.",
+        "ru": "Использование: /save &lt;триггер&gt; &lt;текст&gt;. Потом #триггер выдаёт ответ.",
+        "en": "Usage: /save &lt;trigger&gt; &lt;reply text&gt;. Then #trigger returns the reply.",
+    },
+    "note_get_usage": {
+        "uz": "Foydalanish: /get &lt;trigger&gt;", "ru": "Использование: /get &lt;триггер&gt;",
+        "en": "Usage: /get &lt;trigger&gt;",
+    },
+    "note_saved": {
+        "uz": "{check} Note saqlandi: #{trigger}", "ru": "{check} Заметка сохранена: #{trigger}",
+        "en": "{check} Note saved: #{trigger}",
+    },
+    "note_cleared": {
+        "uz": "{check} Note o'chirildi: #{trigger}", "ru": "{check} Заметка удалена: #{trigger}",
+        "en": "{check} Note cleared: #{trigger}",
+    },
+    "note_none": {
+        "uz": "{cross} Bunday note yo'q.", "ru": "{cross} Такой заметки нет.",
+        "en": "{cross} No such note.",
+    },
+    "notes_empty": {
+        "uz": "{book} Bu guruhda note yo'q.", "ru": "{book} В этой группе нет заметок.",
+        "en": "{book} No notes in this group.",
+    },
+    "notes_list": {
+        "uz": "{book} <b>Notelar:</b>\n{notes}", "ru": "{book} <b>Заметки:</b>\n{notes}",
+        "en": "{book} <b>Notes:</b>\n{notes}",
+    },
+    "black_usage": {
+        "uz": "Foydalanish: /addblack &lt;so'z&gt; (yoki /unblack &lt;so'z&gt;)",
+        "ru": "Использование: /addblack &lt;слово&gt; (или /unblack &lt;слово&gt;)",
+        "en": "Usage: /addblack &lt;word&gt; (or /unblack &lt;word&gt;)",
+    },
+    "black_added": {
+        "uz": "{check} Blacklistga qo'shildi: {word}",
+        "ru": "{check} Добавлено в чёрный список: {word}",
+        "en": "{check} Added to blacklist: {word}",
+    },
+    "black_removed": {
+        "uz": "{check} Blacklistdan olib tashlandi: {word}",
+        "ru": "{check} Удалено из чёрного списка: {word}",
+        "en": "{check} Removed from blacklist: {word}",
+    },
+    "black_empty": {
+        "uz": "{book} Blacklist bo'sh.", "ru": "{book} Чёрный список пуст.",
+        "en": "{book} Blacklist is empty.",
+    },
+    "black_list": {
+        "uz": "{book} <b>Blacklist:</b>\n{words}", "ru": "{book} <b>Чёрный список:</b>\n{words}",
+        "en": "{book} <b>Blacklist:</b>\n{words}",
+    },
+    "btn_links_on": {"uz": "Link filtri: YOQ", "ru": "Фильтр ссылок: ВКЛ",
+                     "en": "Link filter: ON"},
+    "btn_links_off": {"uz": "Link filtri: O'CH", "ru": "Фильтр ссылок: ВЫКЛ",
+                      "en": "Link filter: OFF"},
+    "timeout_title": {
+        "uz": "{timer} Tekshiruv muddati: <b>{min} daqiqa</b>\nYangi qiymatni tanlang:",
+        "ru": "{timer} Срок проверки: <b>{min} мин</b>\nВыберите новое значение:",
+        "en": "{timer} Verification timeout: <b>{min} min</b>\nChoose a new value:",
+    },
+    "timeout_set": {
+        "uz": "{check} Muddat <b>{min} daqiqa</b>ga o'rnatildi.",
+        "ru": "{check} Срок установлен: <b>{min} мин</b>.",
+        "en": "{check} Timeout set to <b>{min} min</b>.",
+    },
+    "lang_title": {
+        "uz": "{globe} Guruh tilini tanlang:",
+        "ru": "{globe} Выберите язык группы:",
+        "en": "{globe} Choose the group language:",
+    },
+    "lang_set": {
+        "uz": "{check} Til o'rnatildi.",
+        "ru": "{check} Язык установлен.",
+        "en": "{check} Language set.",
+    },
+    # ── Buyruq menyusi tavsiflari (setMyCommands, emoji'siz) ──────────────────
+    "cmd_start": {
+        "uz": "Botni ishga tushirish",
+        "ru": "Запустить бота",
+        "en": "Start the bot",
+    },
+    "cmd_panel": {
+        "uz": "Boshqaruv paneli",
+        "ru": "Панель управления",
+        "en": "Control panel",
+    },
+    "cmd_stats": {
+        "uz": "Guruh statistikasi",
+        "ru": "Статистика группы",
+        "en": "Group statistics",
+    },
+    "cmd_setwelcome": {
+        "uz": "Qabul xabarini sozlash",
+        "ru": "Настроить приветствие",
+        "en": "Set the welcome message",
+    },
+    "cmd_rules": {
+        "uz": "Guruh qoidalari",
+        "ru": "Правила группы",
+        "en": "Group rules",
+    },
+    "cmd_setrules": {
+        "uz": "Qoidalarni sozlash",
+        "ru": "Настроить правила",
+        "en": "Set the rules",
+    },
+    "cmd_ban": {"uz": "Foydalanuvchini ban qilish", "ru": "Забанить пользователя",
+                "en": "Ban a user"},
+    "cmd_mute": {"uz": "Ovozsiz qilish", "ru": "Заглушить", "en": "Mute a user"},
+    "cmd_kick": {"uz": "Guruhdan chiqarish", "ru": "Исключить из группы", "en": "Kick a user"},
+    "cmd_warn": {"uz": "Ogohlantirish berish", "ru": "Выдать предупреждение", "en": "Warn a user"},
+    "cmd_del": {"uz": "Xabarni o'chirish (reply)", "ru": "Удалить сообщение (reply)",
+                "en": "Delete a message (reply)"},
+    "cmd_purge": {"uz": "Xabarlarni ommaviy o'chirish", "ru": "Массово удалить сообщения",
+                  "en": "Purge messages"},
+    "cmd_modlog": {"uz": "Moderatsiya jurnali", "ru": "Журнал модерации", "en": "Moderation log"},
+    "cmd_delreaction": {"uz": "Reaksiyani o'chirish (reply)", "ru": "Удалить реакцию (reply)",
+                        "en": "Delete a reaction (reply)"},
+    "cmd_purgereactions": {"uz": "Reaksiyalarni tozalash", "ru": "Очистить реакции",
+                           "en": "Purge a user's reactions"},
+    # ── W1: Mod Completion ───────────────────────────────────────────────────
+    "mod_promoted": {
+        "uz": "{check} {user} adminlikka ko'tarildi.",
+        "ru": "{check} {user} назначен администратором.",
+        "en": "{check} {user} promoted to admin.",
+    },
+    "mod_demoted": {
+        "uz": "{check} {user} adminlikdan tushirildi.",
+        "ru": "{check} {user} снят с администраторов.",
+        "en": "{check} {user} demoted.",
+    },
+    "mod_adminlist_title": {
+        "uz": "{shield} <b>Guruh adminlari</b>",
+        "ru": "{shield} <b>Администраторы группы</b>",
+        "en": "{shield} <b>Group admins</b>",
+    },
+    "mod_pinned": {
+        "uz": "{check} Xabar pin qilindi.",
+        "ru": "{check} Сообщение закреплено.",
+        "en": "{check} Message pinned.",
+    },
+    "mod_unpinned": {
+        "uz": "{check} Xabar yechildi.",
+        "ru": "{check} Сообщение откреплено.",
+        "en": "{check} Message unpinned.",
+    },
+    "mod_unpinall": {
+        "uz": "{check} Barcha pinlar yechildi.",
+        "ru": "{check} Все закреплённые сообщения откреплены.",
+        "en": "{check} All pins removed.",
+    },
+    "mod_permapin_usage": {
+        "uz": "Foydalanish: /permapin &lt;matn&gt;",
+        "ru": "Использование: /permapin &lt;текст&gt;",
+        "en": "Usage: /permapin &lt;text&gt;",
+    },
+    "mod_purge_marked": {
+        "uz": "{check} Boshlang'ich belgilandi. Oxirgi xabarga reply qilib /purgeto yuboring.",
+        "ru": "{check} Начало отмечено. Ответьте на последнее сообщение командой /purgeto.",
+        "en": "{check} Start marked. Now reply to the last message with /purgeto.",
+    },
+    "mod_purge_from_needed": {
+        "uz": "{cross} Avval /purgefrom bilan boshlang'ich xabarni belgilang.",
+        "ru": "{cross} Сначала отметьте начало через /purgefrom.",
+        "en": "{cross} Mark the start first with /purgefrom.",
+    },
+    "mod_warns_list": {
+        "uz": "{book} {user} — ogohlantirishlar: <b>{n}/{limit}</b>\n{reasons}",
+        "ru": "{book} {user} — предупреждения: <b>{n}/{limit}</b>\n{reasons}",
+        "en": "{book} {user} — warnings: <b>{n}/{limit}</b>\n{reasons}",
+    },
+    "mod_warn_removed": {
+        "uz": "{check} {user} — oxirgi ogohlantirish olib tashlandi ({n} qoldi).",
+        "ru": "{check} {user} — последнее предупреждение снято (осталось {n}).",
+        "en": "{check} {user} — last warning removed ({n} left).",
+    },
+    "mod_warns_reset": {
+        "uz": "{check} {user} — barcha ogohlantirishlar tozalandi.",
+        "ru": "{check} {user} — все предупреждения сброшены.",
+        "en": "{check} {user} — all warnings reset.",
+    },
+    "mod_warncfg": {
+        "uz": "{check} Warn {setting} → <b>{value}</b>.",
+        "ru": "{check} Warn {setting} → <b>{value}</b>.",
+        "en": "{check} Warn {setting} → <b>{value}</b>.",
+    },
+    "mod_warncfg_usage": {
+        "uz": (
+            "Foydalanish:\n/setwarnlimit &lt;1-20&gt;\n"
+            "/setwarnmode &lt;mute|ban|kick&gt;\n/setwarntime &lt;30m|2h|1d|off&gt;"
+        ),
+        "ru": (
+            "Использование:\n/setwarnlimit &lt;1-20&gt;\n"
+            "/setwarnmode &lt;mute|ban|kick&gt;\n/setwarntime &lt;30m|2h|1d|off&gt;"
+        ),
+        "en": (
+            "Usage:\n/setwarnlimit &lt;1-20&gt;\n"
+            "/setwarnmode &lt;mute|ban|kick&gt;\n/setwarntime &lt;30m|2h|1d|off&gt;"
+        ),
+    },
+    "report_alert": {
+        "uz": "{shield} {reporter} adminlarni chaqirdi.",
+        "ru": "{shield} {reporter} позвал администраторов.",
+        "en": "{shield} {reporter} called the admins.",
+    },
+    "cmd_report": {"uz": "Adminlarni chaqirish", "ru": "Позвать администраторов",
+                   "en": "Call the admins"},
+    "cmd_adminlist": {"uz": "Adminlar ro'yxati", "ru": "Список администраторов",
+                      "en": "List admins"},
+    "cmd_promote": {"uz": "Adminlikka ko'tarish", "ru": "Назначить админом",
+                    "en": "Promote to admin"},
+    "cmd_admincache": {"uz": "Admin keshini yangilash", "ru": "Обновить кэш админов",
+                       "en": "Refresh admin cache"},
+    "cmd_adminerror": {"uz": "Admin-xato xabari (on/off)", "ru": "Сообщение об ошибке (on/off)",
+                       "en": "Admin-error message (on/off)"},
+    "cmd_anonadmin": {"uz": "Anonim adminlar (on/off)", "ru": "Анонимные админы (on/off)",
+                      "en": "Anonymous admins (on/off)"},
+    "cmd_pin": {"uz": "Xabarni pin qilish", "ru": "Закрепить сообщение", "en": "Pin a message"},
+    "cmd_warns": {"uz": "Ogohlantirishlarni ko'rish", "ru": "Посмотреть предупреждения",
+                  "en": "View warnings"},
+    # ── W2: Locks ────────────────────────────────────────────────────────────
+    "lock_usage": {
+        "uz": "Foydalanish: /lock &lt;tur&gt; [tur...] — mavjud turlar: /locktypes",
+        "ru": "Использование: /lock &lt;тип&gt; [тип...] — типы: /locktypes",
+        "en": "Usage: /lock &lt;type&gt; [type...] — see /locktypes",
+    },
+    "lock_unknown": {
+        "uz": "{cross} Noma'lum tur: {type}",
+        "ru": "{cross} Неизвестный тип: {type}",
+        "en": "{cross} Unknown type: {type}",
+    },
+    "lock_set": {
+        "uz": "{lock} Qulflandi: <b>{types}</b>",
+        "ru": "{lock} Заблокировано: <b>{types}</b>",
+        "en": "{lock} Locked: <b>{types}</b>",
+    },
+    "lock_unset": {
+        "uz": "{check} Qulf yechildi: <b>{types}</b>",
+        "ru": "{check} Разблокировано: <b>{types}</b>",
+        "en": "{check} Unlocked: <b>{types}</b>",
+    },
+    "locks_none": {
+        "uz": "{book} Bu guruhda qulf yo'q.",
+        "ru": "{book} В этой группе нет блокировок.",
+        "en": "{book} No locks in this group.",
+    },
+    "locks_list": {
+        "uz": "{lock} <b>Faol qulflar:</b> {locks}\n{bolt} Harakat: <b>{action}</b>",
+        "ru": "{lock} <b>Активные блокировки:</b> {locks}\n{bolt} Действие: <b>{action}</b>",
+        "en": "{lock} <b>Active locks:</b> {locks}\n{bolt} Action: <b>{action}</b>",
+    },
+    "locktypes_list": {
+        "uz": "{book} <b>Mavjud qulf turlari:</b>\n{types}",
+        "ru": "{book} <b>Доступные типы блокировок:</b>\n{types}",
+        "en": "{book} <b>Available lock types:</b>\n{types}",
+    },
+    "lockaction_usage": {
+        "uz": "Foydalanish: /lockaction &lt;delete|warn|mute|ban|kick&gt;",
+        "ru": "Использование: /lockaction &lt;delete|warn|mute|ban|kick&gt;",
+        "en": "Usage: /lockaction &lt;delete|warn|mute|ban|kick&gt;",
+    },
+    "lockaction_set": {
+        "uz": "{check} Qulf harakati → <b>{action}</b>",
+        "ru": "{check} Действие блокировки → <b>{action}</b>",
+        "en": "{check} Lock action → <b>{action}</b>",
+    },
+    "cmd_lock": {"uz": "Kontent turini qulflash", "ru": "Заблокировать тип контента",
+                 "en": "Lock a content type"},
+    "cmd_locks": {"uz": "Faol qulflar", "ru": "Активные блокировки", "en": "Active locks"},
+    "btn_locks": {"uz": "Qulflar", "ru": "Блокировки", "en": "Locks"},
+    # ── W3: Blocklist ────────────────────────────────────────────────────────
+    "blocklist_list": {
+        "uz": "{book} <b>Blocklist:</b>\n{items}",
+        "ru": "{book} <b>Блоклист:</b>\n{items}",
+        "en": "{book} <b>Blocklist:</b>\n{items}",
+    },
+    "blocklist_add_usage": {
+        "uz": (
+            "Foydalanish: /addblocklist &lt;pattern&gt; [{{action}}] [sabab]\n"
+            "Typed: prefix: exact: lookalike: file: name: username: glob:\n"
+            "Glob: * (0+) ? (1). Action: delete|warn|mute|ban|kick.\nRejimlar: {modes}"
+        ),
+        "ru": (
+            "Использование: /addblocklist &lt;pattern&gt; [{{action}}] [причина]\n"
+            "Typed: prefix: exact: lookalike: file: name: username: glob:\n"
+            "Glob: * (0+) ? (1). Action: delete|warn|mute|ban|kick.\nРежимы: {modes}"
+        ),
+        "en": (
+            "Usage: /addblocklist &lt;pattern&gt; [{{action}}] [reason]\n"
+            "Typed: prefix: exact: lookalike: file: name: username: glob:\n"
+            "Glob: * (0+) ? (1). Action: delete|warn|mute|ban|kick.\nModes: {modes}"
+        ),
+    },
+    "blocklist_added": {
+        "uz": "{check} Blocklistga qo'shildi: <code>{pattern}</code> [{mode}] → {action}",
+        "ru": "{check} Добавлено в блоклист: <code>{pattern}</code> [{mode}] → {action}",
+        "en": "{check} Added to blocklist: <code>{pattern}</code> [{mode}] → {action}",
+    },
+    "blocklistmode_usage": {
+        "uz": "Foydalanish: /blocklistmode &lt;delete|warn|mute|ban|kick&gt;",
+        "ru": "Использование: /blocklistmode &lt;delete|warn|mute|ban|kick&gt;",
+        "en": "Usage: /blocklistmode &lt;delete|warn|mute|ban|kick&gt;",
+    },
+    "blocklistmode_set": {
+        "uz": "{check} Blocklist standart harakati → <b>{action}</b>",
+        "ru": "{check} Действие блоклиста по умолчанию → <b>{action}</b>",
+        "en": "{check} Blocklist default action → <b>{action}</b>",
+    },
+    "cmd_blocklist": {"uz": "Blocklist ro'yxati", "ru": "Список блоклиста",
+                      "en": "Blocklist"},
+    "locks_panel_title": {
+        "uz": "{lock} <b>Qulflar</b>\nToggle qilish uchun bosing (barcha turlar: /locktypes):",
+        "ru": "{lock} <b>Блокировки</b>\nНажмите для переключения (все типы: /locktypes):",
+        "en": "{lock} <b>Locks</b>\nTap to toggle (all types: /locktypes):",
+    },
+    # ── W4: Captcha + Antiraid + Antiflood ───────────────────────────────────
+    "captchamode_usage": {
+        "uz": "Foydalanish: /captchamode &lt;slider|button|math&gt;",
+        "ru": "Использование: /captchamode &lt;slider|button|math&gt;",
+        "en": "Usage: /captchamode &lt;slider|button|math&gt;",
+    },
+    "captchamode_set": {
+        "uz": "{check} Captcha turi → <b>{mode}</b>",
+        "ru": "{check} Тип капчи → <b>{mode}</b>",
+        "en": "{check} Captcha type → <b>{mode}</b>",
+    },
+    "antiraid_on": {
+        "uz": "{shield} Antiraid YOQILDI — yangi so'rovlar {min} daqiqa avtomatik rad etiladi.",
+        "ru": "{shield} Antiraid ВКЛ — новые заявки будут отклоняться {min} мин.",
+        "en": "{shield} Antiraid ON — new requests auto-declined for {min} min.",
+    },
+    "antiraid_off": {
+        "uz": "{check} Antiraid o'chirildi.",
+        "ru": "{check} Antiraid выключен.",
+        "en": "{check} Antiraid disabled.",
+    },
+    "antiraid_usage": {
+        "uz": "Foydalanish: /antiraid [30m|2h|1d|off] (argumentsiz — standart muddat)",
+        "ru": "Использование: /antiraid [30m|2h|1d|off] (без аргумента — срок по умолчанию)",
+        "en": "Usage: /antiraid [30m|2h|1d|off] (no arg — default duration)",
+    },
+    "autoantiraid_usage": {
+        "uz": "Foydalanish: /autoantiraid &lt;on|off&gt;",
+        "ru": "Использование: /autoantiraid &lt;on|off&gt;",
+        "en": "Usage: /autoantiraid &lt;on|off&gt;",
+    },
+    "autoantiraid_set": {
+        "uz": "{check} Avto-antiraid: <b>{state}</b>",
+        "ru": "{check} Авто-antiraid: <b>{state}</b>",
+        "en": "{check} Auto-antiraid: <b>{state}</b>",
+    },
+    "setflood_usage": {
+        "uz": "Foydalanish: /setflood &lt;3-100&gt; (oynadagi maks xabar)",
+        "ru": "Использование: /setflood &lt;3-100&gt; (макс сообщений в окне)",
+        "en": "Usage: /setflood &lt;3-100&gt; (max messages per window)",
+    },
+    "setflood_set": {
+        "uz": "{check} Antiflood limiti → <b>{n}</b> xabar",
+        "ru": "{check} Лимит антифлуда → <b>{n}</b> сообщений",
+        "en": "{check} Antiflood limit → <b>{n}</b> messages",
+    },
+    "setfloodmode_usage": {
+        "uz": "Foydalanish: /setfloodmode &lt;mute|ban|kick&gt;",
+        "ru": "Использование: /setfloodmode &lt;mute|ban|kick&gt;",
+        "en": "Usage: /setfloodmode &lt;mute|ban|kick&gt;",
+    },
+    "setfloodmode_set": {
+        "uz": "{check} Antiflood harakati → <b>{action}</b>",
+        "ru": "{check} Действие антифлуда → <b>{action}</b>",
+        "en": "{check} Antiflood action → <b>{action}</b>",
+    },
+    "setfloodtimer_usage": {
+        "uz": "Foydalanish: /setfloodtimer &lt;30m|2h|1d&gt;",
+        "ru": "Использование: /setfloodtimer &lt;30m|2h|1d&gt;",
+        "en": "Usage: /setfloodtimer &lt;30m|2h|1d&gt;",
+    },
+    "setfloodtimer_set": {
+        "uz": "{check} Antiflood jazo muddati → <b>{dur}</b>",
+        "ru": "{check} Срок наказания антифлуда → <b>{dur}</b>",
+        "en": "{check} Antiflood punishment duration → <b>{dur}</b>",
+    },
+    "clearflood_done": {
+        "uz": "{check} Antiflood global sozlamalarga qaytarildi.",
+        "ru": "{check} Антифлуд сброшен на глобальные настройки.",
+        "en": "{check} Antiflood reset to global defaults.",
+    },
+    "cmd_captchamode": {"uz": "Captcha turini sozlash", "ru": "Настроить тип капчи",
+                        "en": "Set captcha type"},
+    "cmd_antiraid": {"uz": "Antiraid himoyasi", "ru": "Защита Antiraid", "en": "Antiraid guard"},
+    # ── W5: Rich content (filter / goodbye / cleanwelcome) ───────────────────
+    "filter_usage": {
+        "uz": (
+            "Foydalanish: /filter &lt;kalit&gt; &lt;javob&gt; — kalit uchraganda javob beradi.\n"
+            "Typed: prefix: exact: glob: · Fillings: {{mention}} {{first}} {{chatname}}"
+        ),
+        "ru": (
+            "Использование: /filter &lt;слово&gt; &lt;ответ&gt; — отвечает при совпадении.\n"
+            "Typed: prefix: exact: glob: · Fillings: {{mention}} {{first}} {{chatname}}"
+        ),
+        "en": (
+            "Usage: /filter &lt;keyword&gt; &lt;reply&gt; — replies when the keyword appears.\n"
+            "Typed: prefix: exact: glob: · Fillings: {{mention}} {{first}} {{chatname}}"
+        ),
+    },
+    "filter_added": {
+        "uz": "{check} Filter qo'shildi: <code>{keyword}</code> [{mode}]",
+        "ru": "{check} Фильтр добавлен: <code>{keyword}</code> [{mode}]",
+        "en": "{check} Filter added: <code>{keyword}</code> [{mode}]",
+    },
+    "filter_removed": {
+        "uz": "{check} Filter o'chirildi: <code>{keyword}</code>",
+        "ru": "{check} Фильтр удалён: <code>{keyword}</code>",
+        "en": "{check} Filter removed: <code>{keyword}</code>",
+    },
+    "filters_empty": {
+        "uz": "{book} Bu guruhda filter yo'q.",
+        "ru": "{book} В этой группе нет фильтров.",
+        "en": "{book} No filters in this group.",
+    },
+    "filters_list": {
+        "uz": "{book} <b>Filterlar:</b>\n{items}",
+        "ru": "{book} <b>Фильтры:</b>\n{items}",
+        "en": "{book} <b>Filters:</b>\n{items}",
+    },
+    "goodbye_saved": {
+        "uz": "{check} Xayrlashuv xabari saqlandi.",
+        "ru": "{check} Прощальное сообщение сохранено.",
+        "en": "{check} Goodbye message saved.",
+    },
+    "goodbye_cleared": {
+        "uz": "{check} Xayrlashuv xabari o'chirildi.",
+        "ru": "{check} Прощальное сообщение удалено.",
+        "en": "{check} Goodbye message cleared.",
+    },
+    "cleanwelcome_usage": {
+        "uz": "Foydalanish: /cleanwelcome &lt;on|off&gt; (eski welcome'ni avtomatik o'chirish)",
+        "ru": "Использование: /cleanwelcome &lt;on|off&gt; (удалять старое приветствие)",
+        "en": "Usage: /cleanwelcome &lt;on|off&gt; (auto-delete the previous welcome)",
+    },
+    "cleanwelcome_set": {
+        "uz": "{check} Eski welcome'ni tozalash: <b>{state}</b>",
+        "ru": "{check} Очистка старого приветствия: <b>{state}</b>",
+        "en": "{check} Clean previous welcome: <b>{state}</b>",
+    },
+    "cmd_filter": {"uz": "Kalit so'z filtri", "ru": "Фильтр по слову", "en": "Keyword filter"},
+    # ── W6: Federations ──────────────────────────────────────────────────────
+    "newfed_usage": {
+        "uz": "Foydalanish: /newfed &lt;nom&gt;", "ru": "Использование: /newfed &lt;имя&gt;",
+        "en": "Usage: /newfed &lt;name&gt;",
+    },
+    "newfed_created": {
+        "uz": "{shield} Federatsiya yaratildi: <b>{name}</b>\nID: <code>{fid}</code>",
+        "ru": "{shield} Федерация создана: <b>{name}</b>\nID: <code>{fid}</code>",
+        "en": "{shield} Federation created: <b>{name}</b>\nID: <code>{fid}</code>",
+    },
+    "fed_id_usage": {
+        "uz": "Foydalanish: fed ID'sini ko'rsating (yoki guruhni fedga ulang).",
+        "ru": "Использование: укажите ID федерации (или привяжите чат к федерации).",
+        "en": "Usage: provide a fed ID (or attach this chat to a fed).",
+    },
+    "fed_not_owner": {
+        "uz": "{cross} Faqat federatsiya egasi bu amalni bajara oladi.",
+        "ru": "{cross} Только владелец федерации может это сделать.",
+        "en": "{cross} Only the federation owner can do this.",
+    },
+    "fed_not_found": {
+        "uz": "{cross} Bunday federatsiya topilmadi.", "ru": "{cross} Федерация не найдена.",
+        "en": "{cross} Federation not found.",
+    },
+    "fed_not_admin": {
+        "uz": "{cross} Siz bu federatsiyada admin emassiz.",
+        "ru": "{cross} Вы не администратор этой федерации.",
+        "en": "{cross} You are not an admin of this federation.",
+    },
+    "fed_cant_admin": {
+        "uz": "{cross} Fed adminini fban qilib bo'lmaydi.",
+        "ru": "{cross} Нельзя fban администратора федерации.",
+        "en": "{cross} Can't fban a federation admin.",
+    },
+    "delfed_done": {"uz": "{check} Federatsiya o'chirildi.", "ru": "{check} Федерация удалена.",
+                    "en": "{check} Federation deleted."},
+    "renamefed_usage": {
+        "uz": "Foydalanish: /renamefed &lt;fed_id&gt; &lt;yangi nom&gt;",
+        "ru": "Использование: /renamefed &lt;fed_id&gt; &lt;новое имя&gt;",
+        "en": "Usage: /renamefed &lt;fed_id&gt; &lt;new name&gt;",
+    },
+    "renamefed_done": {
+        "uz": "{check} Yangi nom: <b>{name}</b>",
+        "ru": "{check} Новое имя: <b>{name}</b>",
+        "en": "{check} Renamed to: <b>{name}</b>",
+    },
+    "myfeds_empty": {"uz": "{book} Sizda federatsiya yo'q.", "ru": "{book} У вас нет федераций.",
+                     "en": "{book} You own no federations."},
+    "myfeds_list": {
+        "uz": "{shield} <b>Federatsiyalaringiz:</b>\n{items}",
+        "ru": "{shield} <b>Ваши федерации:</b>\n{items}",
+        "en": "{shield} <b>Your federations:</b>\n{items}",
+    },
+    "fedinfo": {
+        "uz": ("{shield} <b>{name}</b>\nID: <code>{fid}</code>\nEga: <code>{owner}</code>\n"
+               "Chatlar: <b>{chats}</b> · Banlar: <b>{bans}</b> · Obunalar: <b>{subs}</b>"),
+        "ru": ("{shield} <b>{name}</b>\nID: <code>{fid}</code>\nВладелец: <code>{owner}</code>\n"
+               "Чаты: <b>{chats}</b> · Баны: <b>{bans}</b> · Подписки: <b>{subs}</b>"),
+        "en": ("{shield} <b>{name}</b>\nID: <code>{fid}</code>\nOwner: <code>{owner}</code>\n"
+               "Chats: <b>{chats}</b> · Bans: <b>{bans}</b> · Subs: <b>{subs}</b>"),
+    },
+    "joinfed_done": {"uz": "{check} Guruh <b>{name}</b> federatsiyasiga ulandi.",
+                     "ru": "{check} Чат привязан к федерации <b>{name}</b>.",
+                     "en": "{check} Chat joined federation <b>{name}</b>."},
+    "leavefed_done": {"uz": "{check} Guruh federatsiyadan chiqarildi.",
+                      "ru": "{check} Чат отвязан от федерации.",
+                      "en": "{check} Chat left the federation."},
+    "chatfed_none": {"uz": "{book} Bu guruh hech qaysi federatsiyada emas.",
+                     "ru": "{book} Этот чат не в федерации.",
+                     "en": "{book} This chat is not in any federation."},
+    "chatfed": {"uz": "{shield} Guruh federatsiyasi: <b>{name}</b> (<code>{fid}</code>)",
+                "ru": "{shield} Федерация чата: <b>{name}</b> (<code>{fid}</code>)",
+                "en": "{shield} Chat federation: <b>{name}</b> (<code>{fid}</code>)"},
+    "fban_done": {"uz": "{check} {user} federatsiya bo'ylab ban qilindi.",
+                  "ru": "{check} {user} забанен по федерации.",
+                  "en": "{check} {user} banned across the federation."},
+    "unfban_done": {"uz": "{check} {user} fed banidan chiqarildi.",
+                    "ru": "{check} {user} разбанен в федерации.",
+                    "en": "{check} {user} unbanned from the federation."},
+    "fbanlist": {"uz": "{book} Federatsiyada <b>{n}</b> ta fedban bor.",
+                 "ru": "{book} В федерации <b>{n}</b> fedban'ов.",
+                 "en": "{book} <b>{n}</b> fedbans in this federation."},
+    "fbanstat_clean": {"uz": "{check} {user} bu federatsiyada banlanmagan.",
+                       "ru": "{check} {user} не забанен в этой федерации.",
+                       "en": "{check} {user} is not fbanned in this federation."},
+    "fbanstat_banned": {"uz": "{cross} {user} fed banlangan. Sabab: {reason}",
+                        "ru": "{cross} {user} забанен в федерации. Причина: {reason}",
+                        "en": "{cross} {user} is fbanned. Reason: {reason}"},
+    "subfed_usage": {"uz": "Foydalanish: /subfed &lt;target_fed_id&gt;",
+                     "ru": "Использование: /subfed &lt;target_fed_id&gt;",
+                     "en": "Usage: /subfed &lt;target_fed_id&gt;"},
+    "subfed_max": {"uz": "{cross} Maksimal {n} ta obuna.", "ru": "{cross} Максимум {n} подписок.",
+                   "en": "{cross} Maximum {n} subscriptions."},
+    "subfed_done": {"uz": "{check} Obuna qo'shildi.", "ru": "{check} Подписка добавлена.",
+                    "en": "{check} Subscription added."},
+    "unsubfed_done": {"uz": "{check} Obuna olib tashlandi.", "ru": "{check} Подписка удалена.",
+                      "en": "{check} Subscription removed."},
+    "fedsubs_empty": {"uz": "{book} Obunalar yo'q.", "ru": "{book} Подписок нет.",
+                      "en": "{book} No subscriptions."},
+    "fedsubs_list": {
+        "uz": "{book} <b>Obunalar:</b>\n{items}",
+        "ru": "{book} <b>Подписки:</b>\n{items}",
+        "en": "{book} <b>Subscriptions:</b>\n{items}",
+    },
+    "fedpromote_done": {"uz": "{check} {user} fed admin qilindi.",
+                        "ru": "{check} {user} назначен админом федерации.",
+                        "en": "{check} {user} promoted to fed admin."},
+    "feddemote_done": {"uz": "{check} {user} fed adminlikdan olindi.",
+                       "ru": "{check} {user} снят с админов федерации.",
+                       "en": "{check} {user} demoted from fed admin."},
+    "setfedlog_done": {"uz": "{check} Bu guruh fed log kanali qilindi.",
+                       "ru": "{check} Этот чат назначен лог-каналом федерации.",
+                       "en": "{check} This chat set as the federation log."},
+    "cmd_newfed": {"uz": "Federatsiya yaratish", "ru": "Создать федерацию",
+                   "en": "Create federation"},
+    "cmd_fban": {"uz": "Fed bo'ylab ban", "ru": "Бан по федерации", "en": "Federation ban"},
+    # ── W7: Admin UX ─────────────────────────────────────────────────────────
+    "approve_done": {"uz": "{check} {user} ishonchli (approved) qilindi.",
+                     "ru": "{check} {user} добавлен в доверенные.",
+                     "en": "{check} {user} approved (trusted)."},
+    "unapprove_done": {"uz": "{check} {user} ishonchlilar ro'yxatidan olindi.",
+                       "ru": "{check} {user} удалён из доверенных.",
+                       "en": "{check} {user} unapproved."},
+    "approval_yes": {"uz": "{check} {user} — ishonchli (filtrlardan ozod).",
+                     "ru": "{check} {user} — доверенный (без фильтров).",
+                     "en": "{check} {user} is approved (filter-exempt)."},
+    "approval_no": {"uz": "{cross} {user} ishonchli emas.",
+                    "ru": "{cross} {user} не доверенный.",
+                    "en": "{cross} {user} is not approved."},
+    "approved_empty": {"uz": "{book} Ishonchli foydalanuvchilar yo'q.",
+                       "ru": "{book} Нет доверенных пользователей.",
+                       "en": "{book} No approved users."},
+    "approved_list": {"uz": "{book} <b>Ishonchli userlar:</b> {items}",
+                      "ru": "{book} <b>Доверенные:</b> {items}",
+                      "en": "{book} <b>Approved users:</b> {items}"},
+    "disable_usage": {"uz": "Foydalanish: /disable &lt;buyruq&gt;\nO'chsa bo'ladi: {cmds}",
+                      "ru": "Использование: /disable &lt;команда&gt;\nМожно: {cmds}",
+                      "en": "Usage: /disable &lt;command&gt;\nDisableable: {cmds}"},
+    "disable_done": {"uz": "{check} <code>{cmd}</code> o'chirildi (non-adminlar uchun).",
+                     "ru": "{check} <code>{cmd}</code> отключена (для не-админов).",
+                     "en": "{check} <code>{cmd}</code> disabled (for non-admins)."},
+    "enable_done": {"uz": "{check} <code>{cmd}</code> qayta yoqildi.",
+                    "ru": "{check} <code>{cmd}</code> снова включена.",
+                    "en": "{check} <code>{cmd}</code> re-enabled."},
+    "disabled_empty": {"uz": "{book} O'chirilgan buyruq yo'q.",
+                       "ru": "{book} Нет отключённых команд.",
+                       "en": "{book} No disabled commands."},
+    "disabled_list": {"uz": "{book} <b>O'chirilgan:</b> {items}",
+                      "ru": "{book} <b>Отключены:</b> {items}",
+                      "en": "{book} <b>Disabled:</b> {items}"},
+    "disableable_list": {"uz": "{book} <b>O'chsa bo'ladigan buyruqlar:</b>\n{items}",
+                         "ru": "{book} <b>Отключаемые команды:</b>\n{items}",
+                         "en": "{book} <b>Disableable commands:</b>\n{items}"},
+    "actiontopic_set": {"uz": "{check} Harakat topic'i o'rnatildi (thread {tid}).",
+                        "ru": "{check} Топик действий установлен (thread {tid}).",
+                        "en": "{check} Action topic set (thread {tid})."},
+    "export_done": {"uz": "{check} Sozlamalar eksport qilindi (JSON).",
+                    "ru": "{check} Настройки экспортированы (JSON).",
+                    "en": "{check} Settings exported (JSON)."},
+    "import_usage": {"uz": "Eksport JSON'iga reply qilib /import yuboring.",
+                     "ru": "Ответьте на JSON-экспорт командой /import.",
+                     "en": "Reply to an export JSON with /import."},
+    "import_bad": {"uz": "{cross} JSON noto'g'ri yoki o'qib bo'lmadi.",
+                   "ru": "{cross} Неверный или нечитаемый JSON.",
+                   "en": "{cross} Invalid or unreadable JSON."},
+    "import_done": {"uz": "{check} Sozlamalar import qilindi.",
+                    "ru": "{check} Настройки импортированы.",
+                    "en": "{check} Settings imported."},
+    "reset_done": {"uz": "{check} Guruh sozlamalari tozalandi.",
+                   "ru": "{check} Настройки группы сброшены.",
+                   "en": "{check} Group settings reset."},
+    "privacy_group": {
+        "uz": ("{shield} <b>Sizning ma'lumotlaringiz (shu guruh):</b>\n"
+               "Faol ogohlantirishlar: <b>{warns}</b>\nIshonchli: {approved}\n"
+               "VectorGuard faqat moderatsiya uchun zarur minimal ma'lumotni saqlaydi."),
+        "ru": ("{shield} <b>Ваши данные (эта группа):</b>\n"
+               "Активные предупреждения: <b>{warns}</b>\nДоверенный: {approved}\n"
+               "VectorGuard хранит только необходимый для модерации минимум."),
+        "en": ("{shield} <b>Your data (this group):</b>\n"
+               "Active warnings: <b>{warns}</b>\nApproved: {approved}\n"
+               "VectorGuard stores only the minimum needed for moderation."),
+    },
+    "privacy_dm": {
+        "uz": "{shield} Fed banlaringiz soni: <b>{fbans}</b>\nMa'lumot faqat moderatsiya uchun.",
+        "ru": "{shield} Ваших fed-банов: <b>{fbans}</b>\nДанные только для модерации.",
+        "en": "{shield} Your fed bans: <b>{fbans}</b>\nData is for moderation only.",
+    },
+    "cmd_approve": {"uz": "Ishonchli qilish", "ru": "Сделать доверенным",
+                    "en": "Approve a user"},
+    "cmd_export": {"uz": "Sozlamalarni eksport", "ru": "Экспорт настроек",
+                   "en": "Export settings"},
+    "cmd_privacy": {"uz": "Maxfiylik / ma'lumotlarim", "ru": "Приватность / мои данные",
+                    "en": "Privacy / my data"},
+    # ── W8: Monetizatsiya ────────────────────────────────────────────────────
+    "tier_limit": {
+        "uz": ("{cross} <b>{item}</b> limitiga yetdingiz (Free tarif). "
+               "Ko'proq uchun /upgrade — Core yoki Premium."),
+        "ru": ("{cross} Достигнут лимит <b>{item}</b> (тариф Free). "
+               "Больше — /upgrade (Core/Premium)."),
+        "en": ("{cross} <b>{item}</b> limit reached (Free tier). "
+               "Use /upgrade for Core or Premium."),
+    },
+    "subscription": {
+        "uz": ("{shield} <b>Tarif:</b> {tier}\nAmal qiladi: <b>{until}</b>\n"
+               "Limitlar — blocklist: {blocklist} · filter: {filters} · lock: {locks}"),
+        "ru": ("{shield} <b>Тариф:</b> {tier}\nДействует до: <b>{until}</b>\n"
+               "Лимиты — блоклист: {blocklist} · фильтр: {filters} · лок: {locks}"),
+        "en": ("{shield} <b>Tier:</b> {tier}\nValid until: <b>{until}</b>\n"
+               "Limits — blocklist: {blocklist} · filters: {filters} · locks: {locks}"),
+    },
+    "upgrade_intro": {
+        "uz": ("{bolt} <b>VectorGuard tariflari</b>\n\n"
+               "Core — kengaytirilgan limitlar.\nPremium — deyarli cheksiz + white-label clone.\n\n"
+               "Telegram Stars bilan to'lang:"),
+        "ru": ("{bolt} <b>Тарифы VectorGuard</b>\n\n"
+               "Core — расширенные лимиты.\nPremium — почти без лимитов + white-label clone.\n\n"
+               "Оплата через Telegram Stars:"),
+        "en": ("{bolt} <b>VectorGuard tiers</b>\n\n"
+               "Core — expanded limits.\nPremium — near-unlimited + white-label clone.\n\n"
+               "Pay with Telegram Stars:"),
+    },
+    "invoice_title": {
+        "uz": "VectorGuard {tier}", "ru": "VectorGuard {tier}", "en": "VectorGuard {tier}",
+    },
+    "invoice_desc": {
+        "uz": "{tier} tarifi — {days} kun. Kengaytirilgan limitlar va imkoniyatlar.",
+        "ru": "Тариф {tier} — {days} дней. Расширенные лимиты и возможности.",
+        "en": "{tier} tier — {days} days. Expanded limits and features.",
+    },
+    "paid_ok": {
+        "uz": "{check} To'lov qabul qilindi! Tarif: <b>{tier}</b> ({until} gacha).",
+        "ru": "{check} Оплата принята! Тариф: <b>{tier}</b> (до {until}).",
+        "en": "{check} Payment received! Tier: <b>{tier}</b> (until {until}).",
+    },
+    "starbalance": {
+        "uz": "{star} <b>Bot Stars balansi:</b> {amount} ⭐",
+        "ru": "{star} <b>Баланс Stars бота:</b> {amount} ⭐",
+        "en": "{star} <b>Bot Star balance:</b> {amount} ⭐",
+    },
+    "cmd_starbalance": {"uz": "Stars balansi (ROOT)", "ru": "Баланс Stars (ROOT)",
+                        "en": "Star balance (ROOT)"},
+    "clone_premium_only": {
+        "uz": "{cross} /clone faqat Premium tarif uchun. /upgrade bilan yoqing.",
+        "ru": "{cross} /clone только для Premium. Оформите через /upgrade.",
+        "en": "{cross} /clone is Premium-only. Enable it via /upgrade.",
+    },
+    "clone_info": {
+        "uz": ("{shield} <b>White-label clone</b>\nO'z tokeningiz + brendingiz bilan alohida bot. "
+               "To'liq provisioning multi-tenant platforma orqali — jamoamiz bog'lanadi."),
+        "ru": ("{shield} <b>White-label clone</b>\nОтдельный бот с вашим токеном и брендом. "
+               "Полный provisioning через мультитенант-платформу — команда свяжется с вами."),
+        "en": ("{shield} <b>White-label clone</b>\nA separate bot with your token and branding. "
+               "Full provisioning via the multi-tenant platform — our team will reach out."),
+    },
+    "clone_dm_setup": {
+        "uz": "{robot} White-label klon shaxsiy xabarda sozlanadi — menga DM'da /clone yuboring.",
+        "ru": "{robot} White-label клон настраивается в личке — отправьте мне /clone в ЛС.",
+        "en": "{robot} The white-label clone is set up in DM — send me /clone in a direct message.",
+    },
+    "clone_not_allowed": {
+        "uz": "{cross} Bu funksiya Premium uchun. Premium guruh egasi bo'ling yoki /upgrade.",
+        "ru": "{cross} Функция для Premium. Станьте владельцем Premium-группы или /upgrade.",
+        "en": "{cross} This is a Premium feature. Own a Premium group or use /upgrade.",
+    },
+    "clone_request": {
+        "uz": ("{robot} <b>O'z botingizni VectorGuard kloniga aylantiring</b>\n\n"
+               "Quyidagi tugma orqali yangi bot yarating (yoki mavjudini tanlang) va menga "
+               "boshqaruvni bering. So'ng u VectorGuard'ning TO'LIQ imkoniyatlari bilan ishlaydi."),
+        "ru": ("{robot} <b>Превратите свой бот в клон VectorGuard</b>\n\n"
+               "Кнопкой ниже создайте нового бота (или выберите существующего) и передайте мне "
+               "управление. Затем он заработает со ВСЕМИ возможностями VectorGuard."),
+        "en": ("{robot} <b>Turn your own bot into a VectorGuard clone</b>\n\n"
+               "Use the button below to create a new bot (or pick an existing one) and grant me "
+               "management. It will then run with the FULL VectorGuard feature set."),
+    },
+    "btn_clone_request": {"uz": "🤖 Bot yaratish / ulash", "ru": "🤖 Создать / подключить бота",
+                          "en": "🤖 Create / connect a bot"},
+    "clone_done": {
+        "uz": ("{check} <b>Klon ishga tushdi:</b> @{username}\n"
+               "Endi u VectorGuard kabi to'liq ishlaydi."),
+        "ru": ("{check} <b>Клон запущен:</b> @{username}\n"
+               "Теперь он работает как полноценный VectorGuard."),
+        "en": ("{check} <b>Clone is live:</b> @{username}\n"
+               "It now runs with the full VectorGuard feature set."),
+    },
+    "clone_failed": {
+        "uz": "{cross} Klonni sozlab bo'lmadi. Keyinroq qayta urinib ko'ring.",
+        "ru": "{cross} Не удалось настроить клон. Попробуйте позже.",
+        "en": "{cross} Could not set up the clone. Please try again later.",
+    },
+    "clone_pending": {
+        "uz": ("{hourglass} Klon saqlandi, lekin hozircha to'liq faollashmadi "
+               "(webhook). Bir ozdan so'ng qayta /clone qiling."),
+        "ru": ("{hourglass} Клон сохранён, но пока не активирован полностью "
+               "(webhook). Повторите /clone чуть позже."),
+        "en": ("{hourglass} Clone saved but not fully activated yet (webhook). "
+               "Please run /clone again shortly."),
+    },
+    "cmd_clone": {"uz": "White-label klon (Premium)", "ru": "White-label клон (Premium)",
+                  "en": "White-label clone (Premium)"},
+    "connect_dm_only": {
+        "uz": "{link} /connect faqat shaxsiy xabarda ishlaydi.",
+        "ru": "{link} /connect работает только в личных сообщениях.",
+        "en": "{link} /connect works only in a direct message.",
+    },
+    "connect_usage": {
+        "uz": "{link} Foydalanish: /connect @guruh yoki /connect <id> (admin bo'lishingiz shart).",
+        "ru": "{link} Использование: /connect @группа или /connect <id> (вы должны быть админом).",
+        "en": "{link} Usage: /connect @group or /connect <group_id> (you must be an admin).",
+    },
+    "connect_notfound": {
+        "uz": "{cross} Guruh topilmadi.", "ru": "{cross} Группа не найдена.",
+        "en": "{cross} Group not found.",
+    },
+    "connect_not_admin": {
+        "uz": "{cross} Siz bu guruhda admin emassiz.",
+        "ru": "{cross} Вы не админ в этой группе.",
+        "en": "{cross} You are not an admin in that group.",
+    },
+    "connection_none": {
+        "uz": "{link} Hech qaysi guruhga ulanmagansiz. /connect @guruh bilan ulaning.",
+        "ru": "{link} Нет подключённой группы. Подключитесь через /connect @группа.",
+        "en": "{link} No connected group. Connect with /connect @group.",
+    },
+    "disconnect_done": {
+        "uz": "{check} Ulanish uzildi.", "ru": "{check} Подключение разорвано.",
+        "en": "{check} Disconnected.",
+    },
+    "cmd_upgrade": {"uz": "Tarifni oshirish", "ru": "Повысить тариф", "en": "Upgrade tier"},
+    "cmd_subscription": {"uz": "Mening tarifim", "ru": "Мой тариф", "en": "My subscription"},
+    # ── Onboarding: /start tugmalari + help + premium info + forgetme ─────────
+    "btn_premium": {"uz": "Premium", "ru": "Premium", "en": "Premium"},
+    "btn_clone": {"uz": "O'z botingiz", "ru": "Свой бот", "en": "Your own bot"},
+    "btn_news": {"uz": "Yangiliklar", "ru": "Новости", "en": "News"},
+    "btn_help": {"uz": "Yordam", "ru": "Помощь", "en": "Help"},
+    "btn_privacy": {"uz": "Maxfiylik", "ru": "Приватность", "en": "Privacy"},
+    "start_premium_info": {
+        "uz": (
+            "{bolt} <b>VectorGuard tariflari</b>\n\n"
+            "<b>Free</b> — asosiy himoya (slider captcha, welcome, moderatsiya).\n"
+            "<b>Core</b> {star}{core} Stars/oy — kengaytirilgan limitlar "
+            "(blocklist/filter ×10, lock ×5).\n"
+            "<b>Premium</b> {star}{premium} Stars/oy — deyarli cheksiz + white-label clone.\n\n"
+            "Yoqish: guruhingizda <code>/upgrade</code> yozing."
+        ),
+        "ru": (
+            "{bolt} <b>Тарифы VectorGuard</b>\n\n"
+            "<b>Free</b> — базовая защита.\n"
+            "<b>Core</b> {star}{core} Stars/мес — расширенные лимиты "
+            "(blocklist/filter ×10, lock ×5).\n"
+            "<b>Premium</b> {star}{premium} Stars/мес — почти без лимитов + white-label clone.\n\n"
+            "Включить: в вашей группе напишите <code>/upgrade</code>."
+        ),
+        "en": (
+            "{bolt} <b>VectorGuard tiers</b>\n\n"
+            "<b>Free</b> — core protection.\n"
+            "<b>Core</b> {star}{core} Stars/mo — expanded limits "
+            "(blocklist/filter ×10, lock ×5).\n"
+            "<b>Premium</b> {star}{premium} Stars/mo — near-unlimited + white-label clone.\n\n"
+            "Enable: run <code>/upgrade</code> in your group."
+        ),
+    },
+    "start_clone_info": {
+        "uz": (
+            "{shield} <b>White-label clone (Premium)</b>\n\n"
+            "O'z tokeningiz + brendingiz bilan alohida VectorGuard — mustaqil bot, "
+            "sizning nomingiz ostida.\n\n"
+            "Premium tarifda ochiladi (guruhingizda <code>/upgrade</code> → Premium), "
+            "so'ng <code>/clone</code>. To'liq provisioning — jamoamiz bog'lanadi."
+        ),
+        "ru": (
+            "{shield} <b>White-label clone (Premium)</b>\n\n"
+            "Отдельный VectorGuard с вашим токеном и брендом.\n\n"
+            "Доступен на Premium (<code>/upgrade</code> → Premium), затем <code>/clone</code>."
+        ),
+        "en": (
+            "{shield} <b>White-label clone (Premium)</b>\n\n"
+            "A separate VectorGuard with your own token and branding.\n\n"
+            "Available on Premium (<code>/upgrade</code> → Premium), then <code>/clone</code>."
+        ),
+    },
+    "help_text": {
+        "uz": (
+            "{book} <b>VectorGuard — buyruqlar</b>\n\n"
+            "<b>Moderatsiya:</b> /ban /unban /mute /unmute /kick /tban /tmute "
+            "/warn /unwarn /warns /del /purge /promote /demote /adminlist /pin /report /modlog\n"
+            "<b>Reaksiya:</b> /delreaction /purgereactions\n"
+            "<b>Locks:</b> /lock /unlock /locks /locktypes /lockaction\n"
+            "<b>Blocklist:</b> /blocklist /addblocklist /unblocklist /blocklistmode\n"
+            "<b>Filter/Note:</b> /filter /stop /filters /save /get /notes\n"
+            "<b>Xavfsizlik:</b> /captchamode /antiraid /autoantiraid /setflood /approve\n"
+            "<b>Federatsiya:</b> /newfed /fban /unfban /joinfed /fedinfo /myfeds\n"
+            "<b>Sozlama:</b> /panel /setwelcome /setrules /setgoodbye /cleanwelcome "
+            "/export /import /disable\n"
+            "<b>Tarif:</b> /upgrade /subscription /clone\n"
+            "<b>Maxfiylik:</b> /privacy /policy /getdata /forgetme\n\n"
+            "To'liq qo'llanma: \"Qanday ishlaydi\" tugmasi."
+        ),
+        "ru": (
+            "{book} <b>VectorGuard — команды</b>\n\n"
+            "<b>Модерация:</b> /ban /unban /mute /unmute /kick /tban /tmute "
+            "/warn /unwarn /warns /del /purge /promote /demote /adminlist /pin /report /modlog\n"
+            "<b>Реакции:</b> /delreaction /purgereactions\n"
+            "<b>Locks:</b> /lock /unlock /locks /locktypes /lockaction\n"
+            "<b>Blocklist:</b> /blocklist /addblocklist /unblocklist /blocklistmode\n"
+            "<b>Фильтры:</b> /filter /stop /filters /save /get /notes\n"
+            "<b>Защита:</b> /captchamode /antiraid /autoantiraid /setflood /approve\n"
+            "<b>Федерации:</b> /newfed /fban /unfban /joinfed /fedinfo /myfeds\n"
+            "<b>Настройки:</b> /panel /setwelcome /setrules /setgoodbye /cleanwelcome "
+            "/export /import /disable\n"
+            "<b>Тариф:</b> /upgrade /subscription /clone\n"
+            "<b>Приватность:</b> /privacy /policy /getdata /forgetme\n\n"
+            "Полное руководство — кнопка «Как это работает»."
+        ),
+        "en": (
+            "{book} <b>VectorGuard — commands</b>\n\n"
+            "<b>Moderation:</b> /ban /unban /mute /unmute /kick /tban /tmute "
+            "/warn /unwarn /warns /del /purge /promote /demote /adminlist /pin /report /modlog\n"
+            "<b>Reactions:</b> /delreaction /purgereactions\n"
+            "<b>Locks:</b> /lock /unlock /locks /locktypes /lockaction\n"
+            "<b>Blocklist:</b> /blocklist /addblocklist /unblocklist /blocklistmode\n"
+            "<b>Filter/Note:</b> /filter /stop /filters /save /get /notes\n"
+            "<b>Security:</b> /captchamode /antiraid /autoantiraid /setflood /approve\n"
+            "<b>Federations:</b> /newfed /fban /unfban /joinfed /fedinfo /myfeds\n"
+            "<b>Settings:</b> /panel /setwelcome /setrules /setgoodbye /cleanwelcome "
+            "/export /import /disable\n"
+            "<b>Tier:</b> /upgrade /subscription /clone\n"
+            "<b>Privacy:</b> /privacy /policy /getdata /forgetme\n\n"
+            "Full guide: the \"How it works\" button."
+        ),
+    },
+    "cmd_help": {"uz": "Buyruqlar ro'yxati", "ru": "Список команд", "en": "Command list"},
+    # ── /forgetme (to'liq ma'lumot o'chirish) ────────────────────────────────
+    "forgetme_confirm": {
+        "uz": (
+            "{shield} <b>Ma'lumotlaringizni o'chirmoqchimisiz?</b>\n\n"
+            "Quyidagilar o'chiriladi:\n"
+            "• Guruhlardagi ishonchli (oq ro'yxat) statusingiz\n"
+            "• Qo'shilish so'rovlari tarixingiz\n"
+            "• Siz EGASI bo'lgan federatsiyalar (to'liq)\n"
+            "• Federatsiya-admin rollaringiz\n"
+            "• Siz bergan federatsiya banlari\n\n"
+            "Xavfsizlik yozuvlari QOLADI: ogohlantirishlar, moderatsiya jurnali "
+            "va sizga qarshi federatsiya banlari.\n"
+            "Bu amalni <b>ortga qaytarib bo'lmaydi</b>."
+        ),
+        "ru": (
+            "{shield} <b>Удалить ваши данные?</b>\n\n"
+            "Будут удалены:\n"
+            "• Ваш статус доверенного (белый список) в группах\n"
+            "• История ваших заявок на вступление\n"
+            "• Федерации, которыми вы ВЛАДЕЕТЕ (полностью)\n"
+            "• Ваши роли администратора федерации\n"
+            "• Наложенные вами федерация-баны\n\n"
+            "Записи безопасности ОСТАЮТСЯ: предупреждения, журнал модерации "
+            "и федерация-баны против вас.\n"
+            "Действие <b>необратимо</b>."
+        ),
+        "en": (
+            "{shield} <b>Delete your data?</b>\n\n"
+            "This will remove:\n"
+            "• Your trusted (whitelist) status in groups\n"
+            "• Your join-request history\n"
+            "• Federations you OWN (entirely)\n"
+            "• Your federation-admin roles\n"
+            "• Federation bans you issued\n\n"
+            "Safety records STAY: warnings, the moderation log, "
+            "and federation bans against you.\n"
+            "This <b>cannot be undone</b>."
+        ),
+    },
+    "btn_forgetme_yes": {"uz": "Ha, hammasini o'chir", "ru": "Да, удалить всё",
+                         "en": "Yes, delete everything"},
+    "btn_forgetme_no": {"uz": "Yo'q, bekor qil", "ru": "Нет, отмена", "en": "No, cancel"},
+    "forgetme_done": {
+        "uz": "{check} Ma'lumotlaringiz o'chirildi (approval {ap} · fed {fed} · fedban {fb}).",
+        "ru": "{check} Ваши данные удалены (approvals {ap} · fed {fed} · fedban {fb}).",
+        "en": "{check} Your data was deleted (approvals {ap} · feds {fed} · fedbans {fb}).",
+    },
+    "forgetme_cancel": {
+        "uz": "{check} Bekor qilindi — hech narsa o'chirilmadi.",
+        "ru": "{check} Отменено — ничего не удалено.",
+        "en": "{check} Cancelled — nothing was deleted.",
+    },
+    "cmd_forgetme": {"uz": "Ma'lumotlarimni o'chirish", "ru": "Удалить мои данные",
+                     "en": "Delete my data"},
+    "cmd_policy": {"uz": "Maxfiylik siyosati", "ru": "Политика конфиденциальности",
+                   "en": "Privacy policy"},
+    "cmd_getdata": {"uz": "Ma'lumotlarimni yuklash", "ru": "Выгрузить мои данные",
+                    "en": "Export my data"},
+    "getdata_dm_only": {
+        "uz": "{shield} Bu buyruq — shaxsiy. Ma'lumotlaringiz guruhga chiqmasligi uchun "
+              "menga <b>shaxsiy xabarda</b> /getdata yuboring.",
+        "ru": "{shield} Эта команда — личная. Чтобы ваши данные не попали в группу, "
+              "отправьте /getdata мне <b>в личных сообщениях</b>.",
+        "en": "{shield} This command is private. To keep your data out of the group, "
+              "send /getdata to me in a <b>direct message</b>.",
+    },
+    # Callback alert (guruhda bosilsa — matnsiz, faqat popup): maxfiylik markazi DM-only
+    "privacy_dm_only_alert": {
+        "uz": "Maxfiylik markazini shaxsiy xabarda oching — bu yerda ma'lumotlaringiz "
+              "hammaga ochilib qolmasin.",
+        "ru": "Откройте центр приватности в личных сообщениях — чтобы ваши данные "
+              "не стали видны всей группе.",
+        "en": "Open the privacy center in a direct message — so your data isn't "
+              "exposed to the whole group.",
+    },
+}
+
+
+def normalize_lang(language_code: str | None) -> str:
+    """'ru', 'en-US', 'uz-UZ' → qo'llab-quvvatlanadigan til kodi."""
+    if not language_code:
+        return DEFAULT_LANG
+    base = language_code.split("-", 1)[0].lower()
+    return base if base in SUPPORTED else DEFAULT_LANG
+
+
+def t(key: str, language_code: str | None = None, **kwargs: object) -> str:
+    from vectorguard.bot.emoji import emoji_map
+
+    lang = normalize_lang(language_code)
+    table = _MESSAGES.get(key, {})
+    template = table.get(lang) or table.get(DEFAULT_LANG) or key
+    # emoji placeholderlar + chaqiruvchi kwargs (kwargs ustun)
+    fmt = {**emoji_map(), **kwargs}
+    try:
+        return template.format(**fmt)
+    except (KeyError, IndexError):
+        return template

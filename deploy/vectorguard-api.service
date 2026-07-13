@@ -1,0 +1,25 @@
+[Unit]
+Description=VectorGuard — FastAPI (verify + WebApp)
+After=network.target
+# Restart storm backstop: 5 dan ortiq start 5 daqiqada bo'lsa systemd taslim bo'ladi
+# (failed holat) — jimgina abadiy 5s loop o'rniga muammoni yuzaga chiqaradi.
+# Tiklash: systemctl --user reset-failed vectorguard-api && ... restart.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=/home/nsn/Telegram/vectorguard
+ExecStart=/home/nsn/Telegram/vectorguard/.venv/bin/uvicorn \
+    vectorguard.api.app:create_app \
+    --factory \
+    --host 127.0.0.1 \
+    --port 8001 \
+    --no-access-log
+EnvironmentFile=/home/nsn/Telegram/vectorguard/.env
+# always: server o'z-o'zidan chiqmasligi kerak — har qanday chiqishda qayta ishga tush.
+Restart=always
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

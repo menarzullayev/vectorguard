@@ -1,0 +1,54 @@
+[project]
+name = "vectorguard"
+version = "1.0.0"
+description = "Professional Telegram group join verification bot with WebApp slider"
+requires-python = ">=3.12"
+dependencies = [
+    "aiogram>=3.15",
+    "sqlalchemy[asyncio]>=2.0",
+    "alembic>=1.14",
+    "aiosqlite>=0.20",
+    "pydantic-settings>=2.6",
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "httpx>=0.27",
+    "structlog>=24.4",
+    "apscheduler>=3.10",
+    "cryptography>=43",
+    "prometheus-client>=0.20",
+]
+
+[project.optional-dependencies]
+postgres = ["asyncpg>=0.30"]
+mysql = ["asyncmy>=0.2.9"]
+redis = ["redis>=5.0"]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vectorguard"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["src"]
+testpaths = ["tests"]

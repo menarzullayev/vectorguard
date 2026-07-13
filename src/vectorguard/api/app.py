@@ -1,0 +1,364 @@
+"""FastAPI app — yagona server: webhook + verify + WebApp static + health.
+
+Production: webhook rejimi (WEBHOOK_BASE_URL sozlangan).
+Dev (webhook'siz): faqat verify + WebApp; bot alohida polling bilan ishlaydi.
+"""
+
+import asyncio
+import contextlib
+import html
+import logging
+import pathlib
+import time
+from collections.abc import AsyncIterator
+
+from aiogram import Bot, Dispatcher
+from aiogram.types import Update
+from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from sqlalchemy import func, select, text
+
+from vectorguard.api.dashboard import router as dashboard_router
+from vectorguard.api.verify import router as verify_router
+from vectorguard.bot.antiflood import AntiFloodMiddleware
+from vectorguard.bot.cleancmd import CleanCommandMiddleware
+from vectorguard.bot.handlers import (
+    admin_ux,
+    business,
+    commands,
+    connections,
+    emoji_admin,
+    federation,
+    filters,
+    join_request,
+    locks,
+    membership,
+    moderation,
+    monetize,
+    panel,
+    security,
+)
+from vectorguard.bot.menu import setup_commands
+from vectorguard.bot.middleware import DbSessionMiddleware
+from vectorguard.config import settings
+from vectorguard.core import registry
+from vectorguard.core.cache import close_cache
+from vectorguard.core.logging import setup_logging
+from vectorguard.core.metrics import active_groups
+from vectorguard.core.registry import all_bots, build_bots, close_bots, get_bot
+from vectorguard.db import Group, async_session_factory
+from vectorguard.db.migrate import upgrade_to_head
+from vectorguard.i18n import t
+from vectorguard.services.analytics import extended_stats
+from vectorguard.services.verification import timeout_sweep
+
+log = logging.getLogger(__name__)
+
+WEBAPP_DIR = pathlib.Path(__file__).parent.parent / "webapp"
+
+# Guruh avatar keshi: chat_id → (monotonic_ts, jpeg_bytes). TTL 1 soat.
+# Bo'sh bytes = "rasm yo'q" (qayta-qayta get_chat qilmaslik uchun negativ kesh ham).
+_gphoto_cache: dict[int, tuple[float, bytes]] = {}
+_GPHOTO_TTL = 3600.0
+
+# Webhook path: /webhook/{bot_id} — bot_id URL'da, secret token header'da
+WEBHOOK_PATH_TMPL = "/webhook/{bot_id}"
+
+
+def _build_dispatcher() -> Dispatcher:
+    dp = Dispatcher()
+    dp.update.middleware(DbSessionMiddleware())
+    # Anti-flood: HAR guruh xabarini kuzatadi (OUTER — handler mos kelmasa ham ishlaydi)
+    dp.message.outer_middleware(AntiFloodMiddleware())
+    # Clean commands — handler tugagach buyruq xabarini o'chiradi (yoqilgan guruhda)
+    dp.message.outer_middleware(CleanCommandMiddleware())
+    # W7 — o'chirilgan buyruqlarni non-adminlar uchun bloklaydi (handler'gacha)
+    dp.message.middleware(admin_ux.DisableMiddleware())
+    # Panel callback authz — presser guruh admini ekanini har safar tekshiradi
+    dp.callback_query.outer_middleware(panel.PanelAuthMiddleware())
+    dp.include_router(join_request.router)
+    dp.include_router(membership.router)
+    dp.include_router(panel.router)
+    dp.include_router(connections.router)  # /connect — DM'dan guruh panelini ochish
+    dp.include_router(business.router)  # Business Bot — `.ad` on-behalf reklama
+    dp.include_router(moderation.router)
+    dp.include_router(security.router)  # captcha/antiraid/antiflood config buyruqlari
+    dp.include_router(federation.router)  # W6 fed CRUD/fban/subs/admin
+    dp.include_router(admin_ux.router)  # W7 approval/disable/import-export/privacy
+    dp.include_router(monetize.router)  # W8 tier/upgrade/Stars/clone
+    dp.include_router(emoji_admin.router)  # ROOT: custom emoji sozlash
+    # locks: enforcement filters.scan'dan OLDIN; qulf topilmasa SkipHandler → filters ishlaydi
+    dp.include_router(locks.router)
+    dp.include_router(filters.router)
+    dp.include_router(commands.router)
+    return dp
+
+
+def create_app() -> FastAPI:
+    dp = _build_dispatcher()
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        setup_logging()  # structured logging (JSON/console)
+
+        # DB — alembic migratsiyalarni head'gacha qo'llaydi (schema versioning)
+        await upgrade_to_head()
+
+        # Emoji registry — katalog + slotlarni seed qiladi va DB'dan yuklaydi (custom emoji)
+        try:
+            from vectorguard.bot.emoji import seed_emoji
+            async with async_session_factory() as s:
+                await seed_emoji(s)
+        except Exception:
+            log.warning("emoji seed/load failed (defaults ishlatiladi)", exc_info=True)
+
+        # Bot registry (in-memory — tashqi chaqiruvsiz, xato bermaydi)
+        bots = build_bots()
+        app.state.dp = dp
+
+        # White-label klon botlarni registry'ga yuklash (webhook quyidagi tsiklda)
+        try:
+            from vectorguard.services.clone import load_clones
+            async with async_session_factory() as s:
+                await load_clones(s)
+        except Exception:
+            log.warning("clone load failed (non-critical)", exc_info=True)
+
+        # NON-CRITICAL: buyruq menyusi (/ ro'yxati). Telegram API vaqtincha xato bersa
+        # ham startup TO'XTAMAYDI — bot /verify, /health, webhook'ga xizmat qilaveradi
+        # va keyingi startda menyuni qayta ro'yxatdan o'tkazadi.
+        for bot in bots.values():
+            try:
+                await setup_commands(bot)
+            except Exception:
+                log.warning("setup_commands failed bot_id=%s (non-critical)", bot.id, exc_info=True)
+
+        # NON-CRITICAL: webhook o'rnatish. Tarmoq/tunnel tayyor bo'lmasa yoki Telegram
+        # sekin bo'lsa (request_timeout=10) — log qilib davom etamiz, keyingi startda qayta.
+        if settings.webhook_base_url:
+            for bot_id, bot in bots.items():
+                url = settings.webhook_base_url.rstrip("/") + f"/webhook/{bot_id}"
+                try:
+                    await bot.set_webhook(
+                        url=url,
+                        secret_token=settings.webhook_secret,
+                        allowed_updates=registry.ALLOWED_UPDATES,
+                        drop_pending_updates=True,
+                        request_timeout=10,
+                    )
+                    me = await bot.get_me()
+                    log.info("webhook.set bot=@%s url=%s", me.username, url)
+                except Exception:
+                    log.error(
+                        "webhook.setup failed bot_id=%s — keyingi startda qayta urinadi",
+                        bot_id, exc_info=True,
+                    )
+        else:
+            log.info("WEBHOOK_BASE_URL bo'sh — webhook o'rnatilmadi (API-only rejim)")
+
+        # Timeout sweeper + haftalik digest
+        sweep_task = asyncio.create_task(_sweep_loop())
+        digest_task = asyncio.create_task(_digest_loop())
+
+        try:
+            yield
+        finally:
+            for task in (sweep_task, digest_task):
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+            if settings.webhook_base_url:
+                for bot in all_bots():
+                    with contextlib.suppress(Exception):
+                        await bot.delete_webhook()
+            await close_bots()
+            await close_cache()  # Redis ulanishini yopish (agar ishlatilgan bo'lsa)
+
+    app = FastAPI(title="VectorGuard API", docs_url=None, redoc_url=None, lifespan=lifespan)
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["https://web.telegram.org", "https://telegram.org"],
+        allow_methods=["POST", "GET"],
+        allow_headers=["Content-Type"],
+    )
+
+    app.include_router(verify_router)
+    app.include_router(dashboard_router)
+
+    # ── Webhook ────────────────────────────────────────────────────────────
+    @app.post(WEBHOOK_PATH_TMPL)
+    async def telegram_webhook(
+        bot_id: int,
+        request: Request,
+        x_telegram_bot_api_secret_token: str = Header(default=""),
+    ) -> dict[str, bool]:
+        if x_telegram_bot_api_secret_token != settings.webhook_secret:
+            raise HTTPException(status_code=403, detail="Bad secret token")
+
+        bot: Bot | None = get_bot(bot_id)
+        if bot is None:
+            raise HTTPException(status_code=404, detail="Unknown bot")
+
+        data = await request.json()
+        update = Update.model_validate(data, context={"bot": bot})
+        try:
+            await request.app.state.dp.feed_update(bot, update)
+        except Exception:
+            # Handler xatosi 500 qaytarmasin: Telegram bir xil update'ni kunlab qayta
+            # yuborib (retry storm) loglarni to'ldiradi. Log qilamiz va 200 qaytaramiz —
+            # bitta update yo'qolgani abadiy qayta urinishdan yaxshiroq.
+            log.exception(
+                "webhook feed_update failed bot_id=%s update_id=%s type=%s",
+                bot_id, update.update_id, type(update.event).__name__,
+            )
+        return {"ok": True}
+
+    # ── WebApp static ────────────────────────────────────────────────────────
+    @app.get("/webapp/index.html")
+    async def webapp() -> FileResponse:
+        return FileResponse(WEBAPP_DIR / "index.html", media_type="text/html")
+
+    @app.get("/webapp/gphoto")
+    async def group_photo(cid: int, bid: int) -> Response:
+        # Guruh avatarini qaytaradi (slider WebApp konteksti uchun). Faqat bot
+        # qo'riqlaydigan guruhlar (DB'da Group bor) — ixtiyoriy enumeratsiya oldini.
+        async with async_session_factory() as s:
+            grp = await s.get(Group, cid)
+        if grp is None:
+            raise HTTPException(status_code=404, detail="unknown group")
+        now = time.monotonic()
+        hit = _gphoto_cache.get(cid)
+        data = hit[1] if hit is not None and now - hit[0] < _GPHOTO_TTL else None
+        if data is None:
+            data = b""
+            bot: Bot | None = get_bot(bid)
+            if bot is not None:
+                try:
+                    chat = await bot.get_chat(cid)
+                    if chat.photo is not None:
+                        buf = await bot.download(chat.photo.small_file_id)
+                        if buf is not None:
+                            data = buf.getvalue()
+                except Exception:
+                    log.debug("gphoto fetch failed cid=%s bid=%s", cid, bid, exc_info=True)
+            _gphoto_cache[cid] = (now, data)
+        if not data:
+            raise HTTPException(status_code=404, detail="no photo")
+        return Response(
+            content=data,
+            media_type="image/jpeg",
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
+
+    @app.get("/webapp/dashboard.html")
+    async def dashboard_page() -> FileResponse:
+        return FileResponse(WEBAPP_DIR / "dashboard.html", media_type="text/html")
+
+    @app.get("/webapp/privacy.html")
+    async def privacy_page() -> FileResponse:
+        return FileResponse(WEBAPP_DIR / "privacy.html", media_type="text/html")
+
+    @app.get("/webapp/banner.png")
+    async def banner_img() -> FileResponse:
+        # Reklama banneri — sendRichMessage <img src> uchun public URL.
+        return FileResponse(WEBAPP_DIR / "banner.png", media_type="image/png")
+
+    @app.get("/api/policy")
+    async def policy_data() -> JSONResponse:
+        # Maxfiylik siyosati matni (uz/ru/en) — privacy.html shundan o'qiydi (single source).
+        from vectorguard.bot import privacy_content as pc
+
+        return JSONResponse(pc.raw_langs())
+
+    @app.get("/health")
+    async def health() -> dict[str, object]:
+        # DB ping + bot soni — monitoring/liveness uchun
+        db_ok = True
+        try:
+            async with async_session_factory() as s:
+                await s.execute(text("SELECT 1"))
+        except Exception:
+            db_ok = False
+        return {"ok": db_ok, "db": "up" if db_ok else "down", "bots": len(all_bots())}
+
+    @app.get("/metrics")
+    async def metrics() -> Response:
+        # Faol guruhlar gauge'ini yangilaymiz (bot admin bo'lgan guruhlar)
+        try:
+            async with async_session_factory() as s:
+                n = await s.scalar(
+                    select(func.count()).select_from(Group).where(Group.bot_present.is_(True))
+                )
+            active_groups.set(n or 0)
+        except Exception:
+            log.exception("metrics: active_groups yangilanmadi")
+        return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+    return app
+
+
+async def _sweep_loop() -> None:
+    # Ketma-ket xatolarda backoff: buzuq DB'ni har 60s da urish o'rniga
+    # 60→120→240→…→3600s. Bir xil xatoni bir marta to'liq traceback bilan,
+    # keyingi takrorlarni bir qatorli log qilamiz (37x traceback spam'i oldi olinadi).
+    fails = 0
+    last_key: str | None = None
+    while True:
+        delay = 60 if fails == 0 else min(60 * (2**fails), 3600)
+        await asyncio.sleep(delay)
+        try:
+            async with async_session_factory() as session:
+                n = await timeout_sweep(session)
+            if n:
+                log.info("Timeout sweep: declined %s requests", n)
+            fails = 0
+            last_key = None
+        except Exception as e:
+            key = f"{type(e).__name__}:{e}"
+            if key != last_key:
+                log.exception("Sweep error")  # yangi xato — to'liq traceback
+                last_key = key
+            else:
+                log.warning("Sweep error (repeat #%d): %s", fails, key)  # takror — bir qatorli
+            fails += 1
+
+
+async def _send_to_owner(user_id: int, text: str) -> bool:
+    """Egaga birinchi ishlaydigan bot orqali DM (owner qaysi botni ishga tushirgani noaniq)."""
+    for bot in all_bots():
+        with contextlib.suppress(Exception):
+            await bot.send_message(user_id, text)
+            return True
+    return False
+
+
+async def _digest_loop() -> None:
+    """Haftalik digest — har guruh egasiga kengaytirilgan statistika DM qiladi."""
+    if not settings.digest_enabled:
+        return
+    interval = settings.digest_interval_days * 86400
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            async with async_session_factory() as session:
+                groups = (
+                    await session.execute(
+                        select(Group).where(
+                            Group.bot_present.is_(True), Group.owner_user_id.is_not(None)
+                        )
+                    )
+                ).scalars().all()
+                for g in groups:
+                    lang = g.language or "en"
+                    stats = await extended_stats(session, g.id)
+                    body = (
+                        t("digest_title", lang, title=html.escape(g.title))
+                        + "\n\n"
+                        + t("stats_ext_body", lang, **stats)
+                    )
+                    await _send_to_owner(g.owner_user_id, body)  # type: ignore[arg-type]
+        except Exception:
+            log.exception("digest error")
