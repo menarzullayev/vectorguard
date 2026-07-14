@@ -88,6 +88,43 @@ def test_clean_messages_below_threshold():
         assert v.score < engine.DEFAULT_THRESHOLD, f"{txt[:30]!r} → {v.score}: {v.reasons}"
 
 
+def test_sale_ad_with_trailing_dollar_is_caught():
+    """Jonli guruhda topilgan nuqson: "kodi sotiladi … Narx : 89$" 0 ball olardi.
+
+    Sabab: (a) narx naqshi faqat "$89" ni tanirdi, "89$" ni EMAS — bu esa o'zbek/rus
+    Telegram sotuvlarida eng ko'p uchraydigan shakl; (b) "sotiladi" CTA ro'yxatida
+    yo'q edi. Endi narx + sotuv fe'li birikmasi kuchli signal beradi.
+    """
+    ad = ("S tars avto bot kodi sotiladi 😋 py + php da qilingan stars bot 🎭 "
+          "Narx : 89$ Premium emoji bilan UI qilingan hamma narsa ishlaydi "
+          "avto to'lov bor stars, premium olish imkoniyati bor 👤")
+    v = engine.evaluate(ad, engine.Meta())
+    assert v.score >= 55, f"{v.score}: {v.reasons}"
+    assert "sotuv e'loni" in v.reasons
+
+
+def test_price_patterns():
+    """Valyuta raqamdan oldin ham, keyin ham; o'zbek qo'shimchalari ham."""
+    for good in ("120,000 so'm", "1,500,000 so'mdan", "690,000 so'mlik",
+                 "50000 sum", "$20", "89$", "20 usd", "1 000 руб", "€50"):
+        assert engine._PRICE_RE.search(good), good
+    # "ming" VALYUTA EMAS — miqdor birligi, oddiy matnda ko'p uchraydi.
+    # (Uni valyuta deb qo'shganda forward qilingan yangilik reklama deb belgilangan edi.)
+    for bad in ("500 ming odam", "300 ming", "summa 10 ta", "2024 yil"):
+        assert not engine._PRICE_RE.search(bad), bad
+
+
+def test_price_alone_is_not_an_ad():
+    """Narx haqida GAPIRISH (savol/muhokama) reklama emas — sotuv fe'li yo'q."""
+    for txt in (
+        "Bu laptopning narxi qancha bo'ladi? 800$ atrofida deyishdi, arziydimi?",
+        "Menimcha 89$ juda qimmat bunaqa bot uchun, ochiq kodli variantlari bepul",
+        "Rossiyada bu xizmat 2000 руб turadi, bizda esa ancha arzon",
+    ):
+        v = engine.evaluate(txt, engine.Meta())
+        assert v.score < 55, f"{txt[:40]!r} → {v.score}: {v.reasons}"
+
+
 def test_short_message_skipped():
     v = engine.evaluate("Salom 🚀🔥✅ chegirma!")  # qisqa: signal bor, lekin tekshirilmaydi
     assert v.score == 0

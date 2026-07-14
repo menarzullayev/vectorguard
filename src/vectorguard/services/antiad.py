@@ -77,9 +77,29 @@ _EVENT_WORDS = (
 # (changelog, pet-loyiha, kitob ro'yxati), va HECH QACHON jazolanmasligi kerak.
 _COMMERCIAL_CAP = 40
 
-# Narx: "120,000 so'm", "50000 sum", "$20", "1 000 руб".
+# Narx. Valyuta raqamdan OLDIN ham, KEYIN ham kelishi mumkin:
+#   "$20" · "89$" · "20 usd" · "120,000 so'm" · "50000 sum" · "1 000 руб" · "300 ming"
+# ("89$" ko'rinishi o'zbek/rus Telegram sotuvlarida eng ko'p uchraydigan shakl —
+#  faqat "$89" ni qidirgan eski naqsh uni butunlay o'tkazib yuborardi.)
+# DIQQAT: "ming"/"mln" bu yerda YO'Q — ular valyuta emas, MIQDOR birligi va oddiy
+# matnda juda ko'p uchraydi ("500 ming odam qatnashdi"). Qo'shilganda forward
+# qilingan yangilik maqolasi reklama deb belgilandi (jonli sinovda ushlandi).
+#
+# Chegaralar har alternativada ALOHIDA: `so'm\w*` o'zbek qo'shimchalarini oladi
+# ("so'mdan", "so'mlik"), lekin `sum\b` shart — aks holda "summa" so'ziga tushardi.
+_CUR = r"so['’ʻ`]?m\w*|sum\b|usd\b|eur\b|rub\w*|руб\w*|dollar\w*|доллар\w*"
 _PRICE_RE = re.compile(
-    r"(?i)(?:\$\s?\d[\d\s.,]*|\d[\d\s.,]{2,}\s*(?:so['’ʻ`]?m|sum|usd|eur|rub|руб|₽|€|₴))"
+    r"(?i)(?:"
+    r"[$€₽₴]\s?\d[\d\s.,]*"         # $20, €50
+    r"|\d[\d\s.,]*\s?[$€₽₴]"        # 89$, 1 500 €
+    rf"|\d[\d\s.,]*\s*(?:{_CUR})"   # 120,000 so'mdan / 20 usd / 2000 руб
+    r")"
+)
+
+# Sotuv fe'llari — "men buni SOTAMAN". Savol beruvchi ("narxi qancha?") bunday yozmaydi.
+_SALE_WORDS = (
+    "sotiladi", "sotaman", "sotuvda", "sotib olaman", "sotmoqchiman", "sotamiz",
+    "продам", "продается", "продаётся", "продаю", "for sale", "selling",
 )
 
 # CTA — harakatga chaqiruv (reklama deyarli doim biror harakatga chaqiradi).
@@ -89,6 +109,7 @@ _CTA_WORDS = (
     "murojaat", "bog'lan", "boglan", "maslahat uchun", "taklif qilaman", "kafolat",
     "ro'yxatdan o't", "royxatdan ot", "hoziroq", "arzon narx", "narxlar",
     "xizmat ko'rsat", "xizmat korsat", "shaxsiy xabarga",
+    *_SALE_WORDS,
     # ru
     "скидк", "подписк", "заказ", "купить", "услуг", "бесплатн", "гарант",
     "акци", "пишите", "напишите", "успей",
@@ -193,6 +214,14 @@ def heuristic_score(text: str, meta: Meta | None = None) -> Verdict:
         # Oddiy a'zoning xabarida inline tugma deyarli faqat kanal/bot reklamasida bo'ladi.
         score += 14
         reasons.append("tugma")
+
+    # SOTUV E'LONI: narx + sotuv fe'li birga kelsa — bu deyarli har doim reklama
+    # ("kodi sotiladi … Narx: 89$"). Yolg'iz narx zaif signal (narx muhokamasi normal),
+    # yolg'iz "sotiladi" ham zaif; BIRGA kelishi esa kuchli.
+    sale = any(w in low for w in _SALE_WORDS)
+    if price and sale:
+        score += 30
+        reasons.append("sotuv e'loni")
 
     commercial = bool(price or cta or mentions or meta.has_keyboard)
 
