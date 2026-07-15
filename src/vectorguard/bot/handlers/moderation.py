@@ -1231,18 +1231,9 @@ async def _notify_admins(msg: Message, bot: Bot, lang: str, reporter: str, sessi
         )
     ).scalars().all()
 
-    if rows:
-        ids = list(rows)
-    else:
-        # Ro'yxat bo'sh — faqat guruh creator'iga (ChatMemberOwner) ping
-        try:
-            admins = await bot.get_chat_administrators(msg.chat.id)
-            ids = [a.user.id for a in admins if getattr(a, "status", "") == "creator"]
-        except Exception:
-            return
-
-    if not ids:
+    if not rows:
         return
+    ids = list(rows)
 
     hidden = "".join(f'<a href="tg://user?id={i}">⁤</a>' for i in ids[:10])
     text = t("report_alert", lang, reporter=html.escape(reporter)) + hidden
