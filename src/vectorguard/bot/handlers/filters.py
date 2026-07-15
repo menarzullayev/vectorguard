@@ -202,7 +202,7 @@ async def scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     if msg.from_user is not None and REPORT_TAG_RE.search(text):
         if not await admin_cache.is_admin(bot, msg.chat.id, msg.from_user.id):
             lang = await _lang(msg, session)
-            await _notify_admins(msg, bot, lang, msg.from_user.full_name)
+            await _notify_admins(msg, bot, lang, msg.from_user.full_name, session)
 
     # 3. #trigger → note javobi. Bo'sh split (masalan "# ") IndexError bermasin.
     if text.startswith("#") and len(text) > 1:

@@ -287,6 +287,17 @@ class ApprovedUser(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, index=True)
 
 
+class ReportAdmin(Base):
+    """@admin/@admins chaqirilganda notify oladigan adminlar ro'yxati. /addreport /delreport."""
+
+    __tablename__ = "report_admins"
+    __table_args__ = (UniqueConstraint("group_id", "user_id", name="uq_report_admins"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+
+
 class DisabledCommand(Base):
     """W7 — Guruhda o'chirilgan buyruq (non-admin ishlatolmaydi). /disable /enable."""
 

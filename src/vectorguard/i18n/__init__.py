@@ -719,6 +719,26 @@ _MESSAGES: dict[str, dict[str, str]] = {
     },
     "cmd_report": {"uz": "Adminlarni chaqirish", "ru": "Позвать администраторов",
                    "en": "Call the admins"},
+    "addreport_done": {
+        "uz": "{check} {user} report-notify ro'yxatiga qo'shildi.",
+        "ru": "{check} {user} добавлен в список уведомлений @admin.",
+        "en": "{check} {user} added to @admin notify list.",
+    },
+    "delreport_done": {
+        "uz": "{check} {user} report-notify ro'yxatidan o'chirildi.",
+        "ru": "{check} {user} убран из списка уведомлений @admin.",
+        "en": "{check} {user} removed from @admin notify list.",
+    },
+    "reportlist_empty": {
+        "uz": "ℹ️ Ro'yxat bo'sh — @admin yozilganda faqat guruh yaratuvchisi xabar oladi.",
+        "ru": "ℹ️ Список пуст — при @admin уведомляется только создатель группы.",
+        "en": "ℹ️ List is empty — on @admin only the group creator gets notified.",
+    },
+    "reportlist_header": {
+        "uz": "📋 @admin notify ro'yxati:",
+        "ru": "📋 Список уведомлений @admin:",
+        "en": "📋 @admin notify list:",
+    },
     "cmd_adminlist": {"uz": "Adminlar ro'yxati", "ru": "Список администраторов",
                       "en": "List admins"},
     "cmd_promote": {"uz": "Adminlikka ko'tarish", "ru": "Назначить админом",

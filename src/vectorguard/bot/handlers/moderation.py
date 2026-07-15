@@ -16,7 +16,7 @@ from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command
 from aiogram.types import Message
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,7 +24,7 @@ from vectorguard.bot.emoji import ce
 from vectorguard.config import settings
 from vectorguard.core import registry
 from vectorguard.core.metrics import mod_actions_total
-from vectorguard.db.models import Group, ModLog, Warn
+from vectorguard.db.models import Group, ModLog, ReportAdmin, Warn
 from vectorguard.i18n import t
 from vectorguard.services.user_lang import resolve_lang
 from vectorguard.services.verification import (
@@ -1223,15 +1223,27 @@ async def cmd_setwarntime(msg: Message, bot: Bot, session: AsyncSession) -> None
 
 # ── Report tag (@admin / /report → adminlarga signal) ────────────────────────
 
-async def _notify_admins(msg: Message, bot: Bot, lang: str, reporter: str) -> None:
-    try:
-        admins = await bot.get_chat_administrators(msg.chat.id)
-    except Exception:
-        return
-    ids = [a.user.id for a in admins if not a.user.is_bot]
+async def _notify_admins(msg: Message, bot: Bot, lang: str, reporter: str, session: AsyncSession) -> None:
+    # Belgilangan report adminlar ro'yxatini olish
+    rows = (
+        await session.execute(
+            select(ReportAdmin.user_id).where(ReportAdmin.group_id == msg.chat.id)
+        )
+    ).scalars().all()
+
+    if rows:
+        ids = list(rows)
+    else:
+        # Ro'yxat bo'sh — faqat guruh creator'iga (ChatMemberOwner) ping
+        try:
+            admins = await bot.get_chat_administrators(msg.chat.id)
+            ids = [a.user.id for a in admins if getattr(a, "status", "") == "creator"]
+        except Exception:
+            return
+
     if not ids:
         return
-    # Ko'rinmas mention'lar orqali adminlarga bildirishnoma (10 tagacha)
+
     hidden = "".join(f'<a href="tg://user?id={i}">⁤</a>' for i in ids[:10])
     text = t("report_alert", lang, reporter=html.escape(reporter)) + hidden
     target = msg.reply_to_message or msg
@@ -1251,8 +1263,76 @@ async def cmd_report(msg: Message, bot: Bot, session: AsyncSession) -> None:
     if await _is_admin(bot, msg.chat.id, msg.from_user.id):
         return  # adminlar report qilmaydi
     lang = await _lang(msg, session)
-    await _notify_admins(msg, bot, lang, msg.from_user.full_name)
+    await _notify_admins(msg, bot, lang, msg.from_user.full_name, session)
 
 # DIQQAT: @admin tag'i uchun alohida broad text-handler YO'Q — u filters.scan()
 # dan oldin ishlab, blacklist/link skanerini yutib yuborardi (content-filter bypass).
 # Tag aniqlash filters.scan() ichida, blacklist/link tekshiruvidan KEYIN bajariladi.
+
+
+# ── Report admin boshqaruvi (/addreport /delreport /reportlist) ──────────────
+
+@router.message(Command("addreport"))
+async def cmd_addreport(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    """@admin chaqirilganda notify oladigan admin qo'shish."""
+    g = await _guard(msg, bot, session)
+    if g is None:
+        return
+    lang, _ = g
+    tgt = await _resolve(msg, bot)
+    if tgt is None:
+        await msg.answer(t("mod_no_target", lang))
+        return
+    uid, name, _ = tgt
+    exists = (
+        await session.execute(
+            select(ReportAdmin).where(
+                ReportAdmin.group_id == msg.chat.id, ReportAdmin.user_id == uid
+            )
+        )
+    ).scalars().first()
+    if exists is None:
+        session.add(ReportAdmin(group_id=msg.chat.id, user_id=uid))
+        await session.commit()
+    await msg.answer(t("addreport_done", lang, user=_mention(uid, name)))
+
+
+@router.message(Command("delreport"))
+async def cmd_delreport(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    """Report notify ro'yxatidan admin o'chirish."""
+    g = await _guard(msg, bot, session)
+    if g is None:
+        return
+    lang, _ = g
+    tgt = await _resolve(msg, bot)
+    if tgt is None:
+        await msg.answer(t("mod_no_target", lang))
+        return
+    uid, name, _ = tgt
+    await session.execute(
+        delete(ReportAdmin).where(
+            ReportAdmin.group_id == msg.chat.id, ReportAdmin.user_id == uid
+        )
+    )
+    await session.commit()
+    await msg.answer(t("delreport_done", lang, user=_mention(uid, name)))
+
+
+@router.message(Command("reportlist"))
+async def cmd_reportlist(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    """@admin notify ro'yxatini ko'rish."""
+    if msg.chat.type not in _GROUP:
+        return
+    if not await _is_admin(bot, msg.chat.id, msg.from_user.id if msg.from_user else 0):
+        return
+    lang = await _lang(msg, session)
+    rows = (
+        await session.execute(
+            select(ReportAdmin.user_id).where(ReportAdmin.group_id == msg.chat.id)
+        )
+    ).scalars().all()
+    if not rows:
+        await msg.answer(t("reportlist_empty", lang))
+        return
+    lines = "\n".join(f'<a href="tg://user?id={uid}">{uid}</a>' for uid in rows)
+    await msg.answer(t("reportlist_header", lang) + "\n" + lines)
