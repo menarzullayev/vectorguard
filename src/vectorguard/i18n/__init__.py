@@ -1703,6 +1703,21 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "ru": "{cancel} {user} — ошибка, предупреждение отменено.",
         "en": "{cancel} {user} — false positive, warning revoked.",
     },
+    "cmd_allowchannel": {
+        "uz": "Kanalni oq ro'yxatga qo'shish (reklama filtridan ozod)",
+        "ru": "Добавить канал в белый список (без фильтра рекламы)",
+        "en": "Whitelist a channel (exempt from ad filter)",
+    },
+    "cmd_disallowchannel": {
+        "uz": "Kanalni oq ro'yxatdan olib tashlash",
+        "ru": "Удалить канал из белого списка",
+        "en": "Remove a channel from the whitelist",
+    },
+    "cmd_allowchannels": {
+        "uz": "Oq ro'yxatdagi kanallar ro'yxati",
+        "ru": "Список каналов в белом списке",
+        "en": "List whitelisted channels",
+    },
     "cmd_antiad": {
         "uz": "Anti-reklama skaneri (yoq/o'chir)",
         "ru": "Антирекламный сканер (вкл/выкл)",

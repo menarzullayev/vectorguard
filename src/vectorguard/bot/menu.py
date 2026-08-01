@@ -36,6 +36,9 @@ async def setup_commands(bot: Bot) -> None:
         # Guruh: umumiy + moderatsiya buyruqlari
         group = [
             BotCommand(command="antiad", description=t("cmd_antiad", lang)),
+            BotCommand(command="allowchannel", description=t("cmd_allowchannel", lang)),
+            BotCommand(command="disallowchannel", description=t("cmd_disallowchannel", lang)),
+            BotCommand(command="allowchannels", description=t("cmd_allowchannels", lang)),
             BotCommand(command="spam", description=t("cmd_spam", lang)),
             BotCommand(command="notspam", description=t("cmd_notspam", lang)),
             BotCommand(command="stats", description=t("cmd_stats", lang)),
