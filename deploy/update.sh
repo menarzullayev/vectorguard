@@ -24,6 +24,12 @@ wait_health() {           # $1 = necha soniya kutamiz
 }
 
 restart_api() {
+  # MUHIM: `ssh hsm` Hestia bwrap jail'ida ishlaydi (--die-with-parent + alohida PID ns),
+  # shuning uchun bu yerdagi pkill/setsid HOST'dagi haqiqiy uvicorn'ga YETMAYDI (jaildan
+  # ishga tushirilganda). Asosiy signal = `.force-restart` flag: HOST-cron watchdog (har
+  # 3 daqiqada) uni ko'rib, host-namespace'da eski uvicorn'ni o'ldiradi va yangi kodni
+  # yuklaydi. pkill/setsid faqat HOST shell'idan ishlatilganda darhol ta'sir qiladi.
+  touch "$APP/deploy/.force-restart"
   pkill -f "uvicorn vectorguard.api.app:create_app" 2>/dev/null
   sleep 2
   setsid nohup "$APP/deploy/run_api.sh" </dev/null >/dev/null 2>&1 &
@@ -51,7 +57,8 @@ say "qayta ishga tushirish…"
 restart_api
 
 if wait_health 60; then
-  say "✅ OK — $(git log --oneline -1)"
+  say "✅ disk yangilandi — $(git log --oneline -1)"
+  say "   (yangi kodni HOST-cron watchdog ≤3 daqiqada yuklaydi: .force-restart flag)"
   exit 0
 fi
 
