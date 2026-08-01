@@ -1522,6 +1522,37 @@ _MESSAGES: dict[str, dict[str, str]] = {
     },
     "antiad_on_short": {"uz": "yoqilgan", "ru": "включена", "en": "on"},
     "antiad_off_short": {"uz": "o'chiq", "ru": "выключена", "en": "off"},
+    "allowchannel_usage": {
+        "uz": "{cross} Kanal postiga REPLY qiling yoki @username/id bering.\n"
+              "Misol: <code>/allowchannel @kanal</code>",
+        "ru": "{cross} Ответьте на пост канала или укажите @username/id.\n"
+              "Пример: <code>/allowchannel @channel</code>",
+        "en": "{cross} Reply to a channel post or pass @username/id.\n"
+              "Example: <code>/allowchannel @channel</code>",
+    },
+    "allowchannel_done": {
+        "uz": "{check} «{title}» oq ro'yxatga qo'shildi — postlari/forwardlari endi "
+              "reklama/link/lock filtridan ozod.",
+        "ru": "{check} «{title}» добавлен в белый список — его посты/форварды больше не "
+              "фильтруются (реклама/ссылки/локи).",
+        "en": "{check} “{title}” whitelisted — its posts/forwards are now exempt from "
+              "the ad/link/lock filters.",
+    },
+    "allowchannel_removed": {
+        "uz": "{check} Kanal oq ro'yxatdan olib tashlandi.",
+        "ru": "{check} Канал удалён из белого списка.",
+        "en": "{check} Channel removed from the whitelist.",
+    },
+    "allowchannels_empty": {
+        "uz": "{clipboard} Oq ro'yxatda kanal yo'q. Qo'shish: /allowchannel",
+        "ru": "{clipboard} В белом списке нет каналов. Добавить: /allowchannel",
+        "en": "{clipboard} No whitelisted channels. Add one with /allowchannel",
+    },
+    "allowchannels_title": {
+        "uz": "{clipboard} <b>Oq ro'yxatdagi kanallar</b>",
+        "ru": "{clipboard} <b>Каналы в белом списке</b>",
+        "en": "{clipboard} <b>Whitelisted channels</b>",
+    },
     "antiad_bad_mode": {
         "uz": "{cross} Noto'g'ri rejim. Mavjud: {modes}\nMisol: <code>/antiadmode warn</code>",
         "ru": "{cross} Неверный режим. Доступно: {modes}\nПример: <code>/antiadmode warn</code>",

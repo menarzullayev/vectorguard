@@ -473,6 +473,24 @@
       "uz": "Anti-reklama holati: chegara, harakat, namunalar soni, model holati.",
       "ru": "Статус антирекламы: порог, действие, число образцов, состояние модели.",
       "en": "Anti-ad status: threshold, action, sample counts, model state."
+    },
+    "/allowchannel": {
+      "cmd": "/allowchannel <reply | @kanal | id>",
+      "uz": "Kanalni oq ro'yxatga qo'shadi — uning postlari/forwardlari reklama/link/lock filtridan ozod bo'ladi.",
+      "ru": "Добавляет канал в белый список — его посты/форварды не фильтруются (реклама/ссылки/локи).",
+      "en": "Whitelist a channel — its posts/forwards become exempt from the ad/link/lock filters."
+    },
+    "/disallowchannel": {
+      "cmd": "/disallowchannel <reply | @kanal | id>",
+      "uz": "Kanalni oq ro'yxatdan olib tashlaydi.",
+      "ru": "Удаляет канал из белого списка.",
+      "en": "Remove a channel from the whitelist."
+    },
+    "/allowchannels": {
+      "cmd": "/allowchannels",
+      "uz": "Oq ro'yxatdagi kanallar ro'yxatini ko'rsatadi.",
+      "ru": "Показывает список каналов в белом списке.",
+      "en": "List the whitelisted channels."
     }
   }
 }

@@ -35,6 +35,7 @@ from vectorguard.bot.handlers.moderation import (
 )
 from vectorguard.db.models import BlacklistWord, Group, KeywordFilter, Note
 from vectorguard.i18n import t
+from vectorguard.services.allowlist import is_allowed_origin
 from vectorguard.services.approval import approved_cache
 from vectorguard.services.blocklist import (
     MODES,
@@ -167,6 +168,9 @@ async def scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     # scan None qaytarsa propagatsiya to'xtardi va buyruq yutilardi. SkipHandler → davom.
     ents = list(msg.entities or []) + list(msg.caption_entities or [])
     if text.startswith("/") or any(e.type == "bot_command" and e.offset == 0 for e in ents):
+        raise SkipHandler
+    # Oq ro'yxatdagi kanaldan (post/forward) → link/forward filtridan ozod.
+    if await is_allowed_origin(session, msg):
         raise SkipHandler
     cfg = await filter_cache.get(session, msg.chat.id)
 

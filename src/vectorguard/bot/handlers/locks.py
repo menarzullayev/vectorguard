@@ -31,6 +31,7 @@ from vectorguard.bot.handlers.moderation import (
 )
 from vectorguard.db.models import Group, Lock
 from vectorguard.i18n import t
+from vectorguard.services.allowlist import is_allowed_origin
 from vectorguard.services.approval import approved_cache
 from vectorguard.services.tiers import effective_tier, limit_for
 from vectorguard.services.verification import ban_member, kick_member, restrict_member
@@ -319,6 +320,9 @@ async def _enforce(
 async def lock_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     # SkipHandler — qulf topilmasa keyingi router (filters.scan / commands) ishlashi uchun.
     if msg.from_user is None or msg.from_user.is_bot:
+        raise SkipHandler
+    # Oq ro'yxatdagi kanaldan forward → qulf enforcement'idan ozod.
+    if await is_allowed_origin(session, msg):
         raise SkipHandler
     locks, action = await lock_cache.get(session, msg.chat.id)
     if not locks:
