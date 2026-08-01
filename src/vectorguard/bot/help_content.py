@@ -23,7 +23,8 @@ _CMDS_FILE = pathlib.Path(__file__).parent.parent / "data" / "help_commands.json
 # (key, icon_slot, {til: nom}, "buyruq nomlari" | "") — buyruqsiz doc-kategoriya = _DOC.
 HELP_CATEGORIES: list[tuple[str, str, dict[str, str], str]] = [
     ("antiad", "shield", {"uz": "Anti-reklama", "ru": "Антиреклама", "en": "Anti-ad"},
-     "/antiad /antiadlevel /antiadmode /antiadgrace /spam /notspam /antiadtest /antiadstats"),
+     "/antiad /antiadlevel /antiadmode /antiadgrace /spam /notspam /antiadtest /antiadstats "
+     "/allowchannel /disallowchannel /allowchannels"),
     ("admin", "group", {"uz": "Adminlar", "ru": "Админы", "en": "Admin"},
      "/promote /demote /adminlist /admincache /adminerror /anonadmin"),
     ("bans", "hammer", {"uz": "Banlar", "ru": "Баны", "en": "Bans"},

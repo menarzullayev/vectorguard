@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import html
 import logging
 import time
 from datetime import UTC, datetime, timedelta
@@ -33,7 +34,7 @@ from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
@@ -48,9 +49,14 @@ from vectorguard.bot.handlers.moderation import (
 )
 from vectorguard.bot.keyboards import antiad_keyboard, antiad_undo_keyboard
 from vectorguard.db import async_session_factory
-from vectorguard.db.models import Group, JoinRequest, SpamSample, Warn
+from vectorguard.db.models import AllowedChannel, Group, JoinRequest, SpamSample, Warn
 from vectorguard.i18n import t
 from vectorguard.services import antiad as engine
+from vectorguard.services.allowlist import (
+    allowed_channel_cache,
+    is_allowed_origin,
+    origin_channel_id,
+)
 from vectorguard.services.approval import approved_cache
 from vectorguard.services.tiers import as_utc
 from vectorguard.services.user_lang import resolve_lang
@@ -343,6 +349,10 @@ async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     # Caption-buyruqlarni keyingi routerlarga o'tkazamiz (filters.scan bilan bir xil naqsh).
     ents = list(msg.entities or []) + list(msg.caption_entities or [])
     if text.startswith("/") or any(e.type == "bot_command" and e.offset == 0 for e in ents):
+        raise SkipHandler
+
+    # Oq ro'yxatdagi kanaldan (nomidan post yoki forward) → hech qachon reklama emas.
+    if await is_allowed_origin(session, msg):
         raise SkipHandler
 
     cfg = await antiad_cache.get(session, msg.chat.id)
@@ -752,3 +762,92 @@ async def cmd_antiadstats(msg: Message, bot: Bot, session: AsyncSession) -> None
                     need_spam=engine.MIN_SPAM_SAMPLES, need_ham=engine.MIN_HAM_SAMPLES),
         )
     )
+
+
+# ── Kanal oq ro'yxati (antiad/link/lock istisnosi) ──────────────────────────────
+
+async def _resolve_channel(msg: Message, bot: Bot) -> tuple[int, str | None] | None:
+    """Reply qilingan kanal-post/forward YOKI @username/id argumentidan (id, title)."""
+    if msg.reply_to_message is not None:
+        cid = origin_channel_id(msg.reply_to_message)
+        if cid is not None:
+            rc = (getattr(msg.reply_to_message, "sender_chat", None)
+                  or getattr(msg.reply_to_message, "forward_from_chat", None))
+            return cid, (getattr(rc, "title", None) if rc else None)
+    parts = (msg.text or "").split(maxsplit=1)
+    if len(parts) > 1:
+        raw = parts[1].strip()
+        target: int | str = int(raw) if raw.lstrip("-").isdigit() else raw.lstrip("@")
+        with contextlib.suppress(Exception):
+            ch = await bot.get_chat(target)
+            return ch.id, getattr(ch, "title", None)
+    return None
+
+
+@router.message(Command("allowchannel"))
+async def cmd_allowchannel(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    g = await _guard(msg, bot, session)
+    if not g:
+        return
+    lang, _ = g
+    res = await _resolve_channel(msg, bot)
+    if res is None:
+        await msg.answer(t("allowchannel_usage", lang))
+        return
+    cid, title = res
+    await _ensure_group(session, msg)
+    exists = (
+        await session.execute(
+            select(AllowedChannel).where(
+                AllowedChannel.group_id == msg.chat.id, AllowedChannel.chat_id == cid
+            )
+        )
+    ).scalar_one_or_none()
+    if exists is None:
+        session.add(AllowedChannel(group_id=msg.chat.id, chat_id=cid, title=title))
+        await session.commit()
+    allowed_channel_cache.invalidate(msg.chat.id)
+    await msg.answer(t("allowchannel_done", lang, title=html.escape(title or str(cid))))
+
+
+@router.message(Command("disallowchannel"))
+async def cmd_disallowchannel(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    g = await _guard(msg, bot, session)
+    if not g:
+        return
+    lang, _ = g
+    res = await _resolve_channel(msg, bot)
+    if res is None:
+        await msg.answer(t("allowchannel_usage", lang))
+        return
+    cid, _title = res
+    await session.execute(
+        delete(AllowedChannel).where(
+            AllowedChannel.group_id == msg.chat.id, AllowedChannel.chat_id == cid
+        )
+    )
+    await session.commit()
+    allowed_channel_cache.invalidate(msg.chat.id)
+    await msg.answer(t("allowchannel_removed", lang))
+
+
+@router.message(Command("allowchannels"))
+async def cmd_allowchannels(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    g = await _guard(msg, bot, session)
+    if not g:
+        return
+    lang, _ = g
+    rows = (
+        await session.execute(
+            select(AllowedChannel.chat_id, AllowedChannel.title).where(
+                AllowedChannel.group_id == msg.chat.id
+            )
+        )
+    ).all()
+    if not rows:
+        await msg.answer(t("allowchannels_empty", lang))
+        return
+    lines = [t("allowchannels_title", lang)]
+    for cid, title in rows:
+        lines.append(f"• {html.escape(title or '')} (<code>{cid}</code>)")
+    await msg.answer("\n".join(lines))

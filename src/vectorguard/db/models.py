@@ -287,6 +287,22 @@ class ApprovedUser(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, index=True)
 
 
+class AllowedChannel(Base):
+    """Oq ro'yxatdagi kanal — postlari/forwardlari auto-moderatsiyadan (antiad/link/lock) OZOD.
+
+    /allowchannel (kanal postiga reply yoki @username/id) qo'shadi; /disallowchannel olib
+    tashlaydi. Kanal nomidan yozilgan yoki o'sha kanaldan forward qilingan xabar tekshirilmaydi.
+    """
+
+    __tablename__ = "allowed_channels"
+    __table_args__ = (UniqueConstraint("group_id", "chat_id", name="uq_allowed_channels"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    chat_id: Mapped[int] = mapped_column(BigInteger, index=True)  # oq ro'yxatdagi kanal id
+    title: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
 class ReportAdmin(Base):
     """@admin/@admins chaqirilganda notify oladigan adminlar ro'yxati. /addreport /delreport."""
 
