@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.bot.handlers.filters import filter_cache, scan
-from vectorguard.db.models import BlacklistWord, Group
+from vectorguard.db.models import BlacklistWord, Group, ReportAdmin
 
 
 def _adm(uid: int, is_bot: bool = False) -> SimpleNamespace:
@@ -51,6 +51,8 @@ async def test_blacklist_runs_before_report_no_bypass(session: AsyncSession, moc
 
 async def test_clean_admin_tag_notifies(session: AsyncSession, mock_bot: AsyncMock):
     cid = -8001
+    session.add(ReportAdmin(group_id=cid, user_id=100))
+    await session.commit()
     filter_cache.invalidate(cid)
     admin_cache._cache.pop(cid, None)
     mock_bot.get_chat_administrators = AsyncMock(return_value=[_adm(100)])
