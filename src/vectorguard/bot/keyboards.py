@@ -161,6 +161,7 @@ def panel_keyboard(
                 InlineKeyboardButton(
                     text=t("btn_vtag", language_code),
                     callback_data=f"p:vtag:{group_id}",
+                    icon_custom_emoji_id=_icon("tag"),
                 ),
             ],
             [
@@ -228,6 +229,7 @@ def stats_keyboard(group_id: int, language_code: str | None) -> InlineKeyboardMa
                 InlineKeyboardButton(
                     text=t("btn_live_widget", language_code),
                     callback_data=f"p:widget:{group_id}",
+                    icon_custom_emoji_id=_icon("stats"),
                 )
             ],
             _back_row(group_id, language_code),
@@ -242,6 +244,7 @@ def welcome_keyboard(group_id: int, language_code: str | None) -> InlineKeyboard
                 InlineKeyboardButton(
                     text=t("btn_welcome_preview", language_code),
                     callback_data=f"wp:{group_id}",
+                    icon_custom_emoji_id=_icon("eye"),
                 ),
                 InlineKeyboardButton(
                     text=t("btn_welcome_clear", language_code),
@@ -424,6 +427,7 @@ def setup_dm_keyboard(group_id: int, language_code: str | None) -> InlineKeyboar
                 InlineKeyboardButton(
                     text=t("btn_live_widget", language_code),
                     callback_data=f"p:widget:{group_id}",
+                    icon_custom_emoji_id=_icon("stats"),
                 ),
             ],
             [
