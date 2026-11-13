@@ -26,7 +26,7 @@ _LEFT = {"left", "kicked"}
 
 
 @router.my_chat_member()
-async def on_my_chat_member(event: ChatMemberUpdated, session: AsyncSession) -> None:
+async def on_my_chat_member(event: ChatMemberUpdated, bot: Bot, session: AsyncSession) -> None:
     chat = event.chat
     if chat.type not in ("group", "supergroup"):
         return
@@ -50,6 +50,39 @@ async def on_my_chat_member(event: ChatMemberUpdated, session: AsyncSession) -> 
         "my_chat_member chat=%s status=%s present=%s owner=%s",
         chat.id, new_status, present, group.owner_user_id,
     )
+
+    # A1 - avto-setup: botni qoshgan/admin qilgan odamga shaxsiy sozlash xabari.
+    old_status = event.old_chat_member.status
+    became_admin = new_status == "administrator" and old_status != "administrator"
+    just_added_member = old_status not in _PRESENT and new_status == "member"
+    if event.from_user is not None and (became_admin or just_added_member):
+        await _notify_setup(
+            bot, chat.id, chat.title or "", event.from_user.id,
+            event.from_user.language_code, admin=became_admin,
+        )
+
+
+async def _notify_setup(
+    bot: Bot, group_id: int, title: str, owner_id: int,
+    language_code: str | None, admin: bool,
+) -> None:
+    """Botni qoshgan adminga shaxsiy sozlash xabari (A1).
+
+    DM yopiq bolsa (admin botni /start qilmagan) - guruhga qisqa ishora yuboriladi."""
+    import html as _html
+    from vectorguard.bot.keyboards import setup_dm_keyboard
+    from vectorguard.i18n import normalize_lang, t
+
+    lang = normalize_lang(language_code)
+    safe_title = _html.escape(title)
+    key = "setup_dm_admin" if admin else "setup_dm_member"
+    text = t(key, lang, title=safe_title)
+    kb = setup_dm_keyboard(group_id, lang) if admin else None
+    try:
+        await bot.send_message(owner_id, text, reply_markup=kb, parse_mode="HTML")
+    except Exception:
+        with contextlib.suppress(Exception):
+            await bot.send_message(group_id, t("setup_group_hint", lang), parse_mode="HTML")
 
 
 @router.chat_member()

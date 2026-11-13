@@ -105,6 +105,20 @@ def panel_keyboard(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
+                    text=t("btn_preset_soft", language_code),
+                    callback_data=f"pre:{group_id}:soft",
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_preset_medium", language_code),
+                    callback_data=f"pre:{group_id}:medium",
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_preset_strict", language_code),
+                    callback_data=f"pre:{group_id}:strict",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
                     text=t("btn_stats", language_code),
                     callback_data=f"p:stats:{group_id}",
                     icon_custom_emoji_id=_icon("stats"),
@@ -362,3 +376,31 @@ def start_keyboard(bot_username: str, language_code: str | None) -> InlineKeyboa
     rows.append(util)
     rows.append(_lang_row(language_code))
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def setup_dm_keyboard(group_id: int, language_code: str | None) -> InlineKeyboardMarkup:
+    """A1 avto-setup DM uchun klaviatura: preset tez tanlash + toliq panel."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_preset_soft", language_code),
+                    callback_data=f"pre:{group_id}:soft",
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_preset_medium", language_code),
+                    callback_data=f"pre:{group_id}:medium",
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_preset_strict", language_code),
+                    callback_data=f"pre:{group_id}:strict",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_open_panel", language_code),
+                    callback_data=f"g:{group_id}",
+                ),
+            ],
+        ]
+    )

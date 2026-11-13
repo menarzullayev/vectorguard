@@ -31,6 +31,7 @@ from vectorguard.bot.keyboards import (
 from vectorguard.db.models import Group, Lock
 from vectorguard.i18n import t
 from vectorguard.services.analytics import extended_stats
+from vectorguard.services.presets import PRESETS, apply_preset
 from vectorguard.services.user_lang import resolve_lang
 
 log = logging.getLogger(__name__)
@@ -75,7 +76,7 @@ async def _is_group_admin(bot: Bot, group_id: int, user_id: int) -> bool:
 # (aks holda demote qilingan/eski panel tugmasini ushlab turgan foydalanuvchi guruh
 # sozlamalarini o'zgartira olardi — authz teshigi).
 _PANEL_PREFIXES = (
-    "p:", "ts:", "ls:", "lk:", "wc:", "rc:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
+    "pre:", "p:", "ts:", "ls:", "lk:", "wc:", "rc:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
 )
 
 
@@ -175,6 +176,37 @@ def _panel_kb(group_id: int, lang: str, group: Group | None):  # type: ignore[no
         group.admin_error if group else True,
         group.anon_admin if group else False,
         group.antiad_enabled if group else False,
+    )
+
+
+@router.callback_query(F.data.startswith("pre:"))
+async def cb_preset(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    """Himoya preseti (yumshoq/orta/qattiq) - bir bosishda barcha qoidani sozlaydi.
+
+    PanelAuthMiddleware + bu yerdagi qayta tekshiruv admin ekanini majburlaydi."""
+    parts = query.data.split(":")  # type: ignore[union-attr]  # pre:GID:level
+    group_id = int(parts[1])
+    level = parts[2] if len(parts) > 2 else ""
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    group = await session.get(Group, group_id)
+    if group is None or level not in PRESETS:
+        await query.answer()
+        return
+    apply_preset(group, level)
+    await session.commit()
+    antiad_cache.invalidate(group_id)
+    title = html.escape(group.title)
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("panel_title", lang, title=title),
+            reply_markup=_panel_kb(group_id, lang, group),
+        )
+    await query.answer(
+        t("preset_applied", lang, name=t(f"preset_name_{level}", lang)),
+        show_alert=False,
     )
 
 

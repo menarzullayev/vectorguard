@@ -211,6 +211,58 @@ _MESSAGES: dict[str, dict[str, str]] = {
     "btn_lang": {"uz": "Til", "ru": "Язык", "en": "Language"},
     "btn_back": {"uz": "‹ Orqaga", "ru": "‹ Назад", "en": "‹ Back"},
     "btn_groups": {"uz": "‹ Guruhlar", "ru": "‹ Группы", "en": "‹ Groups"},
+    # A2 presetlar + A1 avto-setup (feat/presets-autosetup)
+    "btn_preset_soft": {"uz": "🟢 Yumshoq", "ru": "🟢 Мягкий", "en": "🟢 Soft"},
+    "btn_preset_medium": {"uz": "🟡 O'rta", "ru": "🟡 Средний", "en": "🟡 Medium"},
+    "btn_preset_strict": {"uz": "🔴 Qattiq", "ru": "🔴 Строгий", "en": "🔴 Strict"},
+    "preset_name_soft": {"uz": "Yumshoq", "ru": "Мягкий", "en": "Soft"},
+    "preset_name_medium": {"uz": "O'rta", "ru": "Средний", "en": "Medium"},
+    "preset_name_strict": {"uz": "Qattiq", "ru": "Строгий", "en": "Strict"},
+    "preset_applied": {
+        "uz": "✅ {name} preset qo'llandi",
+        "ru": "✅ Пресет «{name}» применён",
+        "en": "✅ {name} preset applied",
+    },
+    "btn_open_panel": {"uz": "⚙️ To'liq panel", "ru": "⚙️ Полная панель", "en": "⚙️ Full panel"},
+    "setup_dm_admin": {
+        "uz": (
+            "{shield} <b>{title}</b> himoyaga ulandi!\n\n"
+            "Bir bosishda sozlang — yoki to'liq panelni oching.\n\n"
+            "🟢 Yumshoq · 🟡 O'rta (tavsiya) · 🔴 Qattiq"
+        ),
+        "ru": (
+            "{shield} <b>{title}</b> под защитой!\n\n"
+            "Настройте одним нажатием — или откройте полную панель.\n\n"
+            "🟢 Мягкий · 🟡 Средний (рек.) · 🔴 Строгий"
+        ),
+        "en": (
+            "{shield} <b>{title}</b> is now protected!\n\n"
+            "Set it up in one tap — or open the full panel.\n\n"
+            "🟢 Soft · 🟡 Medium (rec.) · 🔴 Strict"
+        ),
+    },
+    "setup_dm_member": {
+        "uz": (
+            "{shield} Meni <b>{title}</b> guruhiga qo'shdingiz.\n\n"
+            "To'liq ishlashim uchun meni <b>admin</b> qiling (xabar o'chirish va "
+            "cheklash huquqlari bilan). Keyin bu yerda sozlaymiz."
+        ),
+        "ru": (
+            "{shield} Вы добавили меня в группу <b>{title}</b>.\n\n"
+            "Чтобы я работал полноценно, сделайте меня <b>администратором</b> "
+            "(с правами удалять и ограничивать). Затем настроим здесь."
+        ),
+        "en": (
+            "{shield} You added me to <b>{title}</b>.\n\n"
+            "To work fully, please make me an <b>admin</b> (with delete and "
+            "restrict rights). Then we'll set it up here."
+        ),
+    },
+    "setup_group_hint": {
+        "uz": "{shield} Rahmat! Meni sozlash uchun shaxsiy yozing: /start",
+        "ru": "{shield} Спасибо! Напишите мне в личные для настройки: /start",
+        "en": "{shield} Thanks! Message me privately to set up: /start",
+    },
     "welcome_prompt": {
         "uz": "{wave} Welcome yuboring — matn yoki media (rasm/video/GIF).\n\nJoriy: {current}",
         "ru": "{wave} Отправьте приветствие — текст или медиа (фото/видео).\n\nТекущее: {current}",
