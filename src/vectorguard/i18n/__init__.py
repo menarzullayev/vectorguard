@@ -485,14 +485,10 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "{check} {user} promoted to admin, but the custom title couldn't be set "
               "(the bot may lack permission).",
     },
-    "btn_adminerror_on": {"uz": "🔔 Admin-xato: ON", "ru": "🔔 Ошибка-админ: ВКЛ",
-                          "en": "🔔 Admin-error: ON"},
-    "btn_adminerror_off": {"uz": "🔕 Admin-xato: OFF", "ru": "🔕 Ошибка-админ: ВЫКЛ",
-                           "en": "🔕 Admin-error: OFF"},
-    "btn_anonadmin_on": {"uz": "🕵️ Anonim: ON", "ru": "🕵️ Аноним: ВКЛ",
-                         "en": "🕵️ Anon: ON"},
-    "btn_anonadmin_off": {"uz": "🕵️ Anonim: OFF", "ru": "🕵️ Аноним: ВЫКЛ",
-                          "en": "🕵️ Anon: OFF"},
+    "btn_adminerror_on": {"uz": "Admin-xato: ✅ Yoniq", "ru": "Ошибка-админ: ✅ Вкл", "en": "Admin error: ✅ ON"},
+    "btn_adminerror_off": {"uz": "Admin-xato: ⚪ O'chiq", "ru": "Ошибка-админ: ⚪ Выкл", "en": "Admin error: ⚪ OFF"},
+    "btn_anonadmin_on": {"uz": "Anonim admin: ✅ Yoniq", "ru": "Аноним-админ: ✅ Вкл", "en": "Anon admin: ✅ ON"},
+    "btn_anonadmin_off": {"uz": "Anonim admin: ⚪ O'chiq", "ru": "Аноним-админ: ⚪ Выкл", "en": "Anon admin: ⚪ OFF"},
     "mod_banned": {"uz": "{check} {user} ban qilindi.", "ru": "{check} {user} забанен.",
                    "en": "{check} {user} banned."},
     "mod_unbanned": {"uz": "{check} {user} banidan chiqarildi.", "ru": "{check} {user} разбанен.",
@@ -553,10 +549,8 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "ru": "{book} Пока нет действий модерации.",
         "en": "{book} No moderation actions yet.",
     },
-    "btn_clean_on": {"uz": "Service tozalash: YOQ", "ru": "Чистка служебных: ВКЛ",
-                     "en": "Clean service: ON"},
-    "btn_clean_off": {"uz": "Service tozalash: O'CH", "ru": "Чистка служебных: ВЫКЛ",
-                      "en": "Clean service: OFF"},
+    "btn_clean_on": {"uz": "Service tozalash: ✅ Yoniq", "ru": "Чистка служебных: ✅ Вкл", "en": "Clean service: ✅ ON"},
+    "btn_clean_off": {"uz": "Service tozalash: ⚪ O'chiq", "ru": "Чистка служебных: ⚪ Выкл", "en": "Clean service: ⚪ OFF"},
     "clean_toggled": {
         "uz": "{check} Xizmat xabarlarini tozalash: {state}.",
         "ru": "{check} Чистка служебных сообщений: {state}.",
@@ -615,10 +609,8 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "uz": "{book} <b>Blacklist:</b>\n{words}", "ru": "{book} <b>Чёрный список:</b>\n{words}",
         "en": "{book} <b>Blacklist:</b>\n{words}",
     },
-    "btn_links_on": {"uz": "Link filtri: YOQ", "ru": "Фильтр ссылок: ВКЛ",
-                     "en": "Link filter: ON"},
-    "btn_links_off": {"uz": "Link filtri: O'CH", "ru": "Фильтр ссылок: ВЫКЛ",
-                      "en": "Link filter: OFF"},
+    "btn_links_on": {"uz": "Link filtri: ✅ Yoniq", "ru": "Фильтр ссылок: ✅ Вкл", "en": "Link filter: ✅ ON"},
+    "btn_links_off": {"uz": "Link filtri: ⚪ O'chiq", "ru": "Фильтр ссылок: ⚪ Выкл", "en": "Link filter: ⚪ OFF"},
     "timeout_title": {
         "uz": "{timer} Tekshiruv muddati: <b>{min} daqiqa</b>\nYangi qiymatni tanlang:",
         "ru": "{timer} Срок проверки: <b>{min} мин</b>\nВыберите новое значение:",
@@ -1785,10 +1777,8 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "ru": "Ответом: это не реклама (обучить)",
         "en": "Reply: not an ad (train)",
     },
-    "btn_antiad_on": {"uz": "Anti-reklama: YOQ", "ru": "Антиреклама: ВКЛ", "en": "Anti-ad: ON"},
-    "btn_antiad_off": {
-        "uz": "Anti-reklama: O'CHIQ", "ru": "Антиреклама: ВЫКЛ", "en": "Anti-ad: OFF",
-    },
+    "btn_antiad_on": {"uz": "Anti-reklama: ✅ Yoniq", "ru": "Антиреклама: ✅ Вкл", "en": "Anti-ad: ✅ ON"},
+    "btn_antiad_off": {"uz": "Anti-reklama: ⚪ O'chiq", "ru": "Антиреклама: ⚪ Выкл", "en": "Anti-ad: ⚪ OFF"},
 }
 
 
