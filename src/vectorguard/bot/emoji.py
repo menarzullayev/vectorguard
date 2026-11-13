@@ -27,6 +27,8 @@ _CATALOG_FILE = pathlib.Path(__file__).parent.parent / "data" / "emoji_packs.jso
 
 # slot → (custom_emoji_id, fallback). DB bo'sh bo'lsa seed + runtime fallback shu.
 DEFAULT_SLOTS: dict[str, tuple[str, str]] = {
+    "tag":       ("5296348778012361146", "🏷"),
+    "eye":       ("5253959125838090076", "👁"),
     # ── asosiy (curated, animatsion) ─────────────────────────────────────────
     "check":     ("5260726538302660868", "✅"),
     "cross":     ("5258226313285607065", "❌"),

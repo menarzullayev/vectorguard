@@ -494,7 +494,7 @@ async def vtag_received(
         return
     group.verified_tag = tag
     await session.commit()
-    await msg.answer(t("vtag_saved", lang, tag=html.escape(tag)))
+    await msg.answer(t("vtag_saved", lang, name=html.escape(tag)))
 
 
 @router.callback_query(F.data.startswith("vtc:"))
