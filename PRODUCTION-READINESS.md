@@ -1,0 +1,115 @@
+# VectorGuard — Production-readiness ledger (2026-11-13)
+
+Stack: FastAPI (webhook) + aiogram 3.31 + SQLite (aiosqlite) + Mini App (static HTML/JS),
+yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail (non-root).
+375 test. Telegram identity (parol/login UI yo'q) → ko'p B/C bandlari NA.
+
+| ID | Item | Status | Priority | Evidence |
+|----|------|--------|----------|----------|
+| A01 | Environment Variables | PASS | - | `config.py` pydantic-settings; majburiy BOT_TOKEN/WEBHOOK_SECRET; `.env` ignored |
+| A02 | Secrets Management | PASS | - | `.gitignore`: `.env`,`.env.*`,`!.env.example`; `git ls-files` da `.env` yo'q |
+| A03 | Secret Rotation | PASS | - | token `.env` da; tahrir + restart bilan rotatsiya (`_mp_boot`/force-restart) |
+| A04 | API Keys | PASS | - | BOT_TOKEN/WEBHOOK_SECRET `.env`da, URL/logda emas (structlog redaksiya) |
+| B01 | Authentication | PASS | - | webhook `x-telegram-bot-api-secret-token` (app.py:207); Mini App initData HMAC |
+| B02 | Authorization | PASS | - | har panel/widget/picker/announce/dashboard amalida server-side admin tekshiruvi |
+| B03 | Session Management | NA | - | sessiya yo'q (Telegram identity, FSM MemoryStorage) |
+| B04 | Two-Factor Authentication | NA | - | parol login yo'q; Telegram akkaunt o'z 2FA'si |
+| B05 | Token Expiration and Refresh | NA | - | foydalanuvchi tokeni yo'q; initData Telegram tomonidan imzolanadi |
+| B06 | Cookie Flags | NA | - | cookie-auth yo'q (initData body'da, secret header) |
+| B07 | Password Reset Flows | NA | - | parol yo'q |
+| B08 | Magic Links | NA | - | magic-link auth yo'q; kirish Telegram identity orqali |
+| B09 | Passkeys | NA | - | WebAuthn/passkey taklif qilinmaydi; auth Telegram tomonidan |
+| B10 | Single Sign-On | NA | - | SSO/OAuth oqimi yo'q; foydalanuvchi Telegram akkaunti bilan aniqlanadi |
+| B11 | Role-Based Access Control | PASS | - | `_is_group_admin`/`PanelAuthMiddleware` markaziy; Telegram admin/creator |
+| B12 | Row-Level Security | PASS | - | har amal `group_id`+admin bilan cheklangan; announce toggle/remove group_id tekshiradi |
+| B13 | Brute Force Protection | NA | - | parol endpoint yo'q; auth = HMAC/secret-token (taxmin qilib bo'lmaydi) |
+| B14 | Account Lockout | NA | - | parol yo'q |
+| B15 | Principle of Least Privilege | PASS | - | jail non-root (uid 1047), bot token doirali; DB lokal fayl |
+| B16 | Hashing vs Encryption | NA | - | parol saqlanmaydi |
+| B17 | Salting | NA | - | parol yo'q |
+| C01 | Input Validation | PASS | - | enum/clamp: preset/captcha/warn/interval(1-720)/tag sanitize; `_INT_FIELDS` range |
+| C02 | Data Validation on the Server | PASS | - | barcha tekshiruv serverda (bot/API), client'ga ishonmaydi |
+| C03 | SQL Injection | PASS | - | SQLAlchemy ORM (parametrlangan); xom SQL yo'q |
+| C04 | XSS | PASS | - | Mini App `esc()` (dashboard.html:82) user kontentga; widget `<`→`<`; welcome apply_fillings escape |
+| C05 | CSRF | NA | - | cookie-auth yo'q; API initData body + webhook secret header |
+| C06 | File Upload Security | NA | - | fayl upload yo'q (welcome media = Telegram file_id) |
+| C07 | SSRF | PASS | - | user-URL fetch yo'q; gphoto ichki Telegram (cid int) |
+| C08 | Open Redirects | NA | - | redirect yo'q |
+| C09 | Path Traversal | PASS | - | webapp static qat'iy yo'l (`WEBAPP_DIR/"index.html"`), user input yo'q |
+| C10 | Command Injection | PASS | - | bot app'da shell exec yo'q; jail launcherlar (infra) alohida, user-input'siz |
+| C11 | Mass Assignment | PASS | - | Mini App setting field whitelist (_STR/_INT/_BOOL/_ENUM); owner yozilmaydi (test) |
+| C12 | IDOR | PASS | - | har obyekt lookup admin+group_id tekshiradi; test `owner_user_id` yozilmasligi |
+| C13 | Clickjacking | FAIL | P2 | X-Frame-Options/frame-ancestors yo'q; Mini App Telegram WebView'да freymlanishi kerak → telegram.org'ga frame-ancestors qo'shilsin |
+| C14 | Content Security Policy | FAIL | P2 | CSP header yo'q |
+| C15 | Security Headers | FAIL | P2 | HSTS/X-Content-Type/Referrer-Policy FastAPI'da yo'q (Cloudflare qisman qo'shishi mumkin) |
+| C16 | HTTPS / TLS | PASS | - | Cloudflare Tunnel TLS termination (`run_tunnel.sh` cloudflared) |
+| C17 | Dependency Vulnerabilities | FAIL | P2 | `uv.lock` committed, lekin avtomatik audit (pip-audit/Dependabot) ishga tushirilmagan |
+| C18 | Encryption at Rest | FAIL | P2 | SQLite disk shifrlanmagan (parol/pul yo'q; sezgir ustun yo'q) |
+| C19 | Encryption in Transit | PASS | - | Telegram API TLS (aiogram), tunnel TLS |
+| C20 | Audit Logs | FAIL | P2 | ModLog moderatsiya buyruqlarini yozadi, lekin yangi panel/picker/widget/announce admin amallari yozilmaydi |
+| C21 | Penetration Testing | FAIL | P2 | avtomatik skan (ZAP/nuclei) o'tkazilmagan |
+| C22 | Data Privacy (GDPR) | PASS | - | `/forgetme` + `privacy.html` mavjud; data export |
+| D01 | HTTP Status Codes | PASS | - | 401/403/404/400 dashboard API + webhook 403 |
+| D02 | Error Handling | PASS | - | webhook global try/except → 200 + log.exception; javobда stack yo'q |
+| D03 | API Versioning | FAIL | P2 | `/api/dashboard/*` versiyasiz (ichki Mini App API) |
+| D04 | API Documentation | PASS | - | FastAPI avto OpenAPI (`/openapi.json`) |
+| D05 | Rate Limiting | FAIL | P2 | API/webhook rate-limit yo'q; auth-gated (initData/secret), low-risk |
+| D06 | Idempotency | PASS | - | verify 'approved' tekshiruvi; announce reschedule; webhook Telegram retry |
+| D07 | Webhooks | PASS | - | kiruvchi: secret-token tekshiriladi (app.py:207), noma'lum bot 404 |
+| D08 | API Gateways | NA | - | yagona servis |
+| E01 | Database Indexing | PASS | - | group_id/next_run_at/created_at indekslari (migratsiyalar) |
+| E02 | Database Migrations | PASS | - | alembic versioned, startup'da `upgrade_to_head` (app.py:111), bo'sh DB'dan |
+| E03 | Database Normalization | PASS | - | asosli sxema; takror manba yo'q |
+| E04 | Soft Deletes | NA | - | Group `is_active`; announce/warn hard-delete (tiklash shart emas) |
+| E05 | Connection Pooling | NA | - | SQLite yagona fayl (aiosqlite), pool kerakmas |
+| E06 | Backups | FAIL | P2 | vectorguard.db SQLite zaxira/restore tasdiqlanmagan (postgres uchun backup bor) |
+| E07 | Read Replicas | NA | - | replika yo'q |
+| E08 | Race Conditions | PASS | - | announce loop yagona task; welcome `_welcome_lock`; verify approved-check+commit |
+| E09 | Time Zones | PASS | - | `DateTime(timezone=True)` + UTC (`datetime.now(UTC)`) |
+| E10 | Character Encoding | PASS | - | UTF-8 (SQLite/Python); uz/ru/custom emoji ishlaydi |
+| F01 | Load Balancing | NA | - | yagona instans (hujjatlashtirilган; bitta bot jarayoni) |
+| F02 | Reverse Proxies | PASS | - | Cloudflare Tunnel; client IP auth uchun ishlatilmaydi (token/HMAC) |
+| F03 | Caching | PASS | - | antiad_cache/filter_cache/allowed_channel_cache |
+| F04 | Cache Invalidation | PASS | - | yozuvда `invalidate()` (antiad/filter/dashboard setting) |
+| F05 | CDNs | NA | - | static kichik (dashboard.html ~8KB), CDN kerakmas |
+| F06 | Timeouts | PASS | - | aiogram session request_timeout; telegram_resilience |
+| F07 | Exponential Backoff | PASS | - | `core/telegram_resilience.py` retry middleware |
+| F08 | Circuit Breakers | NA | - | kam bog'liqlik (Telegram API + SQLite) |
+| F09 | Message Queues | NA | - | navbat yo'q; fon loop'lar yetarli |
+| F10 | Background Jobs | PASS | - | sweep/digest/announce loop; DB-backed next_run restart'dan omon qoladi |
+| F11 | Cron Jobs | PASS | - | host-cron watchdog (wd-heartbeat), FORCE-restart flag single-run |
+| F12 | Horizontal/Vertical Scaling | NA | - | yagona instans qarori (SQLite, in-proc FSM) |
+| F13 | Stateless Services | NA | - | FSM MemoryStorage (restart'da yo'qoladi) — yagona instans, qabul qilingan |
+| F14 | Health Checks | PASS | - | `/health` (db+bots); watchdog o'qiydi |
+| F15 | Graceful Shutdown | PASS | - | lifespan task.cancel + close_bots + antiad.cancel_tasks |
+| F16 | Concurrency | PASS | - | async yagona jarayon; shared state cache lock bilan |
+| F17 | Async / Await | PASS | - | aiosqlite async; loop'lar async; bloklovchi I/O yo'q |
+| F18 | Memory Leaks | PASS | - | chegaralangan cache'lar; log fayllar watchdog kesadi |
+| F19 | Disaster Recovery | FAIL | P2 | watchdog+update.sh auto-rollback bor; rasmiy RPO/RTO + restore-from-zero drill yo'q |
+| F20 | Load Testing | NA | - | kichik bot; peak yuk past (14 guruh) |
+| G01 | Logging | PASS | - | structlog so'rov/hodisa; secret redaksiya |
+| G02 | Structured Logging | PASS | - | JSON (`{"event":...,"level":...}`) |
+| G03 | Monitoring | PASS | - | `/metrics` Prometheus (verify/slide/approve) |
+| G04 | Alerting | FAIL | P2 | watchdog restart qiladi, lekin odamga alert (TG/email) yo'q |
+| G05 | Distributed Tracing | NA | - | yagona servis |
+| G06 | Error Tracking | FAIL | P2 | Sentry yo'q (faqat log) |
+| G07 | Uptime Monitoring | FAIL | P2 | tashqi probe yo'q (watchdog ichki) |
+| G08 | Cost Monitoring | NA | - | o'z-hostда (cloud xarajat yo'q) |
+| G09 | Profiling | NA | - | kichik yuk; bottleneck yo'q |
+| H01 | Docker | NA | - | konteyner emas; hsm jail'да uvicorn (HestiaCP muhiti) |
+| H02 | CI/CD | FAIL | P1 | `.github/workflows` yo'q — push'да avtomatik test/lint/audit gate yo'q; deploy qo'lda update.sh (auto-rollback bor) |
+| H03 | Infrastructure as Code | PASS | - | deploy skriptlari repo'da (update.sh/run_api/run_tunnel/watchdog) |
+| H04 | Staging Environments | FAIL | P2 | staging yo'q; Test guruh + branch→jonli test workflow |
+| H05 | Feature Flags | PASS | - | settings (digest_enabled/use_custom_emoji) deploy'siz o'chiriladi |
+| H06 | Code Review | FAIL | P2 | yakka ishlab chiquvchi; rasmiy PR review yo'q (branch workflow bor) |
+| H07 | Branching Strategies | PASS | - | main + qisqa branch'lar (shu sessiya: har feature branch→ff-merge) |
+| H08 | Semantic Versioning | FAIL | P2 | tag/changelog yo'q |
+| H09 | Automated Testing | PASS | - | 375 test (auth/preset/tag/widget/announce/dashboard auth) |
+| H10 | Unit/Integration/E2E | PASS | - | unit + TestClient integration + Test guruhда jonli E2E |
+| I01 | Accessibility | NA | - | Mini App ichki admin vositasi; a11y audit o'tkazilmagan |
+| I02 | Mobile Responsiveness | PASS | - | Mini App/widget Telegram mobil-first (375px) |
+| I03 | Performance Budgets | NA | - | static kichik; budjet kerakmas |
+| J01 | Debugging | PASS | - | announce parse_mode P1 audit orqali reproduce qilindi va tuzatildi (d570f79) |
+| J02 | Reading Documentation | PASS | - | widget/tags API rasmiy Telegram docs'dan tekshirildi (ixtiro yo'q) |
+| J03 | Reading Error Messages | PASS | - | CHAT_ADMIN_REQUIRED, set\|dict TypeError xom keltirilib tuzatildi |
+| J04 | Technical Debt | PASS | - | memory + bu ledger'da qayd (CI, security headers, audit log, rate-limit) |
