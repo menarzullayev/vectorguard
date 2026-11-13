@@ -4,6 +4,7 @@ Oqim: /panel → admin guruhlari ro'yxati → guruh tanlash → panel
       (Statistika · Welcome · Timeout · Til). Hammasi inline, xabar edit bilan.
 """
 
+import contextlib
 import html
 import logging
 from collections.abc import Awaitable, Callable
@@ -19,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.handlers.antiad import antiad_cache
 from vectorguard.bot.keyboards import (
+    announcements_keyboard,
     groups_keyboard,
     lang_keyboard,
     locks_keyboard,
@@ -37,6 +39,13 @@ from vectorguard.bot.keyboards import (
 from vectorguard.db.models import Group, Lock
 from vectorguard.i18n import SUPPORTED, t
 from vectorguard.services.analytics import extended_stats
+from vectorguard.services.announcements import (
+    add_announcement,
+    count_announcements,
+    list_announcements,
+    remove_announcement,
+    toggle_announcement,
+)
 from vectorguard.services.member_tags import sanitize_tag, tag_member
 from vectorguard.services.verification import ban_member, unban_member
 from vectorguard.services.presets import PRESETS, apply_preset
@@ -60,6 +69,11 @@ class VTagFSM(StatesGroup):
 
 class MemberFSM(StatesGroup):
     picking = State()
+
+
+class AnnFSM(StatesGroup):
+    text = State()
+    interval = State()
 
 
 # ── Helper'lar ────────────────────────────────────────────────────────────────
@@ -92,7 +106,7 @@ async def _is_group_admin(bot: Bot, group_id: int, user_id: int) -> bool:
 # (aks holda demote qilingan/eski panel tugmasini ushlab turgan foydalanuvchi guruh
 # sozlamalarini o'zgartira olardi — authz teshigi).
 _PANEL_PREFIXES = (
-    "wiz:", "pre:", "p:", "ts:", "ls:", "lk:", "wc:", "wp:", "rc:", "vtc:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
+    "wiz:", "pre:", "p:", "ts:", "ls:", "lk:", "wc:", "wp:", "rc:", "vtc:", "ana:", "ant:", "anr:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
 )
 
 
@@ -522,6 +536,108 @@ async def cb_member_action(query: CallbackQuery, bot: Bot, session: AsyncSession
         return
     if isinstance(query.message, Message):
         await query.message.edit_text(t(done if ok else "ma_fail", lang, uid=uid))
+    await query.answer()
+
+
+def _ann_body(anns, lang) -> str:  # type: ignore[no-untyped-def]
+    body = t("ann_list_title", lang, n=len(anns))
+    if not anns:
+        body += "\n\n" + t("ann_empty", lang)
+    return body
+
+
+@router.callback_query(F.data.startswith("p:ann:"))
+async def cb_ann_list(query: CallbackQuery, session: AsyncSession) -> None:
+    group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    anns = await list_announcements(session, group_id)
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            _ann_body(anns, lang),
+            reply_markup=announcements_keyboard(group_id, anns, lang),
+        )
+    await query.answer()
+
+
+@router.callback_query(F.data.startswith("ana:"))
+async def cb_ann_add(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
+    group_id = int(query.data.split(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    if await count_announcements(session, group_id) >= 10:
+        await query.answer(t("ann_limit", lang), show_alert=True)
+        return
+    await state.set_state(AnnFSM.text)
+    await state.update_data(ann_group=group_id)
+    if isinstance(query.message, Message):
+        await query.message.edit_text(t("ann_add_text", lang))
+    await query.answer()
+
+
+@router.message(StateFilter(AnnFSM.text), F.text, ~F.text.startswith("/"))
+async def ann_text_received(
+    msg: Message, state: FSMContext, session: AsyncSession, bot: Bot
+) -> None:
+    data = await state.get_data()
+    gid = data.get("ann_group")
+    lang = await _lang(msg, session)
+    if gid is None or not await _is_group_admin(bot, gid, msg.from_user.id):
+        await state.clear()
+        return
+    await state.update_data(ann_text=msg.text)
+    await state.set_state(AnnFSM.interval)
+    await msg.answer(t("ann_add_interval", lang))
+
+
+@router.message(StateFilter(AnnFSM.interval), F.text, ~F.text.startswith("/"))
+async def ann_interval_received(
+    msg: Message, state: FSMContext, session: AsyncSession, bot: Bot
+) -> None:
+    data = await state.get_data()
+    gid = data.get("ann_group")
+    text = data.get("ann_text")
+    lang = await _lang(msg, session)
+    if gid is None or text is None or not await _is_group_admin(bot, gid, msg.from_user.id):
+        await state.clear()
+        return
+    raw = (msg.text or "").strip()
+    if not raw.isdigit() or not (1 <= int(raw) <= 720):
+        await msg.answer(t("ann_bad_interval", lang))
+        return
+    await state.clear()
+    a = await add_announcement(session, gid, text, int(raw), msg.from_user.id)
+    if a is None:
+        await msg.answer(t("ann_limit", lang))
+        return
+    await msg.answer(t("ann_added", lang, iv=a.interval_hours))
+
+
+@router.callback_query(F.data.startswith("ant:"))
+async def cb_ann_toggle(query: CallbackQuery, session: AsyncSession) -> None:
+    parts = query.data.split(":")  # type: ignore[union-attr]  # ant:gid:id
+    gid, aid = int(parts[1]), int(parts[2])
+    lang = await _lang(query, session)
+    await toggle_announcement(session, aid, gid)
+    anns = await list_announcements(session, gid)
+    if isinstance(query.message, Message):
+        with contextlib.suppress(Exception):
+            await query.message.edit_reply_markup(
+                reply_markup=announcements_keyboard(gid, anns, lang)
+            )
+    await query.answer()
+
+
+@router.callback_query(F.data.startswith("anr:"))
+async def cb_ann_remove(query: CallbackQuery, session: AsyncSession) -> None:
+    parts = query.data.split(":")  # type: ignore[union-attr]  # anr:gid:id
+    gid, aid = int(parts[1]), int(parts[2])
+    lang = await _lang(query, session)
+    await remove_announcement(session, aid, gid)
+    anns = await list_announcements(session, gid)
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            _ann_body(anns, lang),
+            reply_markup=announcements_keyboard(gid, anns, lang),
+        )
     await query.answer()
 
 
