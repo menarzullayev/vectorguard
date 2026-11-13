@@ -224,6 +224,9 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "✅ {name} preset applied",
     },
     "btn_open_panel": {"uz": "⚙️ To'liq panel", "ru": "⚙️ Полная панель", "en": "⚙️ Full panel"},
+    "btn_live_widget": {"uz": "📊 Jonli widget", "ru": "📊 Живой виджет", "en": "📊 Live widget"},
+    "widget_sent": {"uz": "📊 Dashboard yuborildi", "ru": "📊 Панель отправлена", "en": "📊 Dashboard sent"},
+    "widget_fail": {"uz": "Widget yuborilmadi (shaxsiy chatni oching).", "ru": "Не удалось (откройте личный чат).", "en": "Couldn't send (open the private chat)."},
     "btn_wizard": {"uz": "🧙 Sozlash sehrgari", "ru": "🧙 Мастер настройки", "en": "🧙 Setup wizard"},
     "wiz_step_lang": {
         "uz": "🧙 <b>Sozlash sehrgari</b>\n\nQadam 1/2 — guruh tilini tanlang:",
