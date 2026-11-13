@@ -210,6 +210,15 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=404, detail="Unknown bot")
 
         data = await request.json()
+        # Bot API 10.4 widget_query — aiogram qamramaydi, aiogram'dan oldin ushlaymiz.
+        if "widget_query" in data:
+            from vectorguard.services.widgets import handle_widget_query
+            async with async_session_factory() as s:
+                try:
+                    await handle_widget_query(bot, data["widget_query"], s)
+                except Exception:
+                    log.exception("widget_query failed bot_id=%s", bot_id)
+            return {"ok": True}
         update = Update.model_validate(data, context={"bot": bot})
         try:
             await request.app.state.dp.feed_update(bot, update)

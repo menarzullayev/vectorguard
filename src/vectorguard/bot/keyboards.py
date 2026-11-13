@@ -222,7 +222,17 @@ def _back_row(group_id: int, language_code: str | None) -> list[InlineKeyboardBu
 
 
 def stats_keyboard(group_id: int, language_code: str | None) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[_back_row(group_id, language_code)])
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_live_widget", language_code),
+                    callback_data=f"p:widget:{group_id}",
+                )
+            ],
+            _back_row(group_id, language_code),
+        ]
+    )
 
 
 def welcome_keyboard(group_id: int, language_code: str | None) -> InlineKeyboardMarkup:
