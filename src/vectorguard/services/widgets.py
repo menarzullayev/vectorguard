@@ -1,13 +1,14 @@
-"""C1 — interaktiv HTML Widget admin dashboard (Bot API 10.4, raw API) — PRO.
+"""C1 — interaktiv HTML Widget admin dashboard (Bot API 10.4, raw API) — PRO / ko'p-guruh.
 
 aiogram 3.31 `sendWidget`/`answerWidgetQuery`ni qamramaydi → custom `TelegramMethod`
-(aiogram sessiyasi = to'g'ri SSL/proxy). Widget faqat shaxsiy chatда. HTML QuickJS
-sandbox'ида: tarmoq yo'q, inline <style>/<script>, TelegramWidget.request(data<=64b)
-→ widget_query → answerWidgetQuery(<=1024b, 15s ichida). Theme-aware (themeParams).
+(aiogram sessiyasi = to'g'ri SSL/proxy). Faqat shaxsiy chatда. QuickJS sandbox:
+tarmoq yo'q, inline <style>/<script>, TelegramWidget.request(data<=64b) → widget_query
+→ answerWidgetQuery(<=1024b, 15s). Theme-aware (themeParams).
 
-Dashboard: tab (Statistika / Sozlash). Statistika — tasdiqlangan/konversiya/to'xtatilgan,
-7-kunlik grafik, moderatsiya. Sozlash — preset (🟢🟡🔴), toggle (antiad/link/clean),
-til (uz/ru/en). Har amal widget_query orqali bajariladi va holat qayta chiziladi.
+Dashboard: sarlavhada ◀/▶ guruh almashtirish + 👥 a'zolar soni; tab (Statistika / Sozlash).
+Statistika — tasdiqlangan/konversiya/to'xtatilgan, 7-kunlik grafik, moderatsiya. Sozlash —
+preset (🟢🟡🔴), toggle (antiad/link/clean), til (uz/ru/en). Guruh almashish = `r:BOSHQA_GID`
+(handler har gid uchun admin tekshiradi).
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from vectorguard.db.models import Group, JoinRequest
 log = logging.getLogger(__name__)
 
 _TOGGLE_ATTR = {"ad": "antiad_enabled", "fl": "filter_links", "cl": "clean_service"}
+_GL_CAP = 8
 
 
 class SendWidget(TelegramMethod[Message]):
@@ -54,9 +56,11 @@ _HTML = (
     ":root{--bg:#fff;--fg:#111;--hint:#8a8a8e;--sec:#f1f2f5;--ac:#2563eb;--ok:#059669}"
     "*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}"
     "body{font:13px -apple-system,system-ui,sans-serif;color:var(--fg);background:var(--bg);padding:11px}"
-    ".hd{display:flex;align-items:center;gap:7px;margin-bottom:9px}"
-    ".hd .ic{font-size:17px}"
+    ".hd{display:flex;align-items:center;gap:6px;margin-bottom:9px}"
+    ".hc{flex:1;min-width:0;text-align:center}"
     ".hd .ti{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    ".hd .mc{font-size:10px;color:var(--hint);margin-top:1px}"
+    ".nav{border:0;background:var(--sec);color:var(--fg);border-radius:8px;width:30px;height:30px;font-size:17px;font-weight:700;flex:none}"
     ".tabs{display:flex;gap:6px;margin-bottom:9px}"
     ".tab{flex:1;padding:7px;border-radius:9px;background:var(--sec);text-align:center;font-weight:600;font-size:12px;transition:.15s}"
     ".tab.on{background:var(--ac);color:#fff}"
@@ -76,7 +80,11 @@ _HTML = (
     ".chip.on{background:var(--ok);color:#fff}"
     ".sep{height:7px}"
     "</style>"
-    "<div class='hd'><span class='ic'>\U0001f6e1</span><span class='ti' id='ti'></span></div>"
+    "<div class='hd'>"
+    "<button class='nav' id='pv'>‹</button>"
+    "<div class='hc'><div class='ti' id='ti'></div><div class='mc' id='mc'></div></div>"
+    "<button class='nav' id='nx'>›</button>"
+    "</div>"
     "<div class='tabs'><div class='tab on' data-t='s'>\U0001f4ca Statistika</div>"
     "<div class='tab' data-t='c'>⚙ Sozlash</div></div>"
     "<div class='pane on' id='ps'>"
@@ -115,16 +123,20 @@ _HTML = (
     "if(t.button_color)r.setProperty('--ac',t.button_color);}"
     "function G(x){return document.getElementById(x);}"
     "function render(){"
-    "G('ti').textContent=S.ti;G('ap').textContent=S.ap;G('cv').textContent=S.cv+'%';G('bs').textContent=S.bs;"
+    "G('ti').textContent=S.ti;G('mc').textContent='\U0001f465 '+S.mc;"
+    "G('ap').textContent=S.ap;G('cv').textContent=S.cv+'%';G('bs').textContent=S.bs;"
     "G('md').textContent='\U0001f6ab '+S.bn+'   ⚠ '+S.wn+'   \U0001f507 '+S.mu+'   \U0001f462 '+S.kk;"
     "var d=S.d7||[],m=1,i;for(i=0;i<d.length;i++)if(d[i]>m)m=d[i];var h='';"
     "for(i=0;i<d.length;i++)h+=\"<div class='bar' style='height:\"+Math.round(100*d[i]/m)+\"%'></div>\";"
     "G('ch').innerHTML=h;"
+    "var multi=(S.gl&&S.gl.length>1)?'':'none';G('pv').style.display=multi;G('nx').style.display=multi;"
     "var P=document.querySelectorAll('[data-p]');for(i=0;i<P.length;i++)P[i].className='b'+(P[i].getAttribute('data-p')===S.lv?' sel':'');"
     "var C=document.querySelectorAll('[data-g]');for(i=0;i<C.length;i++){var k=C[i].getAttribute('data-g');C[i].className='chip'+(S[k]?' on':'');}"
     "var L=document.querySelectorAll('[data-l]');for(i=0;i<L.length;i++)L[i].className='b'+(L[i].getAttribute('data-l')===S.lg?' sel':'');"
     "}"
     "function q(d){TelegramWidget.request(d).then(function(a){if(a&&a.result){try{S=JSON.parse(a.result);render();}catch(e){}}},function(e){});}"
+    "function sw(dir){var gl=S.gl||[],idx=-1,i;for(i=0;i<gl.length;i++)if(gl[i][0]===S.g)idx=i;if(idx<0||gl.length<2)return;var n=(idx+dir+gl.length)%gl.length;q('r:'+gl[n][0]);}"
+    "G('pv').onclick=function(){sw(-1);};G('nx').onclick=function(){sw(1);};"
     "var T=document.querySelectorAll('.tab'),i;"
     "for(i=0;i<T.length;i++)T[i].onclick=(function(el){return function(){for(var j=0;j<T.length;j++)T[j].className='tab';el.className='tab on';var t=el.getAttribute('data-t');G('ps').className='pane'+(t==='s'?' on':'');G('pc').className='pane'+(t==='c'?' on':'');};})(T[i]);"
     "G('rf').onclick=function(){q('r:'+S.g);};"
@@ -138,7 +150,6 @@ _HTML = (
 
 
 def _active_preset(group: Group) -> str:
-    """Joriy sozlama qaysi presetga mos (highlight uchun); mos kelmasa ''."""
     from vectorguard.services.presets import PRESETS
 
     for level, p in PRESETS.items():
@@ -154,7 +165,6 @@ def _active_preset(group: Group) -> str:
 
 
 async def _daily_7d(session, group_id: int) -> list[int]:  # type: ignore[type-arg]
-    """Oxirgi 7 kun approved join (eskidan yangiga). Xato bo'lsa [0]*7."""
     try:
         start = (datetime.now(UTC) - timedelta(days=6)).date()
         rows = await session.execute(
@@ -172,11 +182,43 @@ async def _daily_7d(session, group_id: int) -> list[int]:  # type: ignore[type-a
         return [0] * 7
 
 
-def _state(group: Group, stats: dict[str, int], daily: list[int]) -> dict[str, object]:
-    """Widget uchun ixcham holat (qisqa kalit → JSON <=1024 bayt)."""
+async def _admin_group_list(session, bot: Bot, uid: int) -> list[list[str]]:  # type: ignore[type-arg]
+    """Admin boshqaradigan (bot mavjud) guruhlar: [[gid, qisqa_nom], ...] (<=_GL_CAP)."""
+    out: list[list[str]] = []
+    try:
+        res = await session.execute(select(Group).where(Group.bot_present.is_(True)))
+        for g in res.scalars().all():
+            try:
+                m = await bot.get_chat_member(g.id, uid)
+            except Exception:
+                continue
+            if m.status in ("administrator", "creator"):
+                out.append([str(g.id), (g.title or "")[:14]])
+                if len(out) >= _GL_CAP:
+                    break
+    except Exception:
+        pass
+    return out
+
+
+async def _member_count(bot: Bot, group_id: int) -> int:
+    try:
+        return int(await bot.get_chat_member_count(group_id))
+    except Exception:
+        return 0
+
+
+def _state(
+    group: Group,
+    stats: dict[str, int],
+    daily: list[int],
+    mc: int,
+    gl: list[list[str]],
+) -> dict[str, object]:
     return {
         "g": str(group.id),
-        "ti": (group.title or "")[:42],
+        "ti": (group.title or "")[:40],
+        "mc": mc,
         "ap": stats.get("approved", 0),
         "cv": stats.get("conversion", 0),
         "bs": stats.get("bots_stopped", 0),
@@ -190,6 +232,7 @@ def _state(group: Group, stats: dict[str, int], daily: list[int]) -> dict[str, o
         "fl": 1 if group.filter_links else 0,
         "cl": 1 if group.clean_service else 0,
         "lg": group.language or "",
+        "gl": gl,
     }
 
 
@@ -197,41 +240,42 @@ def _state_json(state: dict[str, object]) -> str:
     return json.dumps(state, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-async def _build_state(session, group: Group) -> dict[str, object]:  # type: ignore[type-arg]
+async def _build_state(session, group: Group, bot: Bot, uid: int) -> dict[str, object]:  # type: ignore[type-arg]
     from vectorguard.services.analytics import extended_stats
 
     stats = await extended_stats(session, group_id=group.id)
     daily = await _daily_7d(session, group.id)
-    return _state(group, stats, daily)
+    mc = await _member_count(bot, group.id)
+    gl = await _admin_group_list(session, bot, uid)
+    state = _state(group, stats, daily, mc, gl)
+    # Xavfsizlik — javob <=1024 bayt (gl/title qisqartirish bosqichma-bosqich).
+    if len(_state_json(state).encode("utf-8")) > 1024:
+        state["gl"] = gl[:4]
+    if len(_state_json(state).encode("utf-8")) > 1024:
+        state["ti"] = str(state["ti"])[:16]
+        state["gl"] = []
+    return state
 
 
 def _html_from_state(state: dict[str, object]) -> str:
-    js = _state_json(state)
-    if len(js.encode("utf-8")) > 1024:  # xavfsizlik — title qisqartirish
-        state = dict(state)
-        state["ti"] = str(state["ti"])[:16]
-        js = _state_json(state)
-    return _HTML.replace("__STATE__", js)
+    return _HTML.replace("__STATE__", _state_json(state))
 
 
 async def send_dashboard(bot: Bot, chat_id: int, group: Group, session) -> int | None:  # type: ignore[type-arg]
-    """Admin DM'iga interaktiv dashboard widget yuboradi. message_id qaytaradi."""
-    state = await _build_state(session, group)
+    """Admin DM'iga (chat_id = admin user_id) interaktiv dashboard yuboradi."""
+    state = await _build_state(session, group, bot, chat_id)
     msg = await bot(SendWidget(chat_id=chat_id, html=_html_from_state(state), allow_queries=True))
     return getattr(msg, "message_id", None)
 
 
-# Eski API bilan moslik (test): stats dict'dan to'g'ridan HTML.
 def build_dashboard_html(group: Group, stats: dict[str, int]) -> str:
-    return _html_from_state(_state(group, stats, [0] * 7))
+    """Test/compat — stats dict'dan HTML (gl bo'sh, mc 0)."""
+    return _html_from_state(_state(group, stats, [0] * 7, 0, []))
 
 
 async def handle_widget_query(bot: Bot, wq: dict, session) -> None:  # type: ignore[type-arg]
-    """widget_query: refresh / preset / toggle / til → amal + yangi holat JSON.
-
-    Format: r:GID · p:LEVEL:GID · t:FIELD:GID (ad|fl|cl) · l:LANG:GID. Presser admin
-    ekani tekshiriladi. 15s ichida answerWidgetQuery shart.
-    """
+    """widget_query: refresh/guruh-almashish (r:GID) · preset (p:LVL:GID) · toggle (t:FIELD:GID)
+    · til (l:LANG:GID). Har amalda target gid uchun admin tekshiriladi. 15s ichida javob."""
     from vectorguard.bot.handlers.antiad import antiad_cache
     from vectorguard.i18n import SUPPORTED
     from vectorguard.services.presets import PRESETS, apply_preset
@@ -290,4 +334,4 @@ async def handle_widget_query(bot: Bot, wq: dict, session) -> None:  # type: ign
         await session.commit()
         antiad_cache.invalidate(gid)
 
-    await _answer(_state_json(await _build_state(session, group)))
+    await _answer(_state_json(await _build_state(session, group, bot, uid)))
