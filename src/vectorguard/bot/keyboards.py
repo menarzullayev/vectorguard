@@ -422,6 +422,12 @@ def setup_dm_keyboard(group_id: int, language_code: str | None) -> InlineKeyboar
             ],
             [
                 InlineKeyboardButton(
+                    text=t("btn_live_widget", language_code),
+                    callback_data=f"p:widget:{group_id}",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
                     text=t("btn_open_panel", language_code),
                     callback_data=f"g:{group_id}",
                 ),

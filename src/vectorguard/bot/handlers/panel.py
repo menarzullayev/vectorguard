@@ -427,7 +427,6 @@ async def cb_lock_toggle(query: CallbackQuery, bot: Bot, session: AsyncSession) 
 @router.callback_query(F.data.startswith("p:widget:"))
 async def cb_widget(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
     """C1 — admin DM'iga interaktiv dashboard widget yuboradi (Bot API 10.4)."""
-    from vectorguard.services.analytics import extended_stats
     from vectorguard.services.widgets import send_dashboard
 
     group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
@@ -436,9 +435,8 @@ async def cb_widget(query: CallbackQuery, bot: Bot, session: AsyncSession) -> No
     if group is None:
         await query.answer()
         return
-    stats = await extended_stats(session, group_id=group_id)
     try:
-        await send_dashboard(bot, query.from_user.id, group, stats)
+        await send_dashboard(bot, query.from_user.id, group, session)
         await query.answer(t("widget_sent", lang), show_alert=False)
     except Exception:
         await query.answer(t("widget_fail", lang), show_alert=True)
