@@ -127,6 +127,15 @@ function render(id, s, st){
       ${statCard(st.bans + st.kicks, "Ban/kick")}
     </div>
     <div class="card">
+      <label>Himoya preseti</label>
+      <div class="row" style="gap:6px;margin-top:8px">
+        <button class="save" style="flex:1;background:#059669" onclick="applyPreset(${id},'soft')">🟢 Yumshoq</button>
+        <button class="save" style="flex:1" onclick="applyPreset(${id},'medium')">🟡 O'rta</button>
+        <button class="save" style="flex:1;background:#dc2626" onclick="applyPreset(${id},'strict')">🔴 Qattiq</button>
+      </div>
+      <p class="hint" style="margin-top:6px">Joriy: ${s.preset || '—'}</p>
+    </div>
+    <div class="card">
       <div class="row"><label>Tekshiruv muddati</label>
         <select id="timeout" style="width:auto" onchange="setF(${id},'verify_timeout_min',this.value)">
           ${[3,5,10,15].map(m=>`<option value="${m}" ${s.verify_timeout_min==m?"selected":""}>${m} min</option>`).join("")}
@@ -139,6 +148,20 @@ function render(id, s, st){
         <div class="sw"><input type="checkbox" ${s.clean_service?"checked":""} onchange="setF(${id},'clean_service',this.checked)"><span></span></div></div>
       <div class="row"><label>Link filtri</label>
         <div class="sw"><input type="checkbox" ${s.filter_links?"checked":""} onchange="setF(${id},'filter_links',this.checked)"><span></span></div></div>
+      <div class="row"><label>Anti-reklama</label>
+        <div class="sw"><input type="checkbox" ${s.antiad_enabled?"checked":""} onchange="setF(${id},'antiad_enabled',this.checked)"><span></span></div></div>
+      <div class="row"><label>Admin-xato javobi</label>
+        <div class="sw"><input type="checkbox" ${s.admin_error?"checked":""} onchange="setF(${id},'admin_error',this.checked)"><span></span></div></div>
+      <div class="row"><label>Anonim admin</label>
+        <div class="sw"><input type="checkbox" ${s.anon_admin?"checked":""} onchange="setF(${id},'anon_admin',this.checked)"><span></span></div></div>
+      <div class="row"><label>Captcha turi</label>
+        <select style="width:auto" onchange="setF(${id},'captcha_mode',this.value)">
+          ${[["slider","Slayder"],["button","Tugma"],["math","Matematika"]].map(([c,l])=>`<option value="${c}" ${s.captcha_mode==c?"selected":""}>${l}</option>`).join("")}
+        </select></div>
+      <div class="row"><label>Ogohlantirish limiti</label>
+        <select style="width:auto" onchange="setF(${id},'warn_limit',this.value)">
+          ${[2,3,4,5].map(n=>`<option value="${n}" ${s.warn_limit==n?"selected":""}>${n}</option>`).join("")}
+        </select></div>
     </div>
     <div class="card">
       <div class="field"><label>Welcome xabar</label>
@@ -147,11 +170,19 @@ function render(id, s, st){
       <div class="field"><label>Qoidalar (/rules)</label>
         <textarea id="rt">${esc(s.rules_text)}</textarea>
         <button class="save" onclick="setF(${id},'rules_text',document.getElementById('rt').value)">Saqlash</button></div>
+      <div class="field"><label>Tasdiq tegi (≤16, emojisiz)</label>
+        <input id="vt" maxlength="16" value="${esc(s.verified_tag)}" style="width:100%;padding:9px;border-radius:9px;border:0;background:var(--bg);color:var(--text);font-size:15px">
+        <button class="save" onclick="setF(${id},'verified_tag',document.getElementById('vt').value)">Saqlash</button></div>
     </div>`;
 }
 
 async function setF(id, field, value){
   try { await api("/api/dashboard/setting", { group_id: id, field, value }); toast("✓ Saqlandi"); }
+  catch(e){ toast("✗ " + e.message); }
+}
+
+async function applyPreset(id, level){
+  try { await api("/api/dashboard/preset", { group_id: id, level }); toast("✓ Preset qo'llandi"); loadGroup(id); }
   catch(e){ toast("✗ " + e.message); }
 }
 
