@@ -34,3 +34,15 @@ def test_dashboard_groups_requires_valid_init(client: TestClient):
 def test_dashboard_group_requires_valid_init(client: TestClient):
     r = client.post("/api/dashboard/group", json={"init_data": "bad", "group_id": -1})
     assert r.status_code == 401
+
+
+def test_announcement_endpoints_require_valid_init(client):
+    """Yangi e'lon endpointlari ham bad initData'ni rad etadi (401)."""
+    for path, payload in [
+        ("/api/dashboard/announcements", {"init_data": "bad", "group_id": -1}),
+        ("/api/dashboard/announce_add", {"init_data": "bad", "group_id": -1, "text": "x", "interval_hours": 1}),
+        ("/api/dashboard/announce_toggle", {"init_data": "bad", "group_id": -1, "ann_id": 1}),
+        ("/api/dashboard/announce_remove", {"init_data": "bad", "group_id": -1, "ann_id": 1}),
+    ]:
+        r = client.post(path, json=payload)
+        assert r.status_code == 401, path

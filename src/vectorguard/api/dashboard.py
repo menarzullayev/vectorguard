@@ -213,3 +213,79 @@ async def api_preset(body: PresetReq) -> dict[str, bool]:
         await session.commit()
     antiad_cache.invalidate(body.group_id)
     return {"ok": True}
+
+
+class AnnAddReq(BaseModel):
+    init_data: str
+    group_id: int
+    text: str
+    interval_hours: int
+
+
+class AnnIdReq(BaseModel):
+    init_data: str
+    group_id: int
+    ann_id: int
+
+
+async def _auth_admin(init_data: str, group_id: int) -> int:
+    uid = _user_id(init_data)
+    if uid is None:
+        raise HTTPException(status_code=401, detail="Invalid initData")
+    if not await _is_admin_of(uid, group_id):
+        raise HTTPException(status_code=403, detail="Not an admin")
+    return uid
+
+
+@router.post("/api/dashboard/announcements")
+async def api_anns(body: GroupReq) -> dict[str, object]:
+    """Guruhning jadvalli e'lonlari ro'yxati."""
+    await _auth_admin(body.init_data, body.group_id)
+    from vectorguard.services.announcements import list_announcements
+
+    async with async_session_factory() as session:
+        anns = await list_announcements(session, body.group_id)
+        data = [
+            {
+                "id": a.id,
+                "text": a.text,
+                "interval_hours": a.interval_hours,
+                "enabled": a.enabled,
+            }
+            for a in anns
+        ]
+    return {"announcements": data}
+
+
+@router.post("/api/dashboard/announce_add")
+async def api_ann_add(body: AnnAddReq) -> dict[str, object]:
+    uid = await _auth_admin(body.init_data, body.group_id)
+    from vectorguard.services.announcements import add_announcement
+
+    async with async_session_factory() as session:
+        a = await add_announcement(
+            session, body.group_id, body.text, body.interval_hours, uid
+        )
+    if a is None:
+        raise HTTPException(status_code=400, detail="Limit reached")
+    return {"ok": True, "id": a.id}
+
+
+@router.post("/api/dashboard/announce_toggle")
+async def api_ann_toggle(body: AnnIdReq) -> dict[str, object]:
+    await _auth_admin(body.init_data, body.group_id)
+    from vectorguard.services.announcements import toggle_announcement
+
+    async with async_session_factory() as session:
+        res = await toggle_announcement(session, body.ann_id, body.group_id)
+    return {"ok": res is not None, "enabled": bool(res)}
+
+
+@router.post("/api/dashboard/announce_remove")
+async def api_ann_remove(body: AnnIdReq) -> dict[str, bool]:
+    await _auth_admin(body.init_data, body.group_id)
+    from vectorguard.services.announcements import remove_announcement
+
+    async with async_session_factory() as session:
+        ok = await remove_announcement(session, body.ann_id, body.group_id)
+    return {"ok": ok}
