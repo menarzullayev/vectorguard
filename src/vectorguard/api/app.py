@@ -165,11 +165,12 @@ def create_app() -> FastAPI:
         # Timeout sweeper + haftalik digest
         sweep_task = asyncio.create_task(_sweep_loop())
         digest_task = asyncio.create_task(_digest_loop())
+        announce_task = asyncio.create_task(_announce_loop())
 
         try:
             yield
         finally:
-            for task in (sweep_task, digest_task):
+            for task in (sweep_task, digest_task, announce_task):
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await task
@@ -378,3 +379,26 @@ async def _digest_loop() -> None:
                     await _send_to_owner(g.owner_user_id, body)  # type: ignore[arg-type]
         except Exception:
             log.exception("digest error")
+
+
+async def _announce_loop() -> None:
+    """Jadvalli e'lonlar — muddati kelganlarini guruhga yuboradi (har ~60s)."""
+    from vectorguard.services.announcements import due_announcements, reschedule
+
+    while True:
+        await asyncio.sleep(60)
+        try:
+            async with async_session_factory() as session:
+                due = await due_announcements(session)
+                for a in due:
+                    for bot in all_bots():
+                        try:
+                            await bot.send_message(a.group_id, a.text)
+                            break
+                        except Exception:
+                            continue
+                    reschedule(a)
+                if due:
+                    await session.commit()
+        except Exception:
+            log.exception("announce loop error")
