@@ -76,7 +76,7 @@ async def _is_group_admin(bot: Bot, group_id: int, user_id: int) -> bool:
 # (aks holda demote qilingan/eski panel tugmasini ushlab turgan foydalanuvchi guruh
 # sozlamalarini o'zgartira olardi — authz teshigi).
 _PANEL_PREFIXES = (
-    "pre:", "p:", "ts:", "ls:", "lk:", "wc:", "rc:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
+    "pre:", "p:", "ts:", "ls:", "lk:", "wc:", "wp:", "rc:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
 )
 
 
@@ -449,6 +449,47 @@ async def welcome_media_received(
     group.welcome_message = msg.caption  # media caption (ixtiyoriy)
     await session.commit()
     await msg.answer(t("welcome_media_saved", lang))
+
+
+@router.callback_query(F.data.startswith("wp:"))
+async def cb_welcome_preview(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    """Welcome preview — adminga yangi a'zo ko'radigan welcome'ni DM'da yuboradi."""
+    from vectorguard.bot.emoji import ce
+    from vectorguard.services.fillings import apply_fillings, build_context, has_greeting
+
+    group_id = int(query.data.split(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    group = await session.get(Group, group_id)
+    if group is None or (not group.welcome_message and not group.welcome_media_id):
+        await query.answer(t("welcome_preview_none", lang), show_alert=False)
+        return
+    u = query.from_user
+    ctx = build_context(
+        first=u.first_name or "", last=u.last_name, username=u.username,
+        user_id=u.id, chat_title=group.title or "",
+    )
+    raw = group.welcome_message or ""
+    caption = apply_fillings(raw, ctx) if raw else ""
+    if not has_greeting(raw):
+        prefix = f"{ce('party')} {ctx['mention']}"
+        caption = f"{prefix}, {caption}" if caption else prefix
+    try:
+        await bot.send_message(u.id, t("welcome_preview_header", lang))
+        mid, mt = group.welcome_media_id, group.welcome_media_type
+        if mid and mt == "photo":
+            await bot.send_photo(u.id, mid, caption=caption or None)
+        elif mid and mt == "video":
+            await bot.send_video(u.id, mid, caption=caption or None)
+        elif mid and mt == "animation":
+            await bot.send_animation(u.id, mid, caption=caption or None)
+        elif caption:
+            await bot.send_message(u.id, caption)
+        await query.answer()
+    except Exception:
+        await query.answer(t("welcome_preview_fail", lang), show_alert=True)
 
 
 @router.callback_query(F.data.startswith("wc:"))

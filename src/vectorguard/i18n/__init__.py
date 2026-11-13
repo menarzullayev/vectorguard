@@ -274,6 +274,22 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "<i>not set</i>",
     },
     "btn_welcome_clear": {"uz": "O'chirish", "ru": "Удалить", "en": "Clear"},
+    "btn_welcome_preview": {"uz": "👁 Ko'rish", "ru": "👁 Просмотр", "en": "👁 Preview"},
+    "welcome_preview_none": {
+        "uz": "Welcome hali o'rnatilmagan.",
+        "ru": "Приветствие ещё не задано.",
+        "en": "Welcome is not set yet.",
+    },
+    "welcome_preview_header": {
+        "uz": "👁 <b>Welcome ko'rinishi</b> (yangi a'zo shuni ko'radi):",
+        "ru": "👁 <b>Так выглядит приветствие</b> (его увидит новый участник):",
+        "en": "👁 <b>Welcome preview</b> (new members will see this):",
+    },
+    "welcome_preview_fail": {
+        "uz": "Ko'rsatib bo'lmadi.",
+        "ru": "Не удалось показать.",
+        "en": "Couldn't show preview.",
+    },
     "welcome_cleared": {
         "uz": "{check} Welcome xabar o'chirildi.",
         "ru": "{check} Приветствие удалено.",
