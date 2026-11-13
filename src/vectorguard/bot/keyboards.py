@@ -187,6 +187,12 @@ def panel_keyboard(
             ],
             [
                 InlineKeyboardButton(
+                    text=t("btn_member", language_code),
+                    callback_data=f"p:member:{group_id}",
+                )
+            ],
+            [
+                InlineKeyboardButton(
                     text=t("btn_groups", language_code), callback_data="g:home"
                 )
             ],
@@ -511,4 +517,47 @@ def vtag_keyboard(group_id: int, language_code: str | None) -> InlineKeyboardMar
             ],
             _back_row(group_id, language_code),
         ]
+    )
+
+
+def member_pick_keyboard(language_code: str | None) -> "ReplyKeyboardMarkup":
+    """Native a'zo tanlovchi (request_users) — reply klaviatura."""
+    from aiogram.types import (
+        KeyboardButton,
+        KeyboardButtonRequestUsers,
+        ReplyKeyboardMarkup,
+    )
+
+    return ReplyKeyboardMarkup(
+        keyboard=[[
+            KeyboardButton(
+                text=t("member_pick_btn", language_code),
+                request_users=KeyboardButtonRequestUsers(
+                    request_id=1, user_is_bot=False, max_quantity=1,
+                    request_name=True, request_username=True,
+                ),
+            )
+        ]],
+        resize_keyboard=True, one_time_keyboard=True,
+    )
+
+
+def ma_actions_keyboard(group_id: int, user_id: int, language_code: str | None) -> InlineKeyboardMarkup:
+    """Tanlangan a'zoga amal: teg / ban / unban."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[
+            InlineKeyboardButton(
+                text=t("btn_ma_tag", language_code),
+                callback_data=f"ma:tag:{group_id}:{user_id}",
+                icon_custom_emoji_id=_icon("tag"),
+            ),
+            InlineKeyboardButton(
+                text=t("btn_ma_ban", language_code),
+                callback_data=f"ma:ban:{group_id}:{user_id}",
+            ),
+            InlineKeyboardButton(
+                text=t("btn_ma_unban", language_code),
+                callback_data=f"ma:unban:{group_id}:{user_id}",
+            ),
+        ]]
     )

@@ -22,6 +22,8 @@ from vectorguard.bot.keyboards import (
     groups_keyboard,
     lang_keyboard,
     locks_keyboard,
+    ma_actions_keyboard,
+    member_pick_keyboard,
     panel_keyboard,
     rules_keyboard,
     stats_keyboard,
@@ -35,7 +37,8 @@ from vectorguard.bot.keyboards import (
 from vectorguard.db.models import Group, Lock
 from vectorguard.i18n import SUPPORTED, t
 from vectorguard.services.analytics import extended_stats
-from vectorguard.services.member_tags import sanitize_tag
+from vectorguard.services.member_tags import sanitize_tag, tag_member
+from vectorguard.services.verification import ban_member, unban_member
 from vectorguard.services.presets import PRESETS, apply_preset
 from vectorguard.services.user_lang import resolve_lang
 
@@ -53,6 +56,10 @@ class RulesFSM(StatesGroup):
 
 class VTagFSM(StatesGroup):
     waiting = State()
+
+
+class MemberFSM(StatesGroup):
+    picking = State()
 
 
 # ── Helper'lar ────────────────────────────────────────────────────────────────
@@ -440,6 +447,82 @@ async def cb_widget(query: CallbackQuery, bot: Bot, session: AsyncSession) -> No
         await query.answer(t("widget_sent", lang), show_alert=False)
     except Exception:
         await query.answer(t("widget_fail", lang), show_alert=True)
+
+
+@router.callback_query(F.data.startswith("p:member:"))
+async def cb_member_start(
+    query: CallbackQuery, state: FSMContext, bot: Bot, session: AsyncSession
+) -> None:
+    """Native tanlovchi orqali a'zo tanlashni boshlaydi."""
+    group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    await state.set_state(MemberFSM.picking)
+    await state.update_data(ma_group=group_id)
+    await bot.send_message(
+        query.from_user.id, t("member_pick_prompt", lang),
+        reply_markup=member_pick_keyboard(lang),
+    )
+    await query.answer()
+
+
+@router.message(StateFilter(MemberFSM.picking), F.users_shared)
+async def on_users_shared(
+    msg: Message, state: FSMContext, session: AsyncSession, bot: Bot
+) -> None:
+    from aiogram.types import ReplyKeyboardRemove
+
+    data = await state.get_data()
+    gid = data.get("ma_group")
+    await state.clear()
+    lang = await _lang(msg, session)
+    if gid is None or not await _is_group_admin(bot, gid, msg.from_user.id):
+        await msg.answer("⛔", reply_markup=ReplyKeyboardRemove())
+        return
+    us = msg.users_shared
+    user = us.users[0] if us and us.users else None
+    uid = user.user_id if user else (us.user_ids[0] if us and us.user_ids else None)
+    if uid is None:
+        await msg.answer(t("member_none", lang), reply_markup=ReplyKeyboardRemove())
+        return
+    name = html.escape(user.first_name) if user and user.first_name else str(uid)
+    await msg.answer(
+        t("ma_choose", lang, name=name, uid=uid),
+        reply_markup=ma_actions_keyboard(gid, uid, lang),
+    )
+
+
+@router.callback_query(F.data.startswith("ma:"))
+async def cb_member_action(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    parts = query.data.split(":")  # type: ignore[union-attr]  # ma:action:gid:uid
+    if len(parts) < 4:
+        await query.answer()
+        return
+    action, gid, uid = parts[1], int(parts[2]), int(parts[3])
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, gid, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    group = await session.get(Group, gid)
+    ok = False
+    if action == "tag":
+        tag = group.verified_tag if (group and group.verified_tag) else "Verified"
+        ok = await tag_member(bot.id, gid, uid, tag)
+        done = "ma_done_tag"
+    elif action == "ban":
+        ok = await ban_member(bot.id, gid, uid)
+        done = "ma_done_ban"
+    elif action == "unban":
+        ok = await unban_member(bot.id, gid, uid)
+        done = "ma_done_unban"
+    else:
+        await query.answer()
+        return
+    if isinstance(query.message, Message):
+        await query.message.edit_text(t(done if ok else "ma_fail", lang, uid=uid))
+    await query.answer()
 
 
 @router.callback_query(F.data.startswith("p:stats:"))
