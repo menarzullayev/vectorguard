@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""C1 pro / ko'p-guruh — dashboard HTML/state birligi."""
+"""C1 — dashboard HTML/state birligi (ko'p-guruh + jurnal)."""
 import json
 import zlib
 
@@ -15,6 +15,7 @@ _STATS = {"approved": 42, "conversion": 88, "bots_stopped": 7, "joins_7d": 10,
           "bans": 2, "mutes": 3, "kicks": 1, "warns": 5}
 _D7 = [1, 0, 3, 2, 5, 1, 4]
 _GL = [["-100111", "Alpha"], ["-100222", "Beta"]]
+_EV = [["warn", "6733", "07-13 16:18"], ["ban", "9001", "07-12 10:00"]]
 
 
 def _group():
@@ -30,9 +31,9 @@ def _group():
 
 
 def test_state_keys_and_values():
-    st = _state(_group(), _STATS, _D7, 123, _GL)
+    st = _state(_group(), _STATS, _D7, 123, _GL, _EV)
     assert st["g"] == "-1001234567890"
-    assert st["mc"] == 123 and st["gl"] == _GL
+    assert st["mc"] == 123 and st["gl"] == _GL and st["ev"] == _EV
     assert st["ap"] == 42 and st["cv"] == 88 and st["bs"] == 7
     assert st["bn"] == 2 and st["wn"] == 5 and st["mu"] == 3 and st["kk"] == 1
     assert st["d7"] == _D7
@@ -49,18 +50,17 @@ def test_active_preset_matches_medium():
 def test_state_json_escapes_angle_bracket():
     g = _group()
     g.title = "</script><b>x"
-    js = _state_json(_state(g, _STATS, _D7, 5, _GL))
+    js = _state_json(_state(g, _STATS, _D7, 5, _GL, _EV))
     assert "</script>" not in js and "\\u003c" in js
 
 
-def test_html_has_switcher_tabs_theme_and_no_placeholder():
+def test_html_has_three_tabs_switcher_theme():
     html = build_dashboard_html(_group(), _STATS)
     assert "__STATE__" not in html
-    assert "TelegramWidget.request" in html
-    assert "themeChanged" in html          # theme-aware
-    assert "data-t='s'" in html and "data-t='c'" in html  # tabs
-    assert "id='pv'" in html and "id='nx'" in html        # group switcher
-    assert "id='mc'" in html               # member count
+    assert "TelegramWidget.request" in html and "themeChanged" in html
+    assert "data-t='s'" in html and "data-t='c'" in html and "data-t='j'" in html  # 3 tabs
+    assert "id='pv'" in html and "id='nx'" in html and "id='mc'" in html
+    assert "id='jl'" in html  # journal list container
 
 
 def test_html_within_size_limits():
@@ -71,10 +71,11 @@ def test_html_within_size_limits():
     assert comp <= 4096, f"compressed {comp} > 4096"
 
 
-def test_state_json_fits_answer_limit_with_groups():
+def test_state_json_fits_answer_limit_full():
     g = _group()
     g.title = "a" * 40
     big_gl = [[str(-100000 - i), "Guruh " + str(i)] for i in range(8)]
-    js = _state_json(_state(g, _STATS, _D7, 9999, big_gl))
+    big_ev = [["autowarn", str(1000 + i), "07-13 16:18"] for i in range(5)]
+    js = _state_json(_state(g, _STATS, _D7, 9999, big_gl, big_ev))
     assert len(js.encode("utf-8")) <= 1024
     assert json.loads(js.replace("\\u003c", "<"))["ap"] == 42
