@@ -393,7 +393,8 @@ async def _announce_loop() -> None:
                 for a in due:
                     for bot in all_bots():
                         try:
-                            await bot.send_message(a.group_id, a.text)
+                            # parse_mode=None: e lon xom admin matni, HTML parse buzmasin
+                            await bot.send_message(a.group_id, a.text, parse_mode=None)
                             break
                         except Exception:
                             continue
