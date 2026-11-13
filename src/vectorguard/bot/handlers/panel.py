@@ -27,9 +27,12 @@ from vectorguard.bot.keyboards import (
     stats_keyboard,
     timeout_keyboard,
     welcome_keyboard,
+    wizard_done_keyboard,
+    wizard_lang_keyboard,
+    wizard_preset_keyboard,
 )
 from vectorguard.db.models import Group, Lock
-from vectorguard.i18n import t
+from vectorguard.i18n import SUPPORTED, t
 from vectorguard.services.analytics import extended_stats
 from vectorguard.services.presets import PRESETS, apply_preset
 from vectorguard.services.user_lang import resolve_lang
@@ -76,7 +79,7 @@ async def _is_group_admin(bot: Bot, group_id: int, user_id: int) -> bool:
 # (aks holda demote qilingan/eski panel tugmasini ushlab turgan foydalanuvchi guruh
 # sozlamalarini o'zgartira olardi — authz teshigi).
 _PANEL_PREFIXES = (
-    "pre:", "p:", "ts:", "ls:", "lk:", "wc:", "wp:", "rc:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
+    "wiz:", "pre:", "p:", "ts:", "ls:", "lk:", "wc:", "wp:", "rc:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
 )
 
 
@@ -177,6 +180,48 @@ def _panel_kb(group_id: int, lang: str, group: Group | None):  # type: ignore[no
         group.anon_admin if group else False,
         group.antiad_enabled if group else False,
     )
+
+
+@router.callback_query(F.data.startswith("wiz:"))
+async def cb_wizard(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    """A5 sozlash sehrgari: til -> himoya darajasi -> tayyor (sof callback)."""
+    parts = query.data.split(":")  # type: ignore[union-attr]  # wiz:GID:action[:value]
+    group_id = int(parts[1])
+    action = parts[2] if len(parts) > 2 else ""
+    value = parts[3] if len(parts) > 3 else ""
+    lang = await _lang(query, session)
+    if not await _is_group_admin(bot, group_id, query.from_user.id):
+        await query.answer("⛔", show_alert=False)
+        return
+    group = await session.get(Group, group_id)
+    if group is None:
+        await query.answer()
+        return
+    msg = query.message
+    if action == "start":
+        if isinstance(msg, Message):
+            await msg.edit_text(t("wiz_step_lang", lang), reply_markup=wizard_lang_keyboard(group_id))
+    elif action == "lang":
+        if value in SUPPORTED:
+            group.language = value
+            await session.commit()
+            lang = value
+        if isinstance(msg, Message):
+            await msg.edit_text(
+                t("wiz_step_preset", lang),
+                reply_markup=wizard_preset_keyboard(group_id, lang),
+            )
+    elif action == "preset":
+        if value in PRESETS:
+            apply_preset(group, value)
+            await session.commit()
+            antiad_cache.invalidate(group_id)
+        if isinstance(msg, Message):
+            await msg.edit_text(
+                t("wiz_done", lang, level=t(f"preset_name_{value}", lang)),
+                reply_markup=wizard_done_keyboard(group_id, lang),
+            )
+    await query.answer()
 
 
 @router.callback_query(F.data.startswith("pre:"))
