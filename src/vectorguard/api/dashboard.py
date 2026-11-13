@@ -22,8 +22,17 @@ router = APIRouter()
 
 # Yozishga ruxsat etilgan sozlamalar (whitelist) — tur bilan.
 _STR_FIELDS = {"welcome_message", "rules_text"}
-_INT_FIELDS = {"verify_timeout_min"}
-_BOOL_FIELDS = {"clean_service", "filter_links"}
+# int maydon -> (min, max)
+_INT_FIELDS = {"verify_timeout_min": (1, 60), "warn_limit": (1, 10), "flood_max": (3, 50)}
+_BOOL_FIELDS = {
+    "clean_service", "filter_links", "antiad_enabled", "admin_error",
+    "anon_admin", "antiraid_auto",
+}
+# enum maydon -> ruxsat etilgan qiymatlar
+_ENUM_FIELDS = {
+    "captcha_mode": ("slider", "button", "math"),
+    "warn_action": ("mute", "ban", "kick"),
+}
 _LANG_FIELD = "language"
 
 
@@ -100,6 +109,8 @@ async def api_group(body: GroupReq) -> dict[str, object]:
         if g is None:
             raise HTTPException(status_code=404, detail="Group not found")
         stats = await extended_stats(session, body.group_id)
+        from vectorguard.services.widgets import _active_preset
+
         settings_data = {
             "title": g.title,
             "welcome_message": g.welcome_message or "",
@@ -108,6 +119,16 @@ async def api_group(body: GroupReq) -> dict[str, object]:
             "language": g.language or "",
             "clean_service": g.clean_service,
             "filter_links": g.filter_links,
+            "antiad_enabled": g.antiad_enabled,
+            "admin_error": g.admin_error,
+            "anon_admin": g.anon_admin,
+            "antiraid_auto": g.antiraid_auto,
+            "captcha_mode": g.captcha_mode or "slider",
+            "warn_action": g.warn_action or "mute",
+            "warn_limit": g.warn_limit or 3,
+            "flood_max": g.flood_max or 12,
+            "verified_tag": g.verified_tag or "",
+            "preset": _active_preset(g),
         }
     return {"settings": settings_data, "stats": stats}
 
@@ -127,12 +148,22 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
             raise HTTPException(status_code=404, detail="Group not found")
         if field in _STR_FIELDS:
             setattr(g, field, (str(value)[:2000]) or None)
+        elif field == "verified_tag":
+            from vectorguard.services.member_tags import sanitize_tag
+
+            g.verified_tag = sanitize_tag(str(value)) or None
         elif field in _INT_FIELDS:
+            lo, hi = _INT_FIELDS[field]
             try:
                 iv = int(str(value))
             except ValueError:
                 raise HTTPException(status_code=400, detail="Bad value") from None
-            g.verify_timeout_min = max(1, min(60, iv))
+            setattr(g, field, max(lo, min(hi, iv)))
+        elif field in _ENUM_FIELDS:
+            val = str(value)
+            if val not in _ENUM_FIELDS[field]:
+                raise HTTPException(status_code=400, detail="Bad value")
+            setattr(g, field, val)
         elif field in _BOOL_FIELDS:
             setattr(g, field, bool(value))
         elif field == _LANG_FIELD:
@@ -142,9 +173,43 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
             raise HTTPException(status_code=400, detail="Unknown field")
         await session.commit()
 
+    if field == "antiad_enabled":
+        from vectorguard.bot.handlers.antiad import antiad_cache
+
+        antiad_cache.invalidate(body.group_id)
+
     # filter_links o'zgarsa — filtr keshini yangilaymiz
     if field == "filter_links":
         from vectorguard.bot.handlers.filters import filter_cache
 
         filter_cache.invalidate(body.group_id)
+    return {"ok": True}
+
+
+class PresetReq(BaseModel):
+    init_data: str
+    group_id: int
+    level: str
+
+
+@router.post("/api/dashboard/preset")
+async def api_preset(body: PresetReq) -> dict[str, bool]:
+    """Himoya presetini qo'llaydi (soft/medium/strict)."""
+    uid = _user_id(body.init_data)
+    if uid is None:
+        raise HTTPException(status_code=401, detail="Invalid initData")
+    if not await _is_admin_of(uid, body.group_id):
+        raise HTTPException(status_code=403, detail="Not an admin")
+    from vectorguard.bot.handlers.antiad import antiad_cache
+    from vectorguard.services.presets import PRESETS, apply_preset
+
+    if body.level not in PRESETS:
+        raise HTTPException(status_code=400, detail="Bad level")
+    async with async_session_factory() as session:
+        g = await session.get(Group, body.group_id)
+        if g is None:
+            raise HTTPException(status_code=404, detail="Group not found")
+        apply_preset(g, body.level)
+        await session.commit()
+    antiad_cache.invalidate(body.group_id)
     return {"ok": True}
