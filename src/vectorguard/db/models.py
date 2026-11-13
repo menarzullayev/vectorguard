@@ -437,3 +437,20 @@ class BizConnection(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class Announcement(Base):
+    """Jadvalli e'lon — guruhga belgilangan interval (soat) bilan takroriy yuboriladi."""
+
+    __tablename__ = "announcements"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    text: Mapped[str] = mapped_column(String(3000))
+    interval_hours: Mapped[int] = mapped_column(Integer, default=24)
+    next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
+    created_by: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
