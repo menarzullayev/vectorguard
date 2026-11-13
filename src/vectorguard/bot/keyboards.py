@@ -189,7 +189,11 @@ def panel_keyboard(
                 InlineKeyboardButton(
                     text=t("btn_member", language_code),
                     callback_data=f"p:member:{group_id}",
-                )
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_announce", language_code),
+                    callback_data=f"p:ann:{group_id}",
+                ),
             ],
             [
                 InlineKeyboardButton(
@@ -561,3 +565,25 @@ def ma_actions_keyboard(group_id: int, user_id: int, language_code: str | None) 
             ),
         ]]
     )
+
+
+def announcements_keyboard(group_id, anns, language_code):  # type: ignore[no-untyped-def]
+    """Jadvalli e'lonlar ro'yxati: har biri toggle + o'chirish, + yangi qo'shish."""
+    rows = []
+    for a in anns:
+        st = "✅" if a.enabled else "⚪"
+        snip = (a.text or "").replace("\n", " ")[:18]
+        rows.append([
+            InlineKeyboardButton(
+                text=f"{st} {a.interval_hours}h: {snip}",
+                callback_data=f"ant:{group_id}:{a.id}",
+            ),
+            InlineKeyboardButton(text="🗑", callback_data=f"anr:{group_id}:{a.id}"),
+        ])
+    rows.append([
+        InlineKeyboardButton(
+            text=t("btn_ann_add", language_code), callback_data=f"ana:{group_id}"
+        )
+    ])
+    rows.append(_back_row(group_id, language_code))
+    return InlineKeyboardMarkup(inline_keyboard=rows)

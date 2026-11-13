@@ -226,6 +226,23 @@ _MESSAGES: dict[str, dict[str, str]] = {
     "btn_open_panel": {"uz": "⚙️ To'liq panel", "ru": "⚙️ Полная панель", "en": "⚙️ Full panel"},
     "btn_live_widget": {"uz": "Jonli widget", "ru": "Живой виджет", "en": "Live widget"},
     "btn_member": {"uz": "👤 A'zo bo'yicha amal", "ru": "👤 Действие по участнику", "en": "👤 Member action"},
+    "btn_announce": {"uz": "📢 E'lonlar", "ru": "📢 Объявления", "en": "📢 Announcements"},
+    "btn_ann_add": {"uz": "➕ Yangi e'lon", "ru": "➕ Новое", "en": "➕ New"},
+    "ann_list_title": {
+        "uz": "{megaphone} <b>Jadvalli e'lonlar</b> ({n}/10)",
+        "ru": "{megaphone} <b>Запланированные объявления</b> ({n}/10)",
+        "en": "{megaphone} <b>Scheduled announcements</b> ({n}/10)",
+    },
+    "ann_empty": {"uz": "Hali e'lon yo'q. Yangi qo'shing.", "ru": "Пока пусто. Добавьте.", "en": "No announcements yet. Add one."},
+    "ann_add_text": {"uz": "{megaphone} E'lon matnini yuboring:", "ru": "{megaphone} Отправьте текст объявления:", "en": "{megaphone} Send the announcement text:"},
+    "ann_add_interval": {
+        "uz": "{timer} Necha soatda bir marta yuborilsin? (1–720) Raqam yuboring:",
+        "ru": "{timer} Как часто (часы, 1–720)? Отправьте число:",
+        "en": "{timer} How often (hours, 1–720)? Send a number:",
+    },
+    "ann_added": {"uz": "{check} E'lon qo'shildi (har {iv} soatda).", "ru": "{check} Добавлено (каждые {iv} ч.).", "en": "{check} Added (every {iv}h)."},
+    "ann_limit": {"uz": "{cross} Limit (10 ta). Avval birini o'chiring.", "ru": "{cross} Лимит (10). Удалите одно.", "en": "{cross} Limit (10). Remove one first."},
+    "ann_bad_interval": {"uz": "Raqam 1–720 oralig'ida bo'lsin.", "ru": "Число 1–720.", "en": "Number must be 1–720."},
     "member_pick_btn": {"uz": "👤 A'zoni tanlash", "ru": "👤 Выбрать участника", "en": "👤 Pick a member"},
     "member_pick_prompt": {
         "uz": "{group} Pastdagi tugma orqali a'zoni tanlang:",
