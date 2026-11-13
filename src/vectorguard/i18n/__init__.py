@@ -224,6 +224,22 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "✅ {name} preset applied",
     },
     "btn_open_panel": {"uz": "⚙️ To'liq panel", "ru": "⚙️ Полная панель", "en": "⚙️ Full panel"},
+    "btn_wizard": {"uz": "🧙 Sozlash sehrgari", "ru": "🧙 Мастер настройки", "en": "🧙 Setup wizard"},
+    "wiz_step_lang": {
+        "uz": "🧙 <b>Sozlash sehrgari</b>\n\nQadam 1/2 — guruh tilini tanlang:",
+        "ru": "🧙 <b>Мастер настройки</b>\n\nШаг 1/2 — выберите язык группы:",
+        "en": "🧙 <b>Setup wizard</b>\n\nStep 1/2 — choose the group language:",
+    },
+    "wiz_step_preset": {
+        "uz": "🧙 Qadam 2/2 — himoya darajasini tanlang:\n\n🔓 Yumshoq · 🛡 O'rta · 🔒 Qattiq",
+        "ru": "🧙 Шаг 2/2 — выберите уровень защиты:",
+        "en": "🧙 Step 2/2 — choose a protection level:",
+    },
+    "wiz_done": {
+        "uz": "✅ <b>Tayyor!</b>\n\n{level} himoya o'rnatildi. Endi welcome qo'shing yoki to'liq panelni oching.",
+        "ru": "✅ <b>Готово!</b>\n\nЗащита «{level}» установлена. Добавьте приветствие или откройте полную панель.",
+        "en": "✅ <b>Done!</b>\n\n{level} protection is set. Add a welcome or open the full panel.",
+    },
     "setup_dm_admin": {
         "uz": (
             "{shield} <b>{title}</b> himoyaga ulandi!\n\n"

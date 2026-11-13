@@ -402,6 +402,71 @@ def setup_dm_keyboard(group_id: int, language_code: str | None) -> InlineKeyboar
             ],
             [
                 InlineKeyboardButton(
+                    text=t("btn_wizard", language_code),
+                    callback_data=f"wiz:{group_id}:start",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_open_panel", language_code),
+                    callback_data=f"g:{group_id}",
+                ),
+            ],
+        ]
+    )
+
+
+def wizard_lang_keyboard(group_id: int) -> InlineKeyboardMarkup:
+    """A5 sehrgar 1-qadam: til tanlash."""
+    labels = [("uz", "🇺🇿 O'zbek"), ("ru", "🇷🇺 Русский"), ("en", "🇬🇧 English")]
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text=lb, callback_data=f"wiz:{group_id}:lang:{c}")
+                for c, lb in labels
+            ],
+        ]
+    )
+
+
+def wizard_preset_keyboard(group_id: int, language_code: str | None) -> InlineKeyboardMarkup:
+    """A5 sehrgar 2-qadam: himoya darajasi (A6: brend custom-emoji ikonkalar)."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("preset_name_soft", language_code),
+                    callback_data=f"wiz:{group_id}:preset:soft",
+                    icon_custom_emoji_id=_icon("unlock"),
+                ),
+                InlineKeyboardButton(
+                    text=t("preset_name_medium", language_code),
+                    callback_data=f"wiz:{group_id}:preset:medium",
+                    icon_custom_emoji_id=_icon("shield"),
+                ),
+                InlineKeyboardButton(
+                    text=t("preset_name_strict", language_code),
+                    callback_data=f"wiz:{group_id}:preset:strict",
+                    icon_custom_emoji_id=_icon("lock"),
+                ),
+            ],
+        ]
+    )
+
+
+def wizard_done_keyboard(group_id: int, language_code: str | None) -> InlineKeyboardMarkup:
+    """A5 sehrgar yakuni: welcome qo'shish yoki to'liq panel."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_welcome", language_code),
+                    callback_data=f"p:welcome:{group_id}",
+                    icon_custom_emoji_id=_icon("wave"),
+                ),
+            ],
+            [
+                InlineKeyboardButton(
                     text=t("btn_open_panel", language_code),
                     callback_data=f"g:{group_id}",
                 ),
