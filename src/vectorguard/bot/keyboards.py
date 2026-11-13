@@ -226,9 +226,13 @@ def welcome_keyboard(group_id: int, language_code: str | None) -> InlineKeyboard
         inline_keyboard=[
             [
                 InlineKeyboardButton(
+                    text=t("btn_welcome_preview", language_code),
+                    callback_data=f"wp:{group_id}",
+                ),
+                InlineKeyboardButton(
                     text=t("btn_welcome_clear", language_code),
                     callback_data=f"wc:{group_id}",
-                )
+                ),
             ],
             _back_row(group_id, language_code),
         ]
