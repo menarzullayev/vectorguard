@@ -173,7 +173,20 @@ function render(id, s, st){
       <div class="field"><label>Tasdiq tegi (≤16, emojisiz)</label>
         <input id="vt" maxlength="16" value="${esc(s.verified_tag)}" style="width:100%;padding:9px;border-radius:9px;border:0;background:var(--bg);color:var(--text);font-size:15px">
         <button class="save" onclick="setF(${id},'verified_tag',document.getElementById('vt').value)">Saqlash</button></div>
+    </div>
+    <div class="card">
+      <label>📢 Jadvalli e'lonlar</label>
+      <div id="annlist"><p class="hint">…</p></div>
+      <div class="field" style="margin-top:8px">
+        <textarea id="anntext" placeholder="Yangi e'lon matni…"></textarea>
+        <div class="row" style="margin-top:6px">
+          <input id="annint" type="number" min="1" max="720" value="24" style="width:72px;padding:8px;border-radius:8px;border:0;background:var(--bg);color:var(--text)">
+          <span class="hint">soatda bir</span>
+          <button class="save" style="margin-left:auto" onclick="annAdd(${id})">Qo'shish</button>
+        </div>
+      </div>
     </div>`;
+  loadAnns(id);
 }
 
 async function setF(id, field, value){
@@ -185,6 +198,29 @@ async function applyPreset(id, level){
   try { await api("/api/dashboard/preset", { group_id: id, level }); toast("✓ Preset qo'llandi"); loadGroup(id); }
   catch(e){ toast("✗ " + e.message); }
 }
+async function loadAnns(id){
+  try {
+    const { announcements } = await api("/api/dashboard/announcements", { group_id: id });
+    const el = document.getElementById("annlist"); if (!el) return;
+    if (!announcements.length){ el.innerHTML = `<p class="hint">Hali e'lon yo'q.</p>`; return; }
+    el.innerHTML = announcements.map(a =>
+      `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bg)">`+
+      `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.enabled?"✅":"⚪"} ${a.interval_hours}h: ${esc(a.text)}</span>`+
+      `<button class="save" style="padding:4px 10px;margin:0 4px" onclick="annToggle(${id},${a.id})">${a.enabled?"⏸":"▶"}</button>`+
+      `<button class="save" style="padding:4px 10px;margin:0;background:#dc2626" onclick="annRemove(${id},${a.id})">🗑</button>`+
+      `</div>`
+    ).join("");
+  } catch(e){ const el=document.getElementById("annlist"); if(el) el.innerHTML=`<p class="hint">${esc(e.message)}</p>`; }
+}
+async function annAdd(id){
+  const text=document.getElementById("anntext").value.trim();
+  const iv=parseInt(document.getElementById("annint").value)||24;
+  if(!text){ toast("Matn bo'sh"); return; }
+  try { await api("/api/dashboard/announce_add", { group_id:id, text, interval_hours:iv }); document.getElementById("anntext").value=""; toast("✓ Qo'shildi"); loadAnns(id); }
+  catch(e){ toast("✗ "+e.message); }
+}
+async function annToggle(id, aid){ try { await api("/api/dashboard/announce_toggle",{group_id:id,ann_id:aid}); loadAnns(id); } catch(e){ toast("✗ "+e.message); } }
+async function annRemove(id, aid){ try { await api("/api/dashboard/announce_remove",{group_id:id,ann_id:aid}); toast("✓ O'chirildi"); loadAnns(id); } catch(e){ toast("✗ "+e.message); } }
 
 if (!INIT) app.innerHTML = `<p class="hint">Bu sahifa Telegram ichida ochilishi kerak.</p>`;
 else loadGroups();
