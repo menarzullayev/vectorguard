@@ -19,6 +19,7 @@ ALLOWED_UPDATES: list[str] = [
     "pre_checkout_query",  # W8 — Stars to'lovi uchun majburiy
     "business_connection",  # Business Bot — ulanishni saqlash (.ad handler)
     "business_message",     # Business Bot — ega `.ad` yozganini ushlash
+    "widget_query",        # Bot API 10.4 — interaktiv widget dashboard (C1)
 ]
 
 
