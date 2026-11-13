@@ -158,6 +158,10 @@ def panel_keyboard(
                     callback_data=f"ad:{group_id}",
                     icon_custom_emoji_id=_icon("shield"),
                 ),
+                InlineKeyboardButton(
+                    text=t("btn_vtag", language_code),
+                    callback_data=f"p:vtag:{group_id}",
+                ),
             ],
             [
                 InlineKeyboardButton(
@@ -471,5 +475,20 @@ def wizard_done_keyboard(group_id: int, language_code: str | None) -> InlineKeyb
                     callback_data=f"g:{group_id}",
                 ),
             ],
+        ]
+    )
+
+
+def vtag_keyboard(group_id: int, language_code: str | None) -> InlineKeyboardMarkup:
+    """B2 tasdiq-teg editori: o'chirish + orqaga."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_welcome_clear", language_code),
+                    callback_data=f"vtc:{group_id}",
+                )
+            ],
+            _back_row(group_id, language_code),
         ]
     )

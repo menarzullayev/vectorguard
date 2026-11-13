@@ -187,6 +187,11 @@ async def verify(body: VerifyRequest) -> dict[str, bool]:
             else:
                 await _send()
 
+        # 8b. B2 - tasdiqlangan a'zoga Member Tag (huquq/limit buzilsa jimgina o'tadi)
+        if group and group.verified_tag:
+            from vectorguard.services.member_tags import tag_member
+            await tag_member(body.bot_id, body.chat_id, user_id, group.verified_tag)
+
         await session.commit()
 
     # Metrikalar: muvaffaqiyatli verify + slayder vaqti + approved join

@@ -27,6 +27,7 @@ from vectorguard.bot.keyboards import (
     stats_keyboard,
     timeout_keyboard,
     welcome_keyboard,
+    vtag_keyboard,
     wizard_done_keyboard,
     wizard_lang_keyboard,
     wizard_preset_keyboard,
@@ -34,6 +35,7 @@ from vectorguard.bot.keyboards import (
 from vectorguard.db.models import Group, Lock
 from vectorguard.i18n import SUPPORTED, t
 from vectorguard.services.analytics import extended_stats
+from vectorguard.services.member_tags import sanitize_tag
 from vectorguard.services.presets import PRESETS, apply_preset
 from vectorguard.services.user_lang import resolve_lang
 
@@ -46,6 +48,10 @@ class WelcomeFSM(StatesGroup):
 
 
 class RulesFSM(StatesGroup):
+    waiting = State()
+
+
+class VTagFSM(StatesGroup):
     waiting = State()
 
 
@@ -79,7 +85,7 @@ async def _is_group_admin(bot: Bot, group_id: int, user_id: int) -> bool:
 # (aks holda demote qilingan/eski panel tugmasini ushlab turgan foydalanuvchi guruh
 # sozlamalarini o'zgartira olardi — authz teshigi).
 _PANEL_PREFIXES = (
-    "wiz:", "pre:", "p:", "ts:", "ls:", "lk:", "wc:", "wp:", "rc:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
+    "wiz:", "pre:", "p:", "ts:", "ls:", "lk:", "wc:", "wp:", "rc:", "vtc:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
 )
 
 
@@ -430,6 +436,64 @@ async def cb_stats(query: CallbackQuery, session: AsyncSession) -> None:
 
 
 # ── Welcome (FSM) ─────────────────────────────────────────────────────────────
+
+@router.callback_query(F.data.startswith("p:vtag:"))
+async def cb_vtag(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
+    group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    group = await session.get(Group, group_id)
+    current = (
+        html.escape(group.verified_tag)
+        if group and group.verified_tag
+        else t("vtag_none", lang)
+    )
+    await state.set_state(VTagFSM.waiting)
+    await state.update_data(group_id=group_id)
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("vtag_prompt", lang, current=current),
+            reply_markup=vtag_keyboard(group_id, lang),
+        )
+    await query.answer()
+
+
+@router.message(StateFilter(VTagFSM.waiting), F.text, ~F.text.startswith("/"))
+async def vtag_received(
+    msg: Message, state: FSMContext, session: AsyncSession, bot: Bot
+) -> None:
+    data = await state.get_data()
+    group_id = data.get("group_id")
+    await state.clear()
+    lang = await _lang(msg, session)
+    group = await session.get(Group, group_id) if group_id else None
+    if group is None:
+        return
+    if not await _is_group_admin(bot, group_id, msg.from_user.id):
+        return
+    tag = sanitize_tag(msg.text or "")
+    if not tag:
+        await msg.answer(t("vtag_invalid", lang))
+        return
+    group.verified_tag = tag
+    await session.commit()
+    await msg.answer(t("vtag_saved", lang, tag=html.escape(tag)))
+
+
+@router.callback_query(F.data.startswith("vtc:"))
+async def cb_vtag_clear(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
+    group_id = int(query.data.split(":", 1)[1])  # type: ignore[union-attr]
+    lang = await _lang(query, session)
+    await state.clear()
+    group = await session.get(Group, group_id)
+    if group:
+        group.verified_tag = None
+        await session.commit()
+    if isinstance(query.message, Message):
+        await query.message.edit_text(
+            t("vtag_cleared", lang), reply_markup=stats_keyboard(group_id, lang)
+        )
+    await query.answer()
+
 
 @router.callback_query(F.data.startswith("p:welcome:"))
 async def cb_welcome(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:

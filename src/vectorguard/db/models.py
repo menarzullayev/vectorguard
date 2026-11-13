@@ -93,6 +93,8 @@ class Group(Base):
     antiad_action: Mapped[str | None] = mapped_column(String(16), nullable=True)
     antiad_threshold: Mapped[int | None] = mapped_column(Integer, nullable=True)
     antiad_grace_sec: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # B2. Tasdiqlangan a'zoga Member Tag (setChatMemberTag). None/bo'sh = o'chiq.
+    verified_tag: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # W8. Monetizatsiya: tarif (free/core/premium) + amal qilish muddati (None = free/doimiy).
     tier: Mapped[str] = mapped_column(String(12), default="free", server_default="free")
     tier_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

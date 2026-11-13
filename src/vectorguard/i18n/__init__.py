@@ -290,6 +290,24 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "<i>not set</i>",
     },
     "btn_welcome_clear": {"uz": "O'chirish", "ru": "Удалить", "en": "Clear"},
+    "btn_vtag": {"uz": "🏷 Tasdiq tegi", "ru": "🏷 Метка", "en": "🏷 Verified tag"},
+    "vtag_none": {"uz": "o'rnatilmagan", "ru": "не задана", "en": "not set"},
+    "vtag_prompt": {
+        "uz": "🏷 Tasdiqlangan a'zolar uchun teg yuboring (≤16 belgi, emoji yo'q).\n\nJoriy: {current}\n\nMisol: Tasdiqlangan",
+        "ru": "🏷 Отправьте метку для проверенных (≤16 симв., без emoji).\n\nТекущая: {current}\n\nПример: Проверен",
+        "en": "🏷 Send a tag for verified members (≤16 chars, no emoji).\n\nCurrent: {current}\n\nExample: Verified",
+    },
+    "vtag_saved": {
+        "uz": "🏷 Teg o'rnatildi: <b>{tag}</b>\n\nTekshiruvdan o'tgan yangi a'zolar shu teg bilan belgilanadi.",
+        "ru": "🏷 Метка задана: <b>{tag}</b>\n\nПрошедшие проверку новые участники получат эту метку.",
+        "en": "🏷 Tag set: <b>{tag}</b>\n\nVerified new members will be tagged with it.",
+    },
+    "vtag_invalid": {
+        "uz": "Teg bo'sh yoki yaroqsiz (faqat emoji?). Qayta yuboring.",
+        "ru": "Метка пустая или неверная. Отправьте снова.",
+        "en": "Tag is empty or invalid (emoji only?). Send again.",
+    },
+    "vtag_cleared": {"uz": "🏷 Teg o'chirildi.", "ru": "🏷 Метка удалена.", "en": "🏷 Tag cleared."},
     "btn_welcome_preview": {"uz": "👁 Ko'rish", "ru": "👁 Просмотр", "en": "👁 Preview"},
     "welcome_preview_none": {
         "uz": "Welcome hali o'rnatilmagan.",
