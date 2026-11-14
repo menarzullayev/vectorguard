@@ -53,6 +53,7 @@ from vectorguard.core.registry import all_bots, build_bots, close_bots, get_bot
 from vectorguard.db import Group, async_session_factory
 from vectorguard.db.migrate import upgrade_to_head
 from vectorguard.i18n import t
+from vectorguard.services.alerting import alert_admin
 from vectorguard.services.analytics import extended_stats
 from vectorguard.services.verification import timeout_sweep
 
@@ -235,6 +236,10 @@ def create_app() -> FastAPI:
                 "webhook feed_update failed bot_id=%s update_id=%s type=%s",
                 bot_id, update.update_id, type(update.event).__name__,
             )
+            await alert_admin(
+                f"Webhook handler xato (bot={bot_id}, type={type(update.event).__name__})",
+                dedup_key=f"wh:{bot_id}",
+            )
         return {"ok": True}
 
     # ── WebApp static ────────────────────────────────────────────────────────
@@ -342,6 +347,7 @@ async def _sweep_loop() -> None:
             if key != last_key:
                 log.exception("Sweep error")  # yangi xato — to'liq traceback
                 last_key = key
+                await alert_admin(f"Sweep loop xato: {key}", dedup_key="sweep")
             else:
                 log.warning("Sweep error (repeat #%d): %s", fails, key)  # takror — bir qatorli
             fails += 1
@@ -383,6 +389,7 @@ async def _digest_loop() -> None:
                     await _send_to_owner(g.owner_user_id, body)  # type: ignore[arg-type]
         except Exception:
             log.exception("digest error")
+            await alert_admin("Digest loop xato", dedup_key="digest")
 
 
 async def _announce_loop() -> None:
@@ -407,3 +414,4 @@ async def _announce_loop() -> None:
                     await session.commit()
         except Exception:
             log.exception("announce loop error")
+            await alert_admin("Announce loop xato", dedup_key="announce")

@@ -1,51 +1,34 @@
-# VectorGuard — Observability (Prometheus + Grafana)
+# Observability — VectorGuard (audit G01–G07)
 
-VectorGuard `/metrics` endpoint orqali Prometheus formatida metrikalar beradi. Ular
-Grafana'da vizualizatsiya qilinadi (dashboard: `docs/grafana/vectorguard-dashboard.json`).
+O'z-hostda, tashqi SaaS yo'q (Sentry/UptimeRobot ishlatilmaydi — qaror: o'z-host).
 
-## 1. Metrikalar (`GET /metrics`)
+## Logging (G01/G02)
+- `structlog` — har so'rov/hodisa. `log_json=True` → JSON qatorlar (prod, parse oson).
+- Sirlar redaksiya qilinadi. Log fayllar `logs/` da, watchdog 1 MB dan oshsa kesadi.
 
-| Metrika | Turi | Nima |
-|---|---|---|
-| `vectorguard_join_requests_total{result}` | counter | approved / declined / pending / timeout |
-| `vectorguard_verify_total{result}` | counter | success / too_fast / rate_limited / not_found |
-| `vectorguard_slide_ms` | histogram | slider tortish vaqti (ms) |
-| `vectorguard_kicks_total` | counter | timeout kick |
-| `vectorguard_active_groups` | gauge | bot faol guruhlar |
-| `vectorguard_flood_mutes_total` | counter | anti-flood mute |
-| `vectorguard_mod_actions_total{action}` | counter | ban/mute/kick/warn/... |
-| `vectorguard_members_left_total` | counter | guruhdan chiqqanlar |
-| `vectorguard_tg_retries_total{method}` | counter | Telegram API retry |
-| `vectorguard_circuit_opens_total{bot_id}` | counter | circuit breaker ochilishi |
+## Metrics (G03)
+- `/metrics` — Prometheus (verify/slide/approve/mod_actions + active_groups gauge).
 
-## 2. Prometheus scrape sozlamasi
+## Health (F14)
+- `/health` — DB ping + bot soni. watchdog har ~3 daqiqa o'qiydi.
 
-`prometheus.yml` ga qo'shing (bot lokal 8001-portda, yoki tunnel orqali):
+## Error tracking (G06) — o'z-host
+- `services/alerting.py::alert_admin` — jiddiy xato root adminga Telegram DM.
+  Ulangan joylar: webhook handler istisnosi, sweep/announce/digest loop xatolari.
+- Throttle: dedup kaliti bo'yicha 10 daqiqada bir marta (spam oldini).
 
-```yaml
-scrape_configs:
-  - job_name: vectorguard
-    scrape_interval: 30s
-    metrics_path: /metrics
-    static_configs:
-      - targets: ["127.0.0.1:8001"]   # yoki guard.bugvector.uz (auth qo'shing)
-```
+## Alerting (G04) — o'z-host
+- **In-app:** yuqoridagi `alert_admin` (ilova ichidagi xatolar).
+- **Watchdog:** `deploy/watchdog.sh` API `/health` javob bermasa yoki tunnel o'chsa →
+  `deploy/alert.py` (aiogram orqali, Kerio SSL bilan ishlaydi) root adminga DM. Stamp bilan
+  30 daqiqada bir marta.
 
-> Eslatma: `/metrics` hozir ochiq. Tunnel orqali ochsangiz, Cloudflare Access yoki
-> IP-cheklov qo'ying (metrikalar maxfiy emas, lekin ochiq qoldirmaslik yaxshi).
+## Uptime monitoring (G07) — o'z-host
+- **Liveness:** watchdog HOST-cron har ~3 daqiqa ishlaydi (`logs/wd-heartbeat.log` — tirik ekani isboti).
+  O'lik bo'lsa health-fail alert (G04) yuboriladi → bu uptime monitor vazifasini bajaradi.
+- **Tashqi probe (ixtiyoriy, kelajak):** faceid serveridan (alohida host) kuniga `guard.bugvector.uz/health`
+  ni tekshirib, muvaffaqiyatsiz bo'lsa alert — to'liq tashqi uptime uchun. Hozir ichki watchdog yetarli
+  (kichik bot, yagona instans).
 
-## 3. Grafana import
-
-1. Grafana → **Connections → Data sources** → Prometheus qo'shing (URL: Prometheus manzili).
-2. **Dashboards → New → Import** → `docs/grafana/vectorguard-dashboard.json` yuklang.
-3. Prompt bo'lganda `DS_PROMETHEUS` uchun Prometheus datasource'ni tanlang.
-
-Panellar: Active groups · Bots stopped · Captcha conversion % · Flood mutes ·
-Join/Verify rate · Member dynamics (join vs leave) · Moderation actions · Slider p50/p90/p99 ·
-Resilience (retries/circuit).
-
-## 4. Bot ichidagi tez ko'rish
-
-Grafana'siz ham: guruhda **/stats** — kengaytirilgan statistika (konversiya, to'xtatilgan
-bot, o'rtacha slider, 7 kunlik kirish, moderatsiya harakatlari). Har hafta guruh egasiga
-avtomatik **digest** DM yuboriladi (`DIGEST_ENABLED`, `DIGEST_INTERVAL_DAYS`).
+## Chegara (ma'lum)
+- Distributed tracing (G05) / profiling (G09) — yagona servis, past yuk; kerak emas (NA).
