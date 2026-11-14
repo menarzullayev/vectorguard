@@ -10,6 +10,17 @@ APP=/home/hsm/apps/Telegram/vectorguard
 LOG="$APP/logs/watchdog.log"
 mkdir -p "$APP/logs"
 ts() { date "+%F %T"; }
+UV=/home/hsm/.local/bin/uv
+
+# Alert (audit G04): root adminga Telegram DM, 30 daqiqada bir marta (stamp bilan throttle).
+alert() {  # $1=key  $2=text
+  local stamp="$APP/logs/.alert-$1" nowm lastm
+  nowm=$(date +%s); lastm=$(cat "$stamp" 2>/dev/null || echo 0)
+  if [ $((nowm - lastm)) -ge 1800 ]; then
+    echo "$nowm" > "$stamp"
+    ( cd "$APP" && "$UV" run python deploy/alert.py "$2" >/dev/null 2>&1 & )
+  fi
+}
 
 # --- HEARTBEAT (host-cron tirikligini tasdiqlash uchun) ---
 echo "$(ts) tick" >> "$APP/logs/wd-heartbeat.log"
@@ -31,12 +42,14 @@ if ! curl -sf -m 8 http://127.0.0.1:8001/health -o /dev/null; then
   pkill -f "uvicorn vectorguard.api.app:create_app" 2>/dev/null
   sleep 2
   setsid nohup "$APP/deploy/run_api.sh" >/dev/null 2>&1 &
+  alert api "API /health javob bermadi -> qayta ishga tushirildi"
 fi
 
 # --- TUNNEL ---
 if ! pgrep -f "cloudflared tunnel --config /home/hsm/.cloudflared/vectorguard.yml" >/dev/null; then
   echo "$(ts) TUNNEL o'lik -> restart" >> "$LOG"
   setsid nohup "$APP/deploy/run_tunnel.sh" >/dev/null 2>&1 &
+  alert tunnel "Cloudflare tunnel o'chgan -> qayta ishga tushirildi"
 fi
 
 # --- DAILY BACKUP (audit E06) — kuniga bir marta SQLite zaxira ---

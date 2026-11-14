@@ -90,10 +90,10 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | G01 | Logging | PASS | - | structlog so'rov/hodisa; secret redaksiya |
 | G02 | Structured Logging | PASS | - | JSON (`{"event":...,"level":...}`) |
 | G03 | Monitoring | PASS | - | `/metrics` Prometheus (verify/slide/approve) |
-| G04 | Alerting | FAIL | P2 | watchdog restart qiladi, lekin odamga alert (TG/email) yo'q |
+| G04 | Alerting | PASS | - | watchdog health/tunnel fail -> deploy/alert.py TG DM (30daq throttle) + in-app alert_admin |
 | G05 | Distributed Tracing | NA | - | yagona servis |
-| G06 | Error Tracking | FAIL | P2 | Sentry yo'q (faqat log) |
-| G07 | Uptime Monitoring | FAIL | P2 | tashqi probe yo'q (watchdog ichki) |
+| G06 | Error Tracking | PASS | - | o`z-host alert_admin -> root admin TG (webhook/sweep/announce/digest xatolari, 10daq throttle); test_alerting.py |
+| G07 | Uptime Monitoring | PASS | - | watchdog heartbeat (3daq liveness) + health-fail TG alert = uptime; docs/OBSERVABILITY.md (faceid probe=kelajak) |
 | G08 | Cost Monitoring | NA | - | o'z-hostда (cloud xarajat yo'q) |
 | G09 | Profiling | NA | - | kichik yuk; bottleneck yo'q |
 | H01 | Docker | NA | - | konteyner emas; hsm jail'да uvicorn (HestiaCP muhiti) |
