@@ -39,6 +39,18 @@ if ! pgrep -f "cloudflared tunnel --config /home/hsm/.cloudflared/vectorguard.ym
   setsid nohup "$APP/deploy/run_tunnel.sh" >/dev/null 2>&1 &
 fi
 
+# --- DAILY BACKUP (audit E06) — kuniga bir marta SQLite zaxira ---
+STAMP="$APP/logs/.last-backup-date"
+TODAY="$(date +%F)"
+if [ "$(cat "$STAMP" 2>/dev/null)" != "$TODAY" ]; then
+  if bash "$APP/deploy/backup.sh" >> "$APP/logs/backup.log" 2>&1; then
+    echo "$TODAY" > "$STAMP"
+    echo "$(ts) backup OK" >> "$LOG"
+  else
+    echo "$(ts) backup FAIL (rc=$?)" >> "$LOG"
+  fi
+fi
+
 # Log fayl kattalashib ketmasin (1 MB dan oshsa kesamiz)
 for f in "$LOG" "$APP/logs/api.log" "$APP/logs/tunnel.log"; do
   [ -f "$f" ] && [ "$(stat -c %s "$f")" -gt 1048576 ] && tail -c 200000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
