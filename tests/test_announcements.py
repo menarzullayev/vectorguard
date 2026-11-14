@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Jadvalli e'lonlar — service birligi."""
 from datetime import UTC, datetime, timedelta
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """A2 himoya presetlari — apply_preset birligi."""
 import pytest
 
