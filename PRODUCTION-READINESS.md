@@ -2,7 +2,7 @@
 
 Stack: FastAPI (webhook) + aiogram 3.31 + SQLite (aiosqlite) + Mini App (static HTML/JS),
 yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail (non-root).
-375 test. Telegram identity (parol/login UI yo'q) → ko'p B/C bandlari NA.
+380 test. Telegram identity (parol/login UI yo'q) → ko'p B/C bandlari NA.
 
 | ID | Item | Status | Priority | Evidence |
 |----|------|--------|----------|----------|
@@ -39,9 +39,9 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | C10 | Command Injection | PASS | - | bot app'da shell exec yo'q; jail launcherlar (infra) alohida, user-input'siz |
 | C11 | Mass Assignment | PASS | - | Mini App setting field whitelist (_STR/_INT/_BOOL/_ENUM); owner yozilmaydi (test) |
 | C12 | IDOR | PASS | - | har obyekt lookup admin+group_id tekshiradi; test `owner_user_id` yozilmasligi |
-| C13 | Clickjacking | FAIL | P2 | X-Frame-Options/frame-ancestors yo'q; Mini App Telegram WebView'да freymlanishi kerak → telegram.org'ga frame-ancestors qo'shilsin |
-| C14 | Content Security Policy | FAIL | P2 | CSP header yo'q |
-| C15 | Security Headers | FAIL | P2 | HSTS/X-Content-Type/Referrer-Policy FastAPI'da yo'q (Cloudflare qisman qo'shishi mumkin) |
+| C13 | Clickjacking | PASS | - | SecurityHeadersMiddleware CSP frame-ancestors self+telegram.org+web.telegram.org; X-Frame-Options ataylab yo`q (test_security_headers.py) |
+| C14 | Content Security Policy | PASS | - | CSP har javobda (api/security_headers.py); script/style inline + telegram.org web-app skripti |
+| C15 | Security Headers | PASS | - | HSTS 2y includeSubDomains + X-Content-Type-Options nosniff + Referrer-Policy no-referrer (SecurityHeadersMiddleware) |
 | C16 | HTTPS / TLS | PASS | - | Cloudflare Tunnel TLS termination (`run_tunnel.sh` cloudflared) |
 | C17 | Dependency Vulnerabilities | FAIL | P2 | `uv.lock` committed, lekin avtomatik audit (pip-audit/Dependabot) ishga tushirilmagan |
 | C18 | Encryption at Rest | FAIL | P2 | SQLite disk shifrlanmagan (parol/pul yo'q; sezgir ustun yo'q) |
