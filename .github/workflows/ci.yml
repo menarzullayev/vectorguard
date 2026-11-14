@@ -12,10 +12,20 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  UV_PYTHON: "3.12"  # prod bilan parite (server 3.12)
+
 jobs:
   test:
     name: lint + tests
     runs-on: ubuntu-latest
+    env:
+      # CI'da .env yo'q — Settings() majburiy maydonlari uchun dummy qiymatlar
+      # (HMAC testlari settings.bot_token'ni izchil ishlatadi, qiymat ahamiyatsiz).
+      BOT_TOKEN: "111222333:AA-ci-test-token"
+      WEBHOOK_SECRET: "ci-test-secret"
+      WEBAPP_URL: "https://example.test"
+      VERIFY_URL: "https://example.test/verify"
     steps:
       - uses: actions/checkout@v4
 
