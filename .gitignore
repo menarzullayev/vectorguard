@@ -25,3 +25,4 @@ dist/
 # ── Ish fayllari ──────────────────────────────────────────────────────────
 logs/
 scratchpad/
+.AGENTS-pointer

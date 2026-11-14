@@ -21,6 +21,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import func, select, text
 
 from vectorguard.api.dashboard import router as dashboard_router
+from vectorguard.api.security_headers import SecurityHeadersMiddleware
 from vectorguard.api.verify import router as verify_router
 from vectorguard.bot.antiflood import AntiFloodMiddleware
 from vectorguard.bot.cleancmd import CleanCommandMiddleware
@@ -185,6 +186,9 @@ def create_app() -> FastAPI:
             await close_cache()  # Redis ulanishini yopish (agar ishlatilgan bo'lsa)
 
     app = FastAPI(title="VectorGuard API", docs_url=None, redoc_url=None, lifespan=lifespan)
+
+    # Xavfsizlik header'lari (C13/C14/C15) — eng tashqi qatlam: har javobga qo'llanadi.
+    app.add_middleware(SecurityHeadersMiddleware)
 
     app.add_middleware(
         CORSMiddleware,
