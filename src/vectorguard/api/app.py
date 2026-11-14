@@ -17,6 +17,7 @@ from aiogram.types import Update
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.routing import APIRoute
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import func, select, text
 
@@ -200,6 +201,19 @@ def create_app() -> FastAPI:
 
     app.include_router(verify_router)
     app.include_router(dashboard_router)
+
+    # D03 — API versiyalash: /api/v1/dashboard/* aliaslari (eski /api/dashboard/* mos qoladi)
+    for route in list(dashboard_router.routes):
+        if isinstance(route, APIRoute) and route.path.startswith("/api/dashboard/"):
+            app.add_api_route(
+                route.path.replace("/api/dashboard/", "/api/v1/dashboard/"),
+                route.endpoint,
+                methods=list(route.methods),
+            )
+
+    @app.get("/api/version")
+    async def api_version() -> dict[str, str]:
+        return {"api": "v1", "version": "1.0.0"}
 
     # ── Webhook ────────────────────────────────────────────────────────────
     @app.post(WEBHOOK_PATH_TMPL)

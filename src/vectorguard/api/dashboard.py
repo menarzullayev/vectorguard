@@ -7,6 +7,7 @@ Frontend-agnostik: xuddi shu API'ni Next.js ham ishlatishi mumkin.
 """
 
 import json
+import time
 import urllib.parse
 
 from fastapi import APIRouter, HTTPException
@@ -35,6 +36,24 @@ _ENUM_FIELDS = {
     "warn_action": ("mute", "ban", "kick"),
 }
 _LANG_FIELD = "language"
+
+
+# ── Rate limiting (audit D05) — foydalanuvchi bo'yicha sliding-window ──────────
+# Tunnel orqasida client IP befoyda (hamma so'rov tunnel IP'dan) → initData user_id
+# bo'yicha cheklaymiz. Default: 30 yozuv / 60s. In-memory (yagona instans).
+_RATE_MAX = 30
+_RATE_WINDOW = 60.0
+_rate_hits: dict[int, list[float]] = {}
+
+
+def _rate_limit(uid: int) -> None:
+    """uid oynada limitdan oshsa HTTP 429. Yozuv endpointlarida chaqiriladi."""
+    now = time.monotonic()
+    hits = [t for t in _rate_hits.get(uid, []) if now - t < _RATE_WINDOW]
+    if len(hits) >= _RATE_MAX:
+        raise HTTPException(status_code=429, detail="Too many requests")
+    hits.append(now)
+    _rate_hits[uid] = hits
 
 
 def _user_id(init_data: str) -> int | None:
@@ -141,6 +160,7 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
         raise HTTPException(status_code=401, detail="Invalid initData")
     if not await _is_admin_of(uid, body.group_id):
         raise HTTPException(status_code=403, detail="Not an admin")
+    _rate_limit(uid)
 
     field, value = body.field, body.value
     async with async_session_factory() as session:
@@ -204,6 +224,7 @@ async def api_preset(body: PresetReq) -> dict[str, bool]:
         raise HTTPException(status_code=401, detail="Invalid initData")
     if not await _is_admin_of(uid, body.group_id):
         raise HTTPException(status_code=403, detail="Not an admin")
+    _rate_limit(uid)
     from vectorguard.bot.handlers.antiad import antiad_cache
     from vectorguard.services.presets import PRESETS, apply_preset
 
@@ -239,6 +260,7 @@ async def _auth_admin(init_data: str, group_id: int) -> int:
         raise HTTPException(status_code=401, detail="Invalid initData")
     if not await _is_admin_of(uid, group_id):
         raise HTTPException(status_code=403, detail="Not an admin")
+    _rate_limit(uid)
     return uid
 
 
