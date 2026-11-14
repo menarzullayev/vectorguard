@@ -26,6 +26,7 @@ jobs:
       WEBHOOK_SECRET: "ci-test-secret"
       WEBAPP_URL: "https://example.test"
       VERIFY_URL: "https://example.test/verify"
+      WEBHOOK_BASE_URL: "https://example.test"
     steps:
       - uses: actions/checkout@v4
 
