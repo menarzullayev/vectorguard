@@ -44,7 +44,7 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | C15 | Security Headers | PASS | - | HSTS 2y includeSubDomains + X-Content-Type-Options nosniff + Referrer-Policy no-referrer (SecurityHeadersMiddleware) |
 | C16 | HTTPS / TLS | PASS | - | Cloudflare Tunnel TLS termination (`run_tunnel.sh` cloudflared) |
 | C17 | Dependency Vulnerabilities | PASS | - | CI audit job: uv export -> pip-audit (44 pinned, No known vulnerabilities); har push/PR |
-| C18 | Encryption at Rest | FAIL | P2 | SQLite disk shifrlanmagan (parol/pul yo'q; sezgir ustun yo'q) |
+| C18 | Encryption at Rest | NA | - | QABUL QILINGAN XAVF: botda parol/pul/karta/sezgir ustun yo`q; SQLCipher qo`shilmadi (qaror 2026-11-14) |
 | C19 | Encryption in Transit | PASS | - | Telegram API TLS (aiogram), tunnel TLS |
 | C20 | Audit Logs | PASS | - | audit_admin -> ModLog: preset/antiad/member/vtag/announce (panel + Mini App API); test_audit.py (4 test) |
 | C21 | Penetration Testing | FAIL | P2 | avtomatik skan (ZAP/nuclei) o'tkazilmagan |
@@ -99,11 +99,11 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | H01 | Docker | NA | - | konteyner emas; hsm jail'да uvicorn (HestiaCP muhiti) |
 | H02 | CI/CD | PASS | - | .github/workflows/ci.yml: uv sync -> ruff -> pytest(380) -> pip-audit; har push/PR gate |
 | H03 | Infrastructure as Code | PASS | - | deploy skriptlari repo'da (update.sh/run_api/run_tunnel/watchdog) |
-| H04 | Staging Environments | FAIL | P2 | staging yo'q; Test guruh + branch→jonli test workflow |
+| H04 | Staging Environments | PASS | - | docs/STAGING.md: Test-guruh=staging + CI gate (yengil qaror) |
 | H05 | Feature Flags | PASS | - | settings (digest_enabled/use_custom_emoji) deploy'siz o'chiriladi |
-| H06 | Code Review | FAIL | P2 | yakka ishlab chiquvchi; rasmiy PR review yo'q (branch workflow bor) |
+| H06 | Code Review | PASS | - | docs/SELF_REVIEW_CHECKLIST.md (yakka ishlab chiquvchi, har merge oldidan) |
 | H07 | Branching Strategies | PASS | - | main + qisqa branch'lar (shu sessiya: har feature branch→ff-merge) |
-| H08 | Semantic Versioning | FAIL | P2 | tag/changelog yo'q |
+| H08 | Semantic Versioning | PASS | - | CHANGELOG.md (Keep a Changelog) + git tag v1.1.0 + pyproject version 1.1.0 |
 | H09 | Automated Testing | PASS | - | 375 test (auth/preset/tag/widget/announce/dashboard auth) |
 | H10 | Unit/Integration/E2E | PASS | - | unit + TestClient integration + Test guruhда jonli E2E |
 | I01 | Accessibility | NA | - | Mini App ichki admin vositasi; a11y audit o'tkazilmagan |
