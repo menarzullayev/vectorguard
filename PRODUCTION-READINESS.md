@@ -51,9 +51,9 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | C22 | Data Privacy (GDPR) | PASS | - | `/forgetme` + `privacy.html` mavjud; data export |
 | D01 | HTTP Status Codes | PASS | - | 401/403/404/400 dashboard API + webhook 403 |
 | D02 | Error Handling | PASS | - | webhook global try/except → 200 + log.exception; javobда stack yo'q |
-| D03 | API Versioning | FAIL | P2 | `/api/dashboard/*` versiyasiz (ichki Mini App API) |
+| D03 | API Versioning | PASS | - | /api/v1/dashboard/* aliaslar + /api/version endpoint; eski /api/dashboard/* mos qoladi (app.py) |
 | D04 | API Documentation | PASS | - | FastAPI avto OpenAPI (`/openapi.json`) |
-| D05 | Rate Limiting | FAIL | P2 | API/webhook rate-limit yo'q; auth-gated (initData/secret), low-risk |
+| D05 | Rate Limiting | PASS | - | dashboard yozuv endpointlari user_id bo`yicha sliding-window 30/60s -> 429 (_rate_limit); test_api_hardening.py |
 | D06 | Idempotency | PASS | - | verify 'approved' tekshiruvi; announce reschedule; webhook Telegram retry |
 | D07 | Webhooks | PASS | - | kiruvchi: secret-token tekshiriladi (app.py:207), noma'lum bot 404 |
 | D08 | API Gateways | NA | - | yagona servis |
