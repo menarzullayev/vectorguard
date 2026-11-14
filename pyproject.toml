@@ -42,6 +42,9 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
+# E501 (line-too-long) — o'zbekcha izoh/satrlar uzun; format majburlanmaydi, stilistik.
+# F/I/UP (haqiqiy buglar, importlar, eskirgan sintaksis) saqlanadi.
+ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

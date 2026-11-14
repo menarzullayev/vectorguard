@@ -30,8 +30,8 @@ from vectorguard.bot.keyboards import (
     rules_keyboard,
     stats_keyboard,
     timeout_keyboard,
-    welcome_keyboard,
     vtag_keyboard,
+    welcome_keyboard,
     wizard_done_keyboard,
     wizard_lang_keyboard,
     wizard_preset_keyboard,
@@ -46,10 +46,11 @@ from vectorguard.services.announcements import (
     remove_announcement,
     toggle_announcement,
 )
+from vectorguard.services.audit import audit_admin
 from vectorguard.services.member_tags import sanitize_tag, tag_member
-from vectorguard.services.verification import ban_member, unban_member
 from vectorguard.services.presets import PRESETS, apply_preset
 from vectorguard.services.user_lang import resolve_lang
+from vectorguard.services.verification import ban_member, unban_member
 
 log = logging.getLogger(__name__)
 router = Router(name="panel")
@@ -270,6 +271,7 @@ async def cb_preset(query: CallbackQuery, bot: Bot, session: AsyncSession) -> No
     apply_preset(group, level)
     await session.commit()
     antiad_cache.invalidate(group_id)
+    await audit_admin(session, group_id, query.from_user.id, "cfg_preset", reason=level)
     title = html.escape(group.title)
     if isinstance(query.message, Message):
         await query.message.edit_text(
@@ -296,6 +298,10 @@ async def cb_antiad(query: CallbackQuery, bot: Bot, session: AsyncSession) -> No
         group.antiad_enabled = not group.antiad_enabled
         await session.commit()
         antiad_cache.invalidate(group_id)
+        await audit_admin(
+            session, group_id, query.from_user.id, "cfg_antiad",
+            reason="on" if group.antiad_enabled else "off",
+        )
     title = html.escape(group.title if group else str(group_id))
     if isinstance(query.message, Message):
         await query.message.edit_text(
@@ -534,6 +540,8 @@ async def cb_member_action(query: CallbackQuery, bot: Bot, session: AsyncSession
     else:
         await query.answer()
         return
+    if ok:
+        await audit_admin(session, gid, query.from_user.id, f"member_{action}", target_id=uid)
     if isinstance(query.message, Message):
         await query.message.edit_text(t(done if ok else "ma_fail", lang, uid=uid))
     await query.answer()
@@ -608,6 +616,7 @@ async def ann_interval_received(
     if a is None:
         await msg.answer(t("ann_limit", lang))
         return
+    await audit_admin(session, gid, msg.from_user.id, "ann_add", reason=f"iv={a.interval_hours}")
     await msg.answer(t("ann_added", lang, iv=a.interval_hours))
 
 
@@ -617,6 +626,7 @@ async def cb_ann_toggle(query: CallbackQuery, session: AsyncSession) -> None:
     gid, aid = int(parts[1]), int(parts[2])
     lang = await _lang(query, session)
     await toggle_announcement(session, aid, gid)
+    await audit_admin(session, gid, query.from_user.id, "ann_toggle", reason=f"id={aid}")
     anns = await list_announcements(session, gid)
     if isinstance(query.message, Message):
         with contextlib.suppress(Exception):
@@ -632,6 +642,7 @@ async def cb_ann_remove(query: CallbackQuery, session: AsyncSession) -> None:
     gid, aid = int(parts[1]), int(parts[2])
     lang = await _lang(query, session)
     await remove_announcement(session, aid, gid)
+    await audit_admin(session, gid, query.from_user.id, "ann_remove", reason=f"id={aid}")
     anns = await list_announcements(session, gid)
     if isinstance(query.message, Message):
         await query.message.edit_text(
@@ -693,6 +704,7 @@ async def vtag_received(
         return
     group.verified_tag = tag
     await session.commit()
+    await audit_admin(session, group_id, msg.from_user.id, "cfg_vtag", reason=tag)
     await msg.answer(t("vtag_saved", lang, name=html.escape(tag)))
 
 
@@ -705,6 +717,7 @@ async def cb_vtag_clear(query: CallbackQuery, state: FSMContext, session: AsyncS
     if group:
         group.verified_tag = None
         await session.commit()
+        await audit_admin(session, group_id, query.from_user.id, "cfg_vtag_clear")
     if isinstance(query.message, Message):
         await query.message.edit_text(
             t("vtag_cleared", lang), reply_markup=stats_keyboard(group_id, lang)

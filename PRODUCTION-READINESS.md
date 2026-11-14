@@ -46,7 +46,7 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | C17 | Dependency Vulnerabilities | PASS | - | CI audit job: uv export -> pip-audit (44 pinned, No known vulnerabilities); har push/PR |
 | C18 | Encryption at Rest | FAIL | P2 | SQLite disk shifrlanmagan (parol/pul yo'q; sezgir ustun yo'q) |
 | C19 | Encryption in Transit | PASS | - | Telegram API TLS (aiogram), tunnel TLS |
-| C20 | Audit Logs | FAIL | P2 | ModLog moderatsiya buyruqlarini yozadi, lekin yangi panel/picker/widget/announce admin amallari yozilmaydi |
+| C20 | Audit Logs | PASS | - | audit_admin -> ModLog: preset/antiad/member/vtag/announce (panel + Mini App API); test_audit.py (4 test) |
 | C21 | Penetration Testing | FAIL | P2 | avtomatik skan (ZAP/nuclei) o'tkazilmagan |
 | C22 | Data Privacy (GDPR) | PASS | - | `/forgetme` + `privacy.html` mavjud; data export |
 | D01 | HTTP Status Codes | PASS | - | 401/403/404/400 dashboard API + webhook 403 |

@@ -16,6 +16,7 @@ from sqlalchemy import select
 from vectorguard.core.registry import all_bots
 from vectorguard.db import Group, async_session_factory
 from vectorguard.services.analytics import extended_stats
+from vectorguard.services.audit import audit_admin
 from vectorguard.services.verification import validate_init_data
 
 router = APIRouter()
@@ -172,6 +173,9 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
         else:
             raise HTTPException(status_code=400, detail="Unknown field")
         await session.commit()
+        await audit_admin(
+            session, body.group_id, uid, f"cfg_{field}", reason=str(value)[:100]
+        )
 
     if field == "antiad_enabled":
         from vectorguard.bot.handlers.antiad import antiad_cache
@@ -211,6 +215,7 @@ async def api_preset(body: PresetReq) -> dict[str, bool]:
             raise HTTPException(status_code=404, detail="Group not found")
         apply_preset(g, body.level)
         await session.commit()
+        await audit_admin(session, body.group_id, uid, "cfg_preset", reason=body.level)
     antiad_cache.invalidate(body.group_id)
     return {"ok": True}
 
@@ -266,6 +271,10 @@ async def api_ann_add(body: AnnAddReq) -> dict[str, object]:
         a = await add_announcement(
             session, body.group_id, body.text, body.interval_hours, uid
         )
+        if a is not None:
+            await audit_admin(
+                session, body.group_id, uid, "ann_add", reason=f"iv={a.interval_hours}"
+            )
     if a is None:
         raise HTTPException(status_code=400, detail="Limit reached")
     return {"ok": True, "id": a.id}
@@ -273,19 +282,27 @@ async def api_ann_add(body: AnnAddReq) -> dict[str, object]:
 
 @router.post("/api/dashboard/announce_toggle")
 async def api_ann_toggle(body: AnnIdReq) -> dict[str, object]:
-    await _auth_admin(body.init_data, body.group_id)
+    uid = await _auth_admin(body.init_data, body.group_id)
     from vectorguard.services.announcements import toggle_announcement
 
     async with async_session_factory() as session:
         res = await toggle_announcement(session, body.ann_id, body.group_id)
+        if res is not None:
+            await audit_admin(
+                session, body.group_id, uid, "ann_toggle", reason=f"id={body.ann_id}"
+            )
     return {"ok": res is not None, "enabled": bool(res)}
 
 
 @router.post("/api/dashboard/announce_remove")
 async def api_ann_remove(body: AnnIdReq) -> dict[str, bool]:
-    await _auth_admin(body.init_data, body.group_id)
+    uid = await _auth_admin(body.init_data, body.group_id)
     from vectorguard.services.announcements import remove_announcement
 
     async with async_session_factory() as session:
         ok = await remove_announcement(session, body.ann_id, body.group_id)
+        if ok:
+            await audit_admin(
+                session, body.group_id, uid, "ann_remove", reason=f"id={body.ann_id}"
+            )
     return {"ok": ok}
