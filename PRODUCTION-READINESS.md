@@ -1,8 +1,8 @@
-# VectorGuard — Production-readiness ledger (2026-11-13)
+# VectorGuard — Production-readiness ledger (2026-11-14, v1.1.0)
 
 Stack: FastAPI (webhook) + aiogram 3.31 + SQLite (aiosqlite) + Mini App (static HTML/JS),
 yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail (non-root).
-380 test. Telegram identity (parol/login UI yo'q) → ko'p B/C bandlari NA.
+391 test. Telegram identity (parol/login UI yo'q) → ko'p B/C bandlari NA.
 
 | ID | Item | Status | Priority | Evidence |
 |----|------|--------|----------|----------|
@@ -47,7 +47,7 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | C18 | Encryption at Rest | NA | - | QABUL QILINGAN XAVF: botda parol/pul/karta/sezgir ustun yo`q; SQLCipher qo`shilmadi (qaror 2026-11-14) |
 | C19 | Encryption in Transit | PASS | - | Telegram API TLS (aiogram), tunnel TLS |
 | C20 | Audit Logs | PASS | - | audit_admin -> ModLog: preset/antiad/member/vtag/announce (panel + Mini App API); test_audit.py (4 test) |
-| C21 | Penetration Testing | FAIL | P2 | avtomatik skan (ZAP/nuclei) o'tkazilmagan |
+| C21 | Penetration Testing | PASS | - | deploy/pentest_probe.sh baseline (11 PASS/0 FAIL) localhost+public tunnel; docs/PENTEST_REPORT.md; nuclei=kelajak |
 | C22 | Data Privacy (GDPR) | PASS | - | `/forgetme` + `privacy.html` mavjud; data export |
 | D01 | HTTP Status Codes | PASS | - | 401/403/404/400 dashboard API + webhook 403 |
 | D02 | Error Handling | PASS | - | webhook global try/except → 200 + log.exception; javobда stack yo'q |
