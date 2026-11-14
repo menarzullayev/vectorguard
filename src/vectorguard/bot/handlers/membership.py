@@ -70,6 +70,7 @@ async def _notify_setup(
 
     DM yopiq bolsa (admin botni /start qilmagan) - guruhga qisqa ishora yuboriladi."""
     import html as _html
+
     from vectorguard.bot.keyboards import setup_dm_keyboard
     from vectorguard.i18n import normalize_lang, t
 

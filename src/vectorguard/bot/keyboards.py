@@ -1,7 +1,14 @@
 """Inline klaviaturalar — start menyusi (deep-link + guide)."""
 
 from aiogram.enums import ButtonStyle
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from aiogram.types import (
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    KeyboardButton,
+    KeyboardButtonRequestUsers,
+    ReplyKeyboardMarkup,
+    WebAppInfo,
+)
 
 from vectorguard.bot.emoji import icon as _icon
 from vectorguard.config import settings
@@ -524,14 +531,8 @@ def vtag_keyboard(group_id: int, language_code: str | None) -> InlineKeyboardMar
     )
 
 
-def member_pick_keyboard(language_code: str | None) -> "ReplyKeyboardMarkup":
+def member_pick_keyboard(language_code: str | None) -> ReplyKeyboardMarkup:
     """Native a'zo tanlovchi (request_users) — reply klaviatura."""
-    from aiogram.types import (
-        KeyboardButton,
-        KeyboardButtonRequestUsers,
-        ReplyKeyboardMarkup,
-    )
-
     return ReplyKeyboardMarkup(
         keyboard=[[
             KeyboardButton(
