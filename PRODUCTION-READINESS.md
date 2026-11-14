@@ -62,7 +62,7 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | E03 | Database Normalization | PASS | - | asosli sxema; takror manba yo'q |
 | E04 | Soft Deletes | NA | - | Group `is_active`; announce/warn hard-delete (tiklash shart emas) |
 | E05 | Connection Pooling | NA | - | SQLite yagona fayl (aiosqlite), pool kerakmas |
-| E06 | Backups | FAIL | P2 | vectorguard.db SQLite zaxira/restore tasdiqlanmagan (postgres uchun backup bor) |
+| E06 | Backups | PASS | - | deploy/backup.sh online .backup (integrity ok, 488K gz) + watchdog kunlik, 14 rotatsiya; restore_drill.sh tikladi (26 jadval, 14 groups) |
 | E07 | Read Replicas | NA | - | replika yo'q |
 | E08 | Race Conditions | PASS | - | announce loop yagona task; welcome `_welcome_lock`; verify approved-check+commit |
 | E09 | Time Zones | PASS | - | `DateTime(timezone=True)` + UTC (`datetime.now(UTC)`) |
@@ -85,7 +85,7 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | F16 | Concurrency | PASS | - | async yagona jarayon; shared state cache lock bilan |
 | F17 | Async / Await | PASS | - | aiosqlite async; loop'lar async; bloklovchi I/O yo'q |
 | F18 | Memory Leaks | PASS | - | chegaralangan cache'lar; log fayllar watchdog kesadi |
-| F19 | Disaster Recovery | FAIL | P2 | watchdog+update.sh auto-rollback bor; rasmiy RPO/RTO + restore-from-zero drill yo'q |
+| F19 | Disaster Recovery | PASS | - | docs/DR.md RPO<=24h RTO~2-5daq + restore_drill.sh (integrity ok) + update.sh auto-rollback |
 | F20 | Load Testing | NA | - | kichik bot; peak yuk past (14 guruh) |
 | G01 | Logging | PASS | - | structlog so'rov/hodisa; secret redaksiya |
 | G02 | Structured Logging | PASS | - | JSON (`{"event":...,"level":...}`) |
