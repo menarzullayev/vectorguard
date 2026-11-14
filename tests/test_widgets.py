@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """C1 — dashboard HTML/state birligi (ko'p-guruh + jurnal)."""
 import json
 import zlib
