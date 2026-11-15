@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.bot.menu import setup_commands
 from vectorguard.config import settings
 from vectorguard.core import registry
+from vectorguard.core.crypto import decrypt_secret, encrypt_secret
 from vectorguard.db.models import CloneBot
 
 log = logging.getLogger(__name__)
@@ -58,13 +59,14 @@ async def provision_clone(
     Qaytaradi: (bot, activated) — activated=False bo'lsa webhook o'rnatilmadi.
     """
     bot_id = int(token.split(":", 1)[0])
+    enc = encrypt_secret(token)                # DB'ga shifrlangan holda yoziladi
     row = await session.get(CloneBot, bot_id)
     if row is None:
         session.add(CloneBot(
-            bot_id=bot_id, owner_user_id=owner_user_id, username=username, token=token,
+            bot_id=bot_id, owner_user_id=owner_user_id, username=username, token=enc,
         ))
     else:
-        row.token, row.owner_user_id, row.username = token, owner_user_id, username
+        row.token, row.owner_user_id, row.username = enc, owner_user_id, username
     await session.commit()                     # avval DB (yetim registry oldini)
     bot = registry.register_bot(token)         # so'ng registry (token rotation'ni ham hal qiladi)
     activated = await _activate(bot)
@@ -82,7 +84,7 @@ async def load_clones(session: AsyncSession) -> int:
     loaded = 0
     for row in rows:
         try:
-            registry.register_bot(row.token)
+            registry.register_bot(decrypt_secret(row.token))
             loaded += 1
         except Exception:
             log.error("clone load skipped bot_id=%s (bad token)", row.bot_id, exc_info=True)
