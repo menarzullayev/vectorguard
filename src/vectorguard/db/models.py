@@ -442,29 +442,6 @@ class Payment(Base):
     )
 
 
-class BizConnection(Base):
-    """Telegram Business ulanishi — `.ad` on-behalf handler uchun.
-
-    Ega botni Sozlamalar → Business → Chatbots orqali ulaganda `business_connection`
-    update keladi → shu jadval. `.ad` triggeri kelganda ega ekanini (user_id) va
-    o'chirish huquqini (can_delete_all_messages) shu yerdan tekshiramiz.
-    """
-
-    __tablename__ = "biz_connections"
-
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)  # business_connection_id
-    user_id: Mapped[int] = mapped_column(BigInteger, index=True)   # ega (business account)
-    can_delete: Mapped[bool] = mapped_column(
-        Boolean, default=False, server_default=sa_false()
-    )
-    is_enabled: Mapped[bool] = mapped_column(
-        Boolean, default=True, server_default=sa_true()
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
-
-
 class Announcement(Base):
     """Jadvalli e'lon — guruhga belgilangan interval (soat) bilan takroriy yuboriladi."""
 
