@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.handlers.moderation import _GROUP, _ensure_group, _guard, _lang
 from vectorguard.config import settings
-from vectorguard.db.models import Group
+from vectorguard.db.models import Group, Payment
 from vectorguard.i18n import t
 from vectorguard.services.clone import provision_clone
 from vectorguard.services.tiers import STAR_PRICES, TIER_LIMITS, as_utc, effective_tier
@@ -35,6 +35,7 @@ log = logging.getLogger(__name__)
 router = Router(name="monetize")
 
 _SUB_DAYS = 30
+_TIER_RANK = {"free": 0, "core": 1, "premium": 2}
 
 
 @router.message(Command("subscription"))
@@ -124,6 +125,15 @@ async def on_paid(msg: Message, session: AsyncSession) -> None:
     if sp.total_amount < STAR_PRICES[tier]:
         log.warning("underpaid: chat=%s tier=%s paid=%s", chat_id, tier, sp.total_amount)
         return
+
+    # Idempotentlik: qayta yetkazilgan successful_payment IKKINCHI marta tarif bermasin.
+    charge_id = getattr(sp, "telegram_payment_charge_id", None) or ""
+    if charge_id:
+        dup = await session.execute(select(Payment).where(Payment.charge_id == charge_id))
+        if dup.scalar_one_or_none() is not None:
+            log.info("duplicate payment ignored charge=%s chat=%s", charge_id, chat_id)
+            return
+
     group = await _ensure_group(session, msg) if chat_id == msg.chat.id else \
         await session.get(Group, chat_id)
     if group is None:
@@ -131,11 +141,25 @@ async def on_paid(msg: Message, session: AsyncSession) -> None:
     # Muddatni uzaytiramiz (mavjud tier davom etsa qo'shiladi). SQLite naive → UTC-aware.
     until = as_utc(group.tier_until)
     now = datetime.now(UTC)
+    # Tier-downgrade himoyasi: FAOL yuqoriroq tarif (masalan premium) ustiga arzonroq
+    # (core) to'lansa — tarifni PASAYTIRMAYMIZ, faqat muddatni uzaytiramiz.
+    active_higher = (
+        until is not None and until > now
+        and _TIER_RANK.get(group.tier, 0) > _TIER_RANK.get(tier, 0)
+    )
+    if not active_higher:
+        group.tier = tier
     base = until if (until is not None and until > now) else now
-    group.tier = tier
     group.tier_until = base + timedelta(days=_SUB_DAYS)
+    # Ledger yozuvi (refund + audit uchun)
+    if charge_id and msg.from_user is not None:
+        session.add(Payment(
+            charge_id=charge_id, user_id=msg.from_user.id, group_id=chat_id,
+            tier=tier, amount_stars=sp.total_amount,
+        ))
     await session.commit()
-    log.info("tier granted chat=%s tier=%s until=%s", chat_id, tier, group.tier_until)
+    log.info("tier granted chat=%s tier=%s until=%s charge=%s",
+             chat_id, group.tier, group.tier_until, charge_id)
     await msg.answer(
         t("paid_ok", lang, tier=tier.upper(), until=group.tier_until.strftime("%Y-%m-%d"))
     )
@@ -149,6 +173,37 @@ async def cmd_starbalance(msg: Message, bot: Bot, session: AsyncSession) -> None
     lang = await resolve_lang(session, msg.from_user)
     bal = await bot.get_my_star_balance()
     await msg.answer(t("starbalance", lang, amount=bal.amount))
+
+
+@router.message(Command("refundstar"))
+async def cmd_refundstar(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    """ROOT: Stars to'lovini qaytarish — /refundstar <charge_id> (ledger + refundStarPayment)."""
+    if msg.from_user is None or msg.from_user.id not in settings.root_admins:
+        return
+    parts = (msg.text or "").split(maxsplit=1)
+    if len(parts) < 2:
+        await msg.answer("Foydalanish: /refundstar <charge_id>")
+        return
+    charge_id = parts[1].strip()
+    pay = (
+        await session.execute(select(Payment).where(Payment.charge_id == charge_id))
+    ).scalar_one_or_none()
+    if pay is None:
+        await msg.answer("❌ Bunday charge_id topilmadi.")
+        return
+    if pay.refunded:
+        await msg.answer("ℹ️ Bu to'lov allaqachon qaytarilgan.")
+        return
+    try:
+        await bot.refund_star_payment(
+            user_id=pay.user_id, telegram_payment_charge_id=charge_id
+        )
+    except TelegramAPIError as e:
+        await msg.answer(f"❌ Refund xatosi: {type(e).__name__}")
+        return
+    pay.refunded = True
+    await session.commit()
+    await msg.answer(f"✅ {pay.amount_stars} Stars qaytarildi (user {pay.user_id}).")
 
 
 async def _can_clone(session: AsyncSession, user_id: int) -> bool:

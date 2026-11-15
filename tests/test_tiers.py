@@ -95,6 +95,60 @@ async def test_on_paid_ignores_bad_tier(session: AsyncSession):
     assert g2 is not None and g2.tier == "free"  # noma'lum tier → e'tiborsiz
 
 
+async def test_on_paid_dedupe_and_ledger(session: AsyncSession):
+    """Bir xil charge_id qayta kelsa — 2x tarif bermaydi + bitta ledger yozuvi."""
+    from sqlalchemy import select
+
+    from vectorguard.bot.handlers.monetize import on_paid
+    from vectorguard.db.models import Payment
+
+    session.add(Group(id=-9010, title="G"))
+    await session.commit()
+
+    def mk():  # type: ignore[no-untyped-def]
+        return SimpleNamespace(
+            chat=SimpleNamespace(id=-9010, type="supergroup", title="G"),
+            from_user=SimpleNamespace(id=7, language_code="en"),
+            successful_payment=SimpleNamespace(
+                invoice_payload="core:-9010", total_amount=250,
+                telegram_payment_charge_id="CHG1",
+            ),
+            answer=AsyncMock(),
+        )
+
+    await on_paid(mk(), session)
+    until1 = (await session.get(Group, -9010)).tier_until
+    pays = (await session.execute(select(Payment).where(Payment.charge_id == "CHG1"))).scalars().all()
+    assert len(pays) == 1 and pays[0].amount_stars == 250 and pays[0].tier == "core"
+
+    await on_paid(mk(), session)   # AYNAN shu charge — dedupe
+    assert (await session.get(Group, -9010)).tier_until == until1   # 2x uzaytirilmadi
+    pays2 = (await session.execute(select(Payment).where(Payment.charge_id == "CHG1"))).scalars().all()
+    assert len(pays2) == 1          # ikkinchi ledger yozuvi yo'q
+
+
+async def test_on_paid_core_does_not_downgrade_active_premium(session: AsyncSession):
+    """Faol PREMIUM ustiga CORE to'lansa — tarif pasaymaydi, muddat uzayadi."""
+    from vectorguard.bot.handlers.monetize import on_paid
+
+    session.add(Group(id=-9011, title="G", tier="premium",
+                      tier_until=datetime.now(UTC) + timedelta(days=10)))
+    await session.commit()
+    msg = SimpleNamespace(
+        chat=SimpleNamespace(id=-9011, type="supergroup", title="G"),
+        from_user=SimpleNamespace(id=7, language_code="en"),
+        successful_payment=SimpleNamespace(
+            invoice_payload="core:-9011", total_amount=250, telegram_payment_charge_id="CHG2",
+        ),
+        answer=AsyncMock(),
+    )
+    from vectorguard.services.tiers import as_utc
+    await on_paid(msg, session)
+    g2 = await session.get(Group, -9011)
+    assert g2.tier == "premium"                                            # PASAYMADI
+    assert as_utc(g2.tier_until) > datetime.now(UTC) + timedelta(days=30)  # muddat uzaydi
+
+
 # ── Verify regressiyalari (W8) ────────────────────────────────────────────────
 
 async def test_effective_tier_sqlite_naive_no_crash(session: AsyncSession):
