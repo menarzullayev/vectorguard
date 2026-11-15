@@ -225,8 +225,11 @@ async def test_provision_clone_persists_and_registers(session, monkeypatch):
         session, "990099:AAtok", owner_user_id=555, username="c"
     )
     assert bot.id == 990099 and activated is True
+    from vectorguard.core.crypto import decrypt_secret, is_encrypted
     row = await session.get(CloneBot, 990099)
-    assert row is not None and row.owner_user_id == 555 and row.token == "990099:AAtok"
+    assert row is not None and row.owner_user_id == 555
+    assert is_encrypted(row.token)                      # DB'da shifrlangan saqlanadi
+    assert decrypt_secret(row.token) == "990099:AAtok"  # to'g'ri deshifrlanadi
 
 
 async def test_managed_bot_created_pending_when_webhook_fails(session, mock_bot, monkeypatch):

@@ -414,7 +414,8 @@ class CloneBot(Base):
     bot_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)  # managed bot user_id
     owner_user_id: Mapped[int] = mapped_column(BigInteger, index=True)
     username: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    token: Mapped[str] = mapped_column(String(64))
+    # Shifrlangan ("enc:"+Fernet ~180 belgi) yoki eski plaintext (migratsiyagacha).
+    token: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
