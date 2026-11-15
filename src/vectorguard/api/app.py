@@ -29,7 +29,6 @@ from vectorguard.bot.cleancmd import CleanCommandMiddleware
 from vectorguard.bot.handlers import (
     admin_ux,
     antiad,
-    business,
     commands,
     connections,
     emoji_admin,
@@ -86,7 +85,6 @@ def _build_dispatcher() -> Dispatcher:
     dp.include_router(membership.router)
     dp.include_router(panel.router)
     dp.include_router(connections.router)  # /connect — DM'dan guruh panelini ochish
-    dp.include_router(business.router)  # Business Bot — `.ad` on-behalf reklama
     dp.include_router(moderation.router)
     dp.include_router(security.router)  # captcha/antiraid/antiflood config buyruqlari
     dp.include_router(federation.router)  # W6 fed CRUD/fban/subs/admin
