@@ -87,19 +87,35 @@ _COMMERCIAL_CAP = 40
 #
 # Chegaralar har alternativada ALOHIDA: `so'm\w*` o'zbek qo'shimchalarini oladi
 # ("so'mdan", "so'mlik"), lekin `sum\b` shart — aks holda "summa" so'ziga tushardi.
-_CUR = r"so['’ʻ`]?m\w*|sum\b|usd\b|eur\b|rub\w*|руб\w*|dollar\w*|доллар\w*"
+_CUR = (
+    r"so['’ʻ`]?m\w*|sum\b|usd\b|eur\b|rub\w*|руб\w*|dollar\w*|доллар\w*"
+    # kripto + xitoy valyutasi (spam fermalari narxni shunday yozadi: "10元", "0.5 USDT")
+    r"|usdt\w*|trx\b|ton\b|btc\b|eth\b|rmb\w*|cny\b|元|块|¥|泰达币"
+)
 _PRICE_RE = re.compile(
     r"(?i)(?:"
-    r"[$€₽₴]\s?\d[\d\s.,]*"         # $20, €50
-    r"|\d[\d\s.,]*\s?[$€₽₴]"        # 89$, 1 500 €
-    rf"|\d[\d\s.,]*\s*(?:{_CUR})"   # 120,000 so'mdan / 20 usd / 2000 руб
+    r"[$€₽₴¥]\s?\d[\d\s.,]*"        # $20, €50, ¥100
+    r"|\d[\d\s.,]*\s?[$€₽₴¥]"       # 89$, 1 500 €, 100¥
+    rf"|\d[\d\s.,]*\s*(?:{_CUR})"   # 120,000 so'mdan / 20 usd / 10元 / 0.5 usdt
     r")"
 )
+
+# CJK (xitoy/yapon/koreys) belgilar — o'zbek/rus matematika hamjamiyatida tijorat CJK
+# matni deyarli har doim spam (Tdata/account-sotuv fermalari). Kuchli kontekstual signal.
+_CJK_RE = re.compile(r"[一-鿿㐀-䶿぀-ヿ가-힯]")
+
+
+def too_short(text: str) -> bool:
+    """Baholashga arzimas darajada qisqami. CJK matn axborotga zich bo'lgani uchun
+    4+ CJK belgili qisqa xabar QISQA hisoblanmaydi (spam fermalari qisqa yozadi)."""
+    return len(text) < MIN_TEXT_LEN and len(_CJK_RE.findall(text)) < 4
 
 # Sotuv fe'llari — "men buni SOTAMAN". Savol beruvchi ("narxi qancha?") bunday yozmaydi.
 _SALE_WORDS = (
     "sotiladi", "sotaman", "sotuvda", "sotib olaman", "sotmoqchiman", "sotamiz",
     "продам", "продается", "продаётся", "продаю", "for sale", "selling",
+    # xitoy sotuv/akkaunt-ferma atamalari
+    "出售", "代售", "售卖", "收号", "账号", "帐号", "tdata",
 )
 
 # CTA — harakatga chaqiruv (reklama deyarli doim biror harakatga chaqiradi).
@@ -116,6 +132,9 @@ _CTA_WORDS = (
     # en
     "subscribe", "discount", "order now", "buy now", "special offer", "limited",
     "contact us", "dm me", "sign up", "guarantee",
+    # xitoy CTA + kripto/spam signaturalari
+    "联系", "咨询", "私聊", "购买", "优惠", "自助", "主页", "营业",
+    "频道", "代理", "承接", "业务", "全球", "usdt", "trx", "泰达币",
 )
 
 
@@ -223,7 +242,20 @@ def heuristic_score(text: str, meta: Meta | None = None) -> Verdict:
         score += 30
         reasons.append("sotuv e'loni")
 
-    commercial = bool(price or cta or mentions or meta.has_keyboard)
+    # CJK belgilar — kontekstual spam signali (yuqoridagi izohga qarang). Og'ir CJK
+    # (≥8) yolg'iz ham o'tadi; 4–7 CJK + har qanday tijorat/CTA signali birga o'tadi.
+    cjk = len(_CJK_RE.findall(text))
+    if cjk >= 8:
+        score += 70
+        reasons.append(f"CJK×{cjk}")
+    elif cjk >= 4:
+        score += 50
+        reasons.append(f"CJK×{cjk}")
+    elif cjk >= 2:
+        score += 22
+        reasons.append(f"CJK×{cjk}")
+
+    commercial = bool(price or cta or mentions or meta.has_keyboard or cjk >= 4)
 
     # ── Shakl signallari (faqat yetarlicha uzun matnda ishonchli) ────────────
     if not short:
@@ -369,7 +401,7 @@ def evaluate(text: str, meta: Meta | None = None, model: AdModel | None = None) 
     Qisqa xabarlar (< FORM_MIN_LEN) evristika bilan chegaradan O'TOLMAYDI —
     ularni faqat o'rgatilgan model tuta oladi. Bu ataylab: FP qimmat, FN arzon.
     """
-    if len(text) < MIN_TEXT_LEN:
+    if too_short(text):
         return Verdict(0, ["qisqa"])
 
     v = heuristic_score(text, meta)

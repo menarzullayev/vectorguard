@@ -359,7 +359,7 @@ async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
         raise SkipHandler
 
     cfg = await antiad_cache.get(session, msg.chat.id)
-    if not cfg.enabled or msg.from_user is None or len(text) < engine.MIN_TEXT_LEN:
+    if not cfg.enabled or msg.from_user is None or engine.too_short(text):
         raise SkipHandler
 
     # Admin + approved (W7) ozod.

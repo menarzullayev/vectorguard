@@ -88,6 +88,30 @@ def test_clean_messages_below_threshold():
         assert v.score < engine.DEFAULT_THRESHOLD, f"{txt[:30]!r} → {v.score}: {v.reasons}"
 
 
+# Jonli admin log'dan olingan haqiqiy xitoy spam namunalari (avval 0–6 ball olardi).
+CN_ADS = [
+    "营业中，欢迎咨询 vCq",
+    "你的放心，我的用心 QGM",
+    "专业，靠谱，值得选择 KvZ",
+    "主页全球TG自助 🛒 Tdata+session",
+    "出售各种TG账号 联系 @tgshop88 每个10元",
+]
+
+
+def test_chinese_ads_score_above_threshold():
+    """CJK/kripto lug'at + CJK kontekst signali — xitoy spamni endi tutadi."""
+    for ad in CN_ADS:
+        v = engine.evaluate(ad)
+        assert v.score >= engine.DEFAULT_THRESHOLD, f"{ad!r} → {v.score}: {v.reasons}"
+
+
+def test_short_cjk_snippet_not_flagged():
+    """Qisqa, tijoratsiz CJK (masalan salom) reklama deb belgilanmasin."""
+    for txt in ("你好", "谢谢大家"):
+        v = engine.evaluate(txt)
+        assert v.score < engine.DEFAULT_THRESHOLD, f"{txt!r} → {v.score}: {v.reasons}"
+
+
 def test_sale_ad_with_trailing_dollar_is_caught():
     """Jonli guruhda topilgan nuqson: "kodi sotiladi … Narx : 89$" 0 ball olardi.
 
