@@ -122,7 +122,13 @@ def _panel_group_id(data: str) -> int | None:
         tail = parts[1] if len(parts) > 1 else ""
     else:
         return None
-    return int(tail) if tail.lstrip("-").isdigit() else None
+    # `²` kabi belgilar .isdigit()=True bersa ham int() yiqilishi mumkin → None.
+    if not tail.lstrip("-").isdigit():
+        return None
+    try:
+        return int(tail)
+    except ValueError:
+        return None
 
 
 class PanelAuthMiddleware(BaseMiddleware):
@@ -137,13 +143,21 @@ class PanelAuthMiddleware(BaseMiddleware):
         if isinstance(event, CallbackQuery) and event.data and event.data.startswith(
             _PANEL_PREFIXES
         ):
-            gid = _panel_group_id(event.data)
-            bot = data.get("bot")
-            if gid is not None and bot is not None and event.from_user is not None and (
-                not await _is_group_admin(bot, gid, event.from_user.id)
-            ):
-                await event.answer("⛔", show_alert=False)
-                return None  # STOP — handler'ga o'tkazmaymiz
+            # `g:home` guruhsiz (o'z guruhlar ro'yxati) — authz shart emas.
+            if event.data != "g:home":
+                gid = _panel_group_id(event.data)
+                bot = data.get("bot")
+                # FAIL-CLOSED: gated callback'ning guruh id'ini parse qila olmasak
+                # (soxta/buzilgan callback_data) — rad etamiz. Handler'lar int() bilan
+                # kengroq parse qiladi, shuning uchun bu teshikni middleware'da yopamiz.
+                if gid is None:
+                    await event.answer("⛔", show_alert=False)
+                    return None
+                if bot is not None and event.from_user is not None and (
+                    not await _is_group_admin(bot, gid, event.from_user.id)
+                ):
+                    await event.answer("⛔", show_alert=False)
+                    return None  # STOP — handler'ga o'tkazmaymiz
         return await handler(event, data)
 
 

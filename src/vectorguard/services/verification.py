@@ -37,12 +37,27 @@ def validate_init_data(init_data: str, bot_token: str | None = None) -> bool:
     check_string = "\n".join(f"{k}={v}" for k, v in sorted(params.items()))
 
     tokens = [bot_token] if bot_token else settings.bot_tokens
+    matched = False
     for token in tokens:
         secret_key = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
         expected = hmac.new(secret_key, check_string.encode(), hashlib.sha256).hexdigest()
         if hmac.compare_digest(expected, received_hash):
-            return True
-    return False
+            matched = True
+            break
+    if not matched:
+        return False
+
+    # auth_date yangiligi (replay himoyasi). HMAC o'tgandan keyin tekshiramiz, shunda
+    # imzosi buzuq initData "eski" emas, "yaroqsiz" deb rad etiladi. 0 = o'chiq.
+    max_age = settings.init_data_max_age_sec
+    if max_age > 0:
+        try:
+            auth_date = int(params.get("auth_date", "0"))
+        except (TypeError, ValueError):
+            return False
+        if auth_date <= 0 or datetime.now(UTC).timestamp() - auth_date > max_age:
+            return False
+    return True
 
 
 def new_nonce() -> str:

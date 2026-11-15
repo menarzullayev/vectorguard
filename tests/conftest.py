@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+import time
 import urllib.parse
 from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock
@@ -58,7 +59,9 @@ def mock_bot(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
 def make_init_data(token: str, user_id: int = 555, **extra: object) -> str:
     """Haqiqiy Telegram initData yasaydi (to'g'ri HMAC imzo bilan)."""
     user = json.dumps({"id": user_id, "first_name": "Test", "username": "tester"})
-    params: dict[str, str] = {"user": user, "auth_date": "1700000000"}
+    # auth_date default = hozir (freshness tekshiruvi o'tishi uchun); test eski sana bersa
+    # extra orqali ustidan yozadi (staleness testi).
+    params: dict[str, str] = {"user": user, "auth_date": str(int(time.time()))}
     params.update({k: str(v) for k, v in extra.items()})
     check = "\n".join(f"{k}={v}" for k, v in sorted(params.items()))
     secret = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()

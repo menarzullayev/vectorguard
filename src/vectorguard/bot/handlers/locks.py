@@ -317,6 +317,7 @@ async def _enforce(
 
 
 @router.message(F.chat.type.in_(_GROUP))
+@router.edited_message(F.chat.type.in_(_GROUP))  # tahrir qilingan xabarlar ham qulf tekshiruvidan o'tadi
 async def lock_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     # SkipHandler — qulf topilmasa keyingi router (filters.scan / commands) ishlashi uchun.
     if msg.from_user is None or msg.from_user.is_bot:

@@ -66,6 +66,9 @@ class Settings(BaseSettings):
 
     min_slide_ms: int = 400
     verify_timeout_min: int = 5
+    # initData auth_date yangiligi (replay himoyasi). 0 = o'chiq. Telegram 24h ruxsat beradi;
+    # biz qisqaroq (1 soat) — ushlangan initData abadiy qayta ishlatilmasligi uchun.
+    init_data_max_age_sec: int = 3600
 
     # Logging: level (DEBUG/INFO/WARNING) va format.
     # log_json=False → rangli console (dev); True → JSON qatorlar (prod, parse oson).

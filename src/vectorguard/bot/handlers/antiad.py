@@ -342,13 +342,16 @@ async def _grace_task(
 
 # ── Skaner ───────────────────────────────────────────────────────────────────
 
-@router.message(F.chat.type.in_(_GROUP), ~F.text.startswith("/"))
+# "/" dekorator filtri OLIB TASHLANDI (filters.scan bilan bir xil sabab) + TAHRIR qilingan
+# xabarlar ham skanerlanadi (post qilib, keyin reklamaga tahrirlash teshigini yopadi).
+@router.message(F.chat.type.in_(_GROUP))
+@router.edited_message(F.chat.type.in_(_GROUP))
 async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     text = msg.text or msg.caption or ""
 
-    # Caption-buyruqlarni keyingi routerlarga o'tkazamiz (filters.scan bilan bir xil naqsh).
+    # Faqat HAQIQIY buyruq (bot_command entity, offset 0) keyingi routerlarga o'tadi.
     ents = list(msg.entities or []) + list(msg.caption_entities or [])
-    if text.startswith("/") or any(e.type == "bot_command" and e.offset == 0 for e in ents):
+    if any(e.type == "bot_command" and e.offset == 0 for e in ents):
         raise SkipHandler
 
     # Oq ro'yxatdagi kanaldan (nomidan post yoki forward) → hech qachon reklama emas.

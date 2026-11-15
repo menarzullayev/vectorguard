@@ -28,6 +28,25 @@ def test_missing_hash_fails():
     assert validate_init_data("user=%7B%7D&auth_date=1700000000", bot_token=TEST_BOT_TOKEN) is False
 
 
+# ── auth_date yangiligi (replay himoyasi) ────────────────────────────────────
+
+def test_stale_auth_date_fails():
+    # To'g'ri HMAC, lekin auth_date juda eski (2023) → replay sifatida rad etiladi.
+    init = make_init_data(TEST_BOT_TOKEN, auth_date="1700000000")
+    assert validate_init_data(init, bot_token=TEST_BOT_TOKEN) is False
+
+
+def test_fresh_auth_date_passes():
+    # auth_date default = hozir (make_init_data) → o'tadi.
+    init = make_init_data(TEST_BOT_TOKEN)
+    assert validate_init_data(init, bot_token=TEST_BOT_TOKEN) is True
+
+
+def test_nonnumeric_auth_date_fails():
+    init = make_init_data(TEST_BOT_TOKEN, auth_date="not-a-number")
+    assert validate_init_data(init, bot_token=TEST_BOT_TOKEN) is False
+
+
 def test_empty_init_data_fails():
     assert validate_init_data("", bot_token=TEST_BOT_TOKEN) is False
 
