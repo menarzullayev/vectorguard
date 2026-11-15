@@ -155,6 +155,7 @@
     .res-ring { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
     .res-ring.ok { background: var(--ok-bg); } .res-ring.ok svg { fill: var(--ok); }
     .res-ring.err { background: var(--danger-bg); } .res-ring.err svg { fill: var(--danger); }
+    .res-ring.warn { background: rgba(245,158,11,.14); } .res-ring.warn svg { fill: #f59e0b; }
     .res-ring svg { width: 36px; height: 36px; }
     #screen-ok h2 { font-size: 19px; font-weight: 700; color: var(--ok); }
     #screen-error h2, #screen-noauth h2 { font-size: 18px; font-weight: 700; }
@@ -278,7 +279,8 @@
       btnSub: "Guruhga kirish uchun tugmani bosing",
       btnHuman: "Men robot emasman",
       mathSub: "Guruhga kirish uchun to'g'ri javobni tanlang:  {q} = ?",
-      mathWrong: "Noto'g'ri. Yana urinib ko'ring.",
+      wrongTitle: "Noto'g'ri javob",
+      mathWrong: "Yana urinib ko'ring.",
       okAnnounce: 'Tasdiqlandi',
     },
     ru: {
@@ -300,7 +302,8 @@
       btnSub: 'Нажмите кнопку, чтобы войти в группу',
       btnHuman: 'Я не робот',
       mathSub: 'Выберите правильный ответ:  {q} = ?',
-      mathWrong: 'Неверно. Попробуйте снова.',
+      wrongTitle: 'Неверный ответ',
+      mathWrong: 'Попробуйте снова.',
       okAnnounce: 'Подтверждено',
     },
     en: {
@@ -322,7 +325,8 @@
       btnSub: 'Tap the button to join the group',
       btnHuman: "I'm not a robot",
       mathSub: 'Pick the correct answer to join:  {q} = ?',
-      mathWrong: 'Wrong. Try again.',
+      wrongTitle: 'Incorrect answer',
+      mathWrong: 'Try again.',
       okAnnounce: 'Verified',
     },
   };
@@ -515,7 +519,7 @@
       });
       let json = {}; try { json = await res.json(); } catch (_) {}
       if (res.ok && json.ok) showSuccess();
-      else if (res.status === 403) showError(L.mathWrong || L.errServer);  // noto'g'ri javob → qayta urinish
+      else if (res.status === 403) showError(L.mathWrong || L.errServer, true, { title: L.wrongTitle, soft: true });  // noto'g'ri javob → yumshoq ekran
       else showError(res.status === 429 ? L.errFast : L.errServer);
     } catch (_) {
       showError(L.errNet);
@@ -559,9 +563,18 @@
     show('screen-ok');
     setTimeout(() => { try { tg.close(); } catch (_) {} }, 2200);
   }
-  function showError(msg, allowRetry = true) {
+  // opts.soft → noto'g'ri javob kabi "yumshoq" holat: amber ring + "?" ikonka + yumshoq sarlavha
+  // (tizim nosozligини bildiradigan qizil ⚠️ "Something went wrong" emas).
+  const ERR_ICON = 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z';
+  const SOFT_ICON = 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm1.07-7.75l-.9.92C12.45 12.9 12 13.5 12 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z';
+  function showError(msg, allowRetry = true, opts = {}) {
     haptic.error();
     $('errorMsg').textContent = msg;
+    $('txt-err-title').textContent = opts.title || L.errTitle;
+    const ring = document.querySelector('#screen-error .res-ring');
+    const path = ring.querySelector('svg path');
+    if (opts.soft) { ring.classList.remove('err'); ring.classList.add('warn'); path.setAttribute('d', SOFT_ICON); }
+    else { ring.classList.remove('warn'); ring.classList.add('err'); path.setAttribute('d', ERR_ICON); }
     $('retryBtn').style.display = allowRetry ? '' : 'none';
     show('screen-error');
     if (allowRetry) resetSlider();
