@@ -91,3 +91,93 @@ async def test_unknown_bot_returns_false(monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.setattr(registry, "_bots", {})  # bot yo'q
     assert await approve_join(TEST_BOT_ID, GID, 555) is False
+
+
+# ── A1: server-авторитет challenge (math) ────────────────────────────────────
+
+REAL_BOT = int(settings.bot_token.split(":", 1)[0])
+
+
+async def _seed_pending(nonce: str, answer: int | None):
+    """StaticPool in-memory DB — bir xil ulanish, bir xil loop (endpoint to'g'ridan)."""
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import StaticPool
+
+    from vectorguard.db.models import Base, Group, JoinRequest
+
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:", poolclass=StaticPool,
+        connect_args={"check_same_thread": False},
+    )
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    async with factory() as s:
+        s.add(Group(id=GID, title="T"))
+        s.add(JoinRequest(
+            group_id=GID, bot_id=REAL_BOT, user_id=555, full_name="T",
+            query_id="q-" + nonce, nonce=nonce, status="pending", challenge_answer=answer,
+        ))
+        await s.commit()
+    return engine, factory
+
+
+async def test_verify_wrong_answer_rejected(monkeypatch: pytest.MonkeyPatch):
+    from fastapi import HTTPException
+
+    import vectorguard.api.verify as vmod
+
+    engine, factory = await _seed_pending("nn-wrong", 12)
+    monkeypatch.setattr(vmod, "async_session_factory", factory)
+    body = vmod.VerifyRequest(
+        init_data=make_init_data(settings.bot_token), chat_id=GID,
+        bot_id=REAL_BOT, nonce="nn-wrong", slide_ms=500, answer=99,  # noto'g'ri
+    )
+    with pytest.raises(HTTPException) as e:
+        await vmod.verify(body)
+    assert e.value.status_code == 403
+    await engine.dispose()
+
+
+async def test_verify_missing_answer_rejected(monkeypatch: pytest.MonkeyPatch):
+    from fastapi import HTTPException
+
+    import vectorguard.api.verify as vmod
+
+    engine, factory = await _seed_pending("nn-missing", 12)
+    monkeypatch.setattr(vmod, "async_session_factory", factory)
+    body = vmod.VerifyRequest(
+        init_data=make_init_data(settings.bot_token), chat_id=GID,
+        bot_id=REAL_BOT, nonce="nn-missing", slide_ms=500,  # answer=None
+    )
+    with pytest.raises(HTTPException) as e:
+        await vmod.verify(body)
+    assert e.value.status_code == 403
+    await engine.dispose()
+
+
+async def test_join_request_generates_math_challenge(session, mock_bot):  # type: ignore[no-untyped-def]
+    import types
+
+    from sqlalchemy import select
+
+    from vectorguard.bot.handlers.join_request import handle_join_request
+    from vectorguard.db.models import JoinRequest
+
+    mock_bot.id = TEST_BOT_ID
+    gid = -1009999000
+    event = types.SimpleNamespace(
+        query_id="qq1",
+        chat=types.SimpleNamespace(id=gid, title="G"),
+        from_user=types.SimpleNamespace(id=777, username="u", first_name="F", last_name=None),
+        send_webapp=AsyncMock(),
+    )
+    await handle_join_request(event, mock_bot, session)
+    row = (
+        await session.execute(select(JoinRequest).where(JoinRequest.user_id == 777))
+    ).scalar_one()
+    assert row.challenge_answer is not None   # math default → server challenge yaratildi
+    assert row.status == "pending"
+    event.send_webapp.assert_awaited_once()
+    url = event.send_webapp.await_args.kwargs["web_app_url"]
+    assert "mode=math" in url and "q=" in url

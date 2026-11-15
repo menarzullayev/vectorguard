@@ -421,6 +421,7 @@ async def store_join_request(
     full_name: str,
     query_id: str,
     nonce: str,
+    challenge_answer: int | None = None,
 ) -> JoinRequest:
     req = JoinRequest(
         group_id=group_id,
@@ -430,6 +431,7 @@ async def store_join_request(
         full_name=full_name,
         query_id=query_id,
         nonce=nonce,
+        challenge_answer=challenge_answer,
     )
     session.add(req)
     await session.flush()

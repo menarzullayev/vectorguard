@@ -1,4 +1,5 @@
 import logging
+import secrets
 import urllib.parse
 
 from aiogram import Bot, Router
@@ -8,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
 from vectorguard.core.metrics import join_requests_total
-from vectorguard.db.models import Group
 from vectorguard.services.antiraid import antiraid
 from vectorguard.services.federation import enforce_check
 from vectorguard.services.verification import (
@@ -58,7 +58,19 @@ async def handle_join_request(event: ChatJoinRequest, bot: Bot, session: AsyncSe
     nonce = new_nonce()
 
     try:
-        await upsert_group(session, chat_id=event.chat.id, title=event.chat.title or "")
+        group = await upsert_group(session, chat_id=event.chat.id, title=event.chat.title or "")
+        # Captcha turi — DEFAULT endi `math` (server-авторитет), `slider`/`button` emas:
+        # ular challenge'ni server tomonda tekshirmaydi (klient yolg'on gapira oladi).
+        mode = group.captcha_mode if group.captcha_mode else "math"
+        if mode not in _CAPTCHA_MODES:
+            mode = "math"
+        # Math rejimida challenge'ni SERVERDA yaratamiz va javobni DB'ga yozamiz. Klientga
+        # faqat SAVOL (`q`) beriladi; to'g'riligini verify server tomonda hal qiladi.
+        challenge_answer: int | None = None
+        question: str | None = None
+        if mode == "math":
+            a, b = 2 + secrets.randbelow(8), 2 + secrets.randbelow(8)
+            challenge_answer, question = a + b, f"{a}+{b}"
         await store_join_request(
             session,
             group_id=event.chat.id,
@@ -68,43 +80,36 @@ async def handle_join_request(event: ChatJoinRequest, bot: Bot, session: AsyncSe
             full_name=full_name,
             query_id=query_id,
             nonce=nonce,
+            challenge_answer=challenge_answer,
         )
         await session.commit()
     except IntegrityError:
         # Telegram bir xil update'ni qayta yubordi (retry) — query_id/nonce unique
-        # cheklovga urildi. Birinchi urinishda slider allaqachon yuborilgan → toza chiqamiz.
+        # cheklovga urildi. Birinchi urinishda challenge allaqachon yuborilgan → toza chiqamiz.
         await session.rollback()
         log.info("duplicate join_request (Telegram retry) query_id=%s user=%s", query_id, user.id)
         return
 
-    # Per-guruh captcha turi + auto-antiraid aniqlash
-    grp = await session.get(Group, event.chat.id)
-    mode = (grp.captcha_mode if grp and grp.captcha_mode else "slider")
-    if mode not in _CAPTCHA_MODES:
-        mode = "slider"
     # Raid aniqlash: auto yoqilgan bo'lsa va oynada juda ko'p join bo'lsa → antiraid'ni yoqamiz
     raid = antiraid.record_join(event.chat.id)
-    if raid and grp and grp.antiraid_auto:
+    if raid and group.antiraid_auto:
         antiraid.activate(event.chat.id)
         log.warning("AUTO antiraid activated group=%s", event.chat.id)
 
     # WebApp URL: chat_id + bot_id + nonce + verify endpoint + captcha mode
-    # gn (guruh nomi) + to (timeout daqiqa) — WebApp UX konteksti (avatar/nom/countdown).
-    webapp_url = (
-        settings.webapp_url
-        + "?"
-        + urllib.parse.urlencode(
-            {
-                "cid": event.chat.id,
-                "bid": bot_id,
-                "n": nonce,
-                "verify_url": settings.verify_url,
-                "mode": mode,
-                "gn": event.chat.title or "",
-                "to": settings.verify_timeout_min,
-            }
-        )
-    )
+    # gn (guruh nomi) + to (timeout daqiqa) + q (server math savoli, math rejimida).
+    params: dict[str, object] = {
+        "cid": event.chat.id,
+        "bid": bot_id,
+        "n": nonce,
+        "verify_url": settings.verify_url,
+        "mode": mode,
+        "gn": event.chat.title or "",
+        "to": settings.verify_timeout_min,
+    }
+    if question is not None:
+        params["q"] = question
+    webapp_url = settings.webapp_url + "?" + urllib.parse.urlencode(params)
 
     join_requests_total.labels(result="pending").inc()
 

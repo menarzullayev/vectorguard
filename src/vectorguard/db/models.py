@@ -133,6 +133,10 @@ class JoinRequest(Base):
     # Milliseconds user spent dragging — anti-cheat
     slide_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
+    # Server-авторитет challenge javobi (math rejimi). Serverда yaratiladi, verify'da
+    # yuborilgan javob SHUNGA solishtiriladi — klient "to'g'ri" deb o'zi qaror qila olmaydi.
+    challenge_answer: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

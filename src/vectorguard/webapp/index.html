@@ -499,7 +499,7 @@
   }
 
   // ── Verify POST ──────────────────────────────────────────────────────────────
-  async function submitVerify(slideMs) {
+  async function submitVerify(slideMs, answer) {
     try {
       const res = await fetch(verifyUrl, {
         method: 'POST',
@@ -510,10 +510,12 @@
           bot_id: parseInt(botId, 10),
           nonce: nonce,
           slide_ms: slideMs,
+          answer: (answer === undefined ? null : answer),  // math: tanlangan javob (server tekshiradi)
         }),
       });
       let json = {}; try { json = await res.json(); } catch (_) {}
       if (res.ok && json.ok) showSuccess();
+      else if (res.status === 403) showError(L.mathWrong || L.errServer);  // noto'g'ri javob → qayta urinish
       else showError(res.status === 429 ? L.errFast : L.errServer);
     } catch (_) {
       showError(L.errNet);
@@ -536,14 +538,15 @@
       if (sub) sub.textContent = L.btnSub;
       host.appendChild(mk(L.btnHuman, 'primary', () => submitVerify(Date.now() - shownAt)));
     } else {
-      const a = 2 + Math.floor(Math.random() * 8), c = 2 + Math.floor(Math.random() * 8), ans = a + c;
-      if (sub) sub.textContent = L.mathSub.replace('{q}', a + ' + ' + c);
-      const opts = [ans, ans + 1, ans - 1, ans + 2];
+      // math — SAVOL serverdan (`q`). To'g'riligini SERVER hal qiladi; biz tanlangan javobni
+      // yuboramiz (klient o'zi "to'g'ri" deb qaror qila olmaydi). Variantlarni savoldan tuzamiz.
+      const q = (params.get('q') || '').trim();
+      const mm = q.match(/^(\d+)\s*\+\s*(\d+)$/);
+      const ans = mm ? (parseInt(mm[1], 10) + parseInt(mm[2], 10)) : NaN;
+      if (sub) sub.textContent = L.mathSub.replace('{q}', q.replace('+', ' + ') || '?');
+      const opts = Number.isFinite(ans) ? [ans, ans + 1, ans - 1, ans + 2] : [1, 2, 3, 4];
       for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
-      opts.forEach(o => host.appendChild(mk(String(o), '', (e) => {
-        if (o === ans) submitVerify(Date.now() - shownAt);
-        else { e.target.classList.add('wrong'); haptic.error(); setTimeout(() => e.target.classList.remove('wrong'), 500); }
-      })));
+      opts.forEach(o => host.appendChild(mk(String(o), '', () => submitVerify(Date.now() - shownAt, o))));
     }
   }
   if (captchaMode === 'button' || captchaMode === 'math') { $('chip').style.marginTop = '20px'; setupChallenge(captchaMode); }
