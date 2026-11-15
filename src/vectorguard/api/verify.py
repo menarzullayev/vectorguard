@@ -62,6 +62,9 @@ class VerifyRequest(BaseModel):
     bot_id: int
     nonce: str
     slide_ms: int
+    # Math rejimi: foydalanuvchi tanlagan javob. Server DB'dagi challenge_answer bilan
+    # solishtiradi (klient to'g'riligini o'zi hal qila olmaydi).
+    answer: int | None = None
 
 
 @router.post("/verify")
@@ -107,6 +110,14 @@ async def verify(body: VerifyRequest) -> dict[str, bool]:
         if req.user_id != user_id or req.bot_id != body.bot_id or req.group_id != body.chat_id:
             log.warning("Nonce mismatch: nonce=%s user=%s bot=%s", body.nonce, user_id, body.bot_id)
             raise HTTPException(status_code=403, detail="Nonce mismatch")
+
+        # Server-авторитет challenge (math): javob serverда yaratilgan va DB'da saqlangan.
+        # Yuborilgan javob mos kelmasa — rad. Bu "klient slide_ms yuborib o'tib ketish"
+        # teshigini yopadi (challenge saqlangan bo'lsa, uni yechish MAJBURIY).
+        if req.challenge_answer is not None and body.answer != req.challenge_answer:
+            log.info("Wrong challenge answer: user=%s group=%s", user_id, body.chat_id)
+            verify_total.labels(result="wrong_answer").inc()
+            raise HTTPException(status_code=403, detail="Wrong answer")
 
         # 5b. Fedban re-check (TOCTOU) — pending (slider) oynasida fban qilingan bo'lishi
         # mumkin. Async on_chat_member net'iga tayanmasdan shu yerda rad etamiz. W6.
