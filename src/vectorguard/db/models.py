@@ -421,6 +421,27 @@ class CloneBot(Base):
     )
 
 
+class Payment(Base):
+    """Stars to'lov yozuvi (ledger) — idempotentlik (dedupe) va refund uchun.
+
+    `charge_id` (telegram_payment_charge_id) UNIQUE: qayta yuborilgan successful_payment
+    ikkinchi marta tarif bermaydi. refundStarPayment uchun ham shu charge_id kerak.
+    """
+
+    __tablename__ = "payments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    charge_id: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    tier: Mapped[str] = mapped_column(String(12))
+    amount_stars: Mapped[int] = mapped_column(Integer)
+    refunded: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class BizConnection(Base):
     """Telegram Business ulanishi — `.ad` on-behalf handler uchun.
 
