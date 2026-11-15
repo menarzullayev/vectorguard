@@ -32,6 +32,9 @@ from vectorguard.db.models import Connection
         ("g:home", None),               # uy tugmasi — guruhga bog'liq emas
         ("help:cat:bans", None),        # panel emas
         ("pv:full", None),              # "p:" bilan boshlanmaydi (startswith)
+        ("p:stats: -1001", None),       # bo'shliqli id → parse bo'lmaydi (soxta)
+        ("ts:-1_001:5", None),          # pastki chiziqli id → soxta
+        ("ts:²:5", None),          # `²` .isdigit()=True lekin int() yiqiladi → None
     ],
 )
 def test_panel_group_id(data: str, expected: int | None) -> None:
@@ -64,6 +67,25 @@ async def test_panel_middleware_allows_admin(mock_bot) -> None:
     out = await mw(handler, _cq("p:stats:-100500", 7, mock_bot), {"bot": mock_bot})
     assert out == "HANDLED"
     handler.assert_awaited_once()
+
+
+async def test_panel_middleware_blocks_forged_unparseable(mock_bot) -> None:
+    """Soxta/buzilgan gated callback (guruh id parse bo'lmaydi) → FAIL-CLOSED rad."""
+    mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))
+    handler = AsyncMock(return_value="HANDLED")
+    mw = panel.PanelAuthMiddleware()
+    out = await mw(handler, _cq("ts:-1_001:5", 7, mock_bot), {"bot": mock_bot})
+    assert out is None                       # handler chaqirilmadi
+    handler.assert_not_awaited()
+    mock_bot.get_chat_member.assert_not_awaited()  # admin tekshiruvigacha yetmadi
+
+
+async def test_panel_middleware_allows_home(mock_bot) -> None:
+    """g:home guruhsiz — authz shart emas, o'tadi."""
+    handler = AsyncMock(return_value="HANDLED")
+    mw = panel.PanelAuthMiddleware()
+    out = await mw(handler, _cq("g:home", 999, mock_bot), {"bot": mock_bot})
+    assert out == "HANDLED"
 
 
 async def test_panel_middleware_ignores_non_panel(mock_bot) -> None:

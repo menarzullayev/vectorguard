@@ -1,7 +1,11 @@
 """Kontent filtrlari — FilterCache + _has_link."""
 
+import types
 from datetime import UTC, datetime
+from unittest.mock import AsyncMock
 
+import pytest
+from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.types import Chat, Message, MessageEntity
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -116,3 +120,39 @@ async def test_scan_trigger_replies(session: AsyncSession, mock_bot):  # type: i
     )
     await scan(msg, mock_bot, session)
     assert answered and "qoidalarga" in answered[0]
+
+
+async def test_scan_slash_noncommand_still_filtered(session: AsyncSession, mock_bot):  # type: ignore[no-untyped-def]
+    """ "/" bilan boshlangan (lekin HAQIQIY buyruq EMAS) spam xabar endi filtrdan o'tmaydi.
+    Oldin `~F.text.startswith("/")` tufayli butunlay bypass bo'lardi. """
+    from vectorguard.bot.handlers.filters import filter_cache, scan
+
+    session.add(Group(id=-7795, title="T", blocklist_action="delete"))
+    session.add(BlacklistWord(group_id=-7795, word="spamword"))
+    await session.commit()
+    filter_cache.invalidate(-7795)
+    mock_bot.get_chat_member = AsyncMock(return_value=types.SimpleNamespace(status="member"))
+    mock_bot.delete_message = AsyncMock()
+    msg = types.SimpleNamespace(
+        text="/ arzon spamword bor", caption=None, document=None,
+        entities=None, caption_entities=None,
+        chat=types.SimpleNamespace(id=-7795), message_id=5,
+        from_user=types.SimpleNamespace(id=1, username=None, full_name="U"),
+    )
+    await scan(msg, mock_bot, session)
+    mock_bot.delete_message.assert_awaited()  # bypass yo'q → o'chirildi
+
+
+async def test_scan_real_command_skipped(session: AsyncSession, mock_bot):  # type: ignore[no-untyped-def]
+    """HAQIQIY buyruq (bot_command entity, offset 0) skanerdan o'tkazib yuboriladi."""
+    from vectorguard.bot.handlers.filters import scan
+
+    msg = types.SimpleNamespace(
+        text="/ban 123", caption=None, document=None,
+        entities=[types.SimpleNamespace(type="bot_command", offset=0, length=4)],
+        caption_entities=None,
+        chat=types.SimpleNamespace(id=-7796), message_id=6,
+        from_user=types.SimpleNamespace(id=1, username=None, full_name="U"),
+    )
+    with pytest.raises(SkipHandler):
+        await scan(msg, mock_bot, session)

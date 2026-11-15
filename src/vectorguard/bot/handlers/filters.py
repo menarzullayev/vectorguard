@@ -160,15 +160,19 @@ async def _apply_block_action(
         await _log(session, msg.chat.id, 0, uid, "block_del", reason)
 
 
-# Barcha non-buyruq guruh xabarlari (media ham — file:/name:/username: matcherlar uchun).
-@router.message(F.chat.type.in_(_GROUP), ~F.text.startswith("/"))
+# Barcha guruh xabarlari (media ham — file:/name:/username: matcherlar uchun) + TAHRIR qilinganlar.
+# MUHIM: `~F.text.startswith("/")` dekoratorini OLIB TASHLADIK — aks holda "/" bilan boshlangan
+# (lekin haqiqiy buyruq BO'LMAGAN, masalan "/ reklama t.me/spam") xabarlar skanerni butunlay
+# chetlab o'tardi. Endi faqat HAQIQIY buyruq (bot_command entity, offset 0) o'tkazib yuboriladi.
+@router.message(F.chat.type.in_(_GROUP))
+@router.edited_message(F.chat.type.in_(_GROUP))
 async def scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
-    text = msg.text or msg.caption or ""
-    # Caption-buyruqlar (media caption "/report") ni keyingi routerga o'tkazamiz —
-    # scan None qaytarsa propagatsiya to'xtardi va buyruq yutilardi. SkipHandler → davom.
+    # Haqiqiy buyruqlar (bot_command entity) keyingi routerga o'tadi (SkipHandler). Matn
+    # "/" bilan boshlanib, lekin entity bo'lmasa — bu buyruq EMAS, skanerdan o'tadi.
     ents = list(msg.entities or []) + list(msg.caption_entities or [])
-    if text.startswith("/") or any(e.type == "bot_command" and e.offset == 0 for e in ents):
+    if any(e.type == "bot_command" and e.offset == 0 for e in ents):
         raise SkipHandler
+    text = msg.text or msg.caption or ""
     # Oq ro'yxatdagi kanaldan (post/forward) → link/forward filtridan ozod.
     if await is_allowed_origin(session, msg):
         raise SkipHandler
