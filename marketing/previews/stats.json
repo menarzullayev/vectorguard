@@ -1,0 +1,9 @@
+{
+  "_source": "prod vectorguard.db (read-only), 2026-07-03 .. 2026-11-27, 15 groups. join_requests: approved 878, timeout 1523, handoff 5, queued 1 (2407 total). mod_logs: ad_selfdel 146 + ad_del 3.",
+  "total": "2 407",
+  "conv": "36",
+  "blocked": "1 523",
+  "blocked_floor": "1 500",
+  "ads": "149",
+  "week": "34"
+}

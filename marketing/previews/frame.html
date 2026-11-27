@@ -1,0 +1,128 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+:root{--navy:#0B1220;--indigo:#1E1B4B;--cyan:#22D3EE;--green:#22C55E;--red:#EF4444;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--soft:#F1F5F9}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:390px;height:844px;overflow:hidden;background:var(--navy);font-family:Manrope,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.canvas{position:relative;width:390px;height:844px;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% 0%,#312E81 0%,#1E1B4B 38%,#0B1220 78%)}
+.canvas:before{content:"";position:absolute;inset:0;opacity:.18;
+  background-image:linear-gradient(rgba(148,163,184,.25) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.25) 1px,transparent 1px);
+  background-size:26px 26px;mask-image:radial-gradient(80% 50% at 50% 20%,#000,transparent)}
+.brand{position:absolute;left:24px;top:30px;display:flex;align-items:center;gap:8px;color:#E2E8F0;font-weight:700;font-size:14px;letter-spacing:.2px}
+.brand img{width:26px;height:26px}
+.owl{position:absolute;right:20px;top:16px;width:64px;height:64px;filter:drop-shadow(0 6px 18px rgba(34,211,238,.35))}
+.copy{position:absolute;left:24px;right:24px;top:96px}
+h1{color:#fff;font-weight:800;font-size:35px;line-height:1.08;letter-spacing:-.6px}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin-top:12px;color:#C7D2FE;font-size:15px;line-height:1.4;font-weight:500}
+.phone{position:absolute;left:50%;transform:translateX(-50%);top:262px;width:306px;height:640px;border-radius:46px;
+  background:#0F172A;padding:9px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1.5px rgba(148,163,184,.35),inset 0 0 0 1px rgba(255,255,255,.06)}
+.screen{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:#EFEFF4}
+.notch{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:88px;height:24px;border-radius:14px;background:#0F172A;z-index:5}
+.status{height:40px}
+/* captcha card (replica of webapp/index.html) */
+.cap{margin:26px 14px 0;background:#fff;border-radius:24px;padding:18px 16px;box-shadow:0 10px 30px rgba(15,23,42,.08)}
+.ctx{display:flex;gap:10px;align-items:center}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;background:linear-gradient(135deg,#d946ef,#be185d)}
+.ctx small{display:block;color:var(--muted);font-size:11px}.ctx b{font-size:14px;color:var(--ink)}
+.lock{width:54px;height:54px;border-radius:50%;margin:22px auto 12px;background:#DBEAFE;display:grid;place-items:center;font-size:24px}
+.cap h3{text-align:center;font-size:19px;font-weight:800;color:var(--ink)}
+.cap p{text-align:center;color:var(--muted);font-size:12px;margin-top:6px;line-height:1.35}
+.slider{position:relative;margin:18px 0 12px;height:52px;border-radius:26px;background:#F1F5F9;overflow:hidden}
+.slider .fill{position:absolute;left:0;top:0;bottom:0;width:42%;border-radius:26px;background:linear-gradient(90deg,#BFDBFE,#93C5FD)}
+.slider .knob{position:absolute;top:4px;left:calc(42% - 48px);width:44px;height:44px;border-radius:50%;background:#2481CC;color:#fff;display:grid;place-items:center;font-size:20px;box-shadow:0 4px 14px rgba(36,129,204,.45)}
+.slider span{position:absolute;right:18px;top:15px;color:#94A3B8;font-weight:700;font-size:14px}
+.badge{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px}
+.chip{background:#F1F5F9;border-radius:12px;padding:4px 9px;font-weight:700}
+/* chat */
+.chathead{background:#fff;padding:44px 16px 10px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.chathead .av{width:34px;height:34px;font-size:14px;background:linear-gradient(135deg,#6366F1,#22D3EE)}
+.chathead b{font-size:14px;color:var(--ink)}.chathead small{display:block;font-size:11px;color:var(--muted)}
+.msgs{padding:12px 10px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(#E9EEF5,#DFE7F1);height:100%}
+.m{max-width:86%;background:#fff;border-radius:16px 16px 16px 4px;padding:8px 11px;font-size:12px;line-height:1.35;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.m .n{font-weight:800;font-size:11px;margin-bottom:2px}
+.m.me{align-self:flex-end;background:#DCFCE7;border-radius:16px 16px 4px 16px}
+.m.spam{position:relative;opacity:.55;border:1.5px dashed var(--red);text-decoration:line-through;text-decoration-color:rgba(239,68,68,.7)}
+.m.spam:after{content:"✕";color:#fff;font-weight:800;position:absolute;right:-10px;top:-10px;background:var(--red);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:12px;text-decoration:none}
+.m.bot{background:#EEF2FF;border:1px solid #C7D2FE}
+.m.bot .n{color:#4F46E5}
+.pill{align-self:center;background:rgba(15,23,42,.55);color:#fff;font-size:11px;font-weight:700;border-radius:12px;padding:5px 10px}
+/* dashboard */
+.dash{padding:46px 14px 0}
+.dash .back{color:#2481CC;font-size:13px;font-weight:700}
+.dash h2{font-size:20px;font-weight:800;color:var(--ink);margin:10px 0 12px;line-height:1.15}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat{background:#fff;border-radius:16px;padding:14px 12px}
+.stat .v{font-size:24px;font-weight:800;color:var(--ink)}
+.stat .l{font-size:11px;color:var(--muted);margin-top:2px}
+.stat.hi{background:linear-gradient(135deg,#ECFEFF,#F0FDF4);outline:1.5px solid #A7F3D0}
+.card{background:#fff;border-radius:16px;padding:14px;margin-top:10px}
+.card .t{font-size:12px;color:var(--muted);font-weight:700}
+.btns{display:flex;gap:6px;margin-top:10px}
+.btns div{flex:1;border-radius:12px;color:#fff;font-weight:800;font-size:12px;text-align:center;padding:11px 0}
+.btns .sel{outline:3px solid #A5B4FC;outline-offset:2px;transform:scale(1.04)}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--soft);font-size:12px;color:#334155}
+.row:last-child{border:0}
+.tg{width:38px;height:22px;border-radius:11px;background:#CBD5E1;position:relative}
+.tg:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.tg.on{background:#2481CC}.tg.on:after{left:19px}
+.val{background:var(--soft);border-radius:8px;padding:4px 8px;font-weight:700}
+/* langs */
+.lang{margin:12px 14px 0;background:#fff;border-radius:18px;padding:14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.lang .f{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(135deg,#6366F1,#22D3EE)}.lang b{font-size:15px;color:var(--ink)}.lang small{display:block;color:var(--muted);font-size:11px}
+.lang .ok{margin-left:auto;width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:800}
+.lang.act{outline:2px solid #22D3EE}
+</style></head>
+<body><div class="canvas" id="c"></div>
+<script>
+/*DATA*/
+const D = window.DATA, C = D.copy, U = C.ui, S = D.stats;
+const fill = s => s.replace(/\{(\w+)\}/g, (_, k) => S[k] ?? _);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const f = C.frames[D.frame];
+// Highlight the part of the headline after "?" (the owl's punchline), else the last word.
+function headline(h){
+  const i = h.indexOf("?");
+  if (i > 0 && i < h.length - 1) return esc(h.slice(0, i + 1)) + " <em>" + esc(h.slice(i + 1).trim()) + "</em>";
+  const p = h.lastIndexOf(" ");
+  return esc(h.slice(0, p)) + " <em>" + esc(h.slice(p + 1)) + "</em>";
+}
+const ini = esc([...C.group][0]);
+const screens = {
+  captcha: () => `<div class="status"></div><div class="cap">
+      <div class="ctx"><div class="av">${ini}</div><div><small>${esc(U.ctxJoin)}</small><b>${esc(C.group)}</b></div></div>
+      <div class="lock">🔒</div><h3>${esc(U.mainTitle)}</h3><p>${esc(U.mainSub)}</p>
+      <div class="slider"><div class="fill"></div><div class="knob">→</div><span>${esc(U.slide)} ›››</span></div>
+      <div class="badge"><span>🛡 ${esc(U.badge)}</span><span class="chip">⏱ 4:32</span></div></div>`,
+  antiad: () => `<div class="chathead"><div class="av">${ini}</div><div><b>${esc(C.group)}</b><small>1 284 ${esc(U.members)}</small></div></div>
+    <div class="msgs">
+      <div class="m"><div class="n" style="color:#0EA5E9">${esc(U.chatUser1)}</div>${esc(U.chatMsg1)}</div>
+      <div class="m me">${esc(U.chatMsg2)}</div>
+      <div class="m spam"><div class="n" style="color:#DC2626">${esc(U.spammer)}</div>${esc(U.spamText)}</div>
+      <div class="m bot"><div class="n">VectorGuard</div>${esc(U.adWarn)}</div>
+      <div class="pill">${esc(U.adDone)}</div></div>`,
+  panel: () => `<div class="dash"><div class="back">${esc(U.back)}</div><h2>${esc(C.group)}</h2>
+      <div class="grid">${U.stats.map((s, i) => `<div class="stat${i === 2 ? " hi" : ""}"><div class="v">${esc(fill(s[0]))}</div><div class="l">${esc(s[1])}</div></div>`).join("")}</div>
+      <div class="card"><div class="t">${esc(U.presetTitle)}</div><div class="btns">
+        <div style="background:#059669">🟢 ${esc(U.soft)}</div><div style="background:#2481CC">🟡 ${esc(U.medium)}</div><div style="background:#DC2626">🔴 ${esc(U.strict)}</div></div></div></div>`,
+  preset: () => `<div class="dash"><div class="back">${esc(U.back)}</div><h2>${esc(C.group)}</h2>
+      <div class="card"><div class="t">${esc(U.presetTitle)}</div><div class="btns">
+        <div style="background:#059669">🟢 ${esc(U.soft)}</div><div class="sel" style="background:#2481CC">🟡 ${esc(U.medium)}</div><div style="background:#DC2626">🔴 ${esc(U.strict)}</div></div></div>
+      <div class="card">${U.presetRows.map(r => `<div class="row"><span>${esc(r[0])}</span>${
+        r[1] === "on" ? '<div class="tg on"></div>' : r[1] === "off" ? '<div class="tg"></div>' : `<span class="val">${esc(r[1])}</span>`}</div>`).join("")}</div></div>`,
+  langs: () => `<div class="status"></div><div style="height:30px"></div>${U.langDemo.map((l, i) => `<div class="lang${i === D.langIndex ? " act" : ""}">
+      <div class="f">${l[0]}</div><div><b>${esc(l[1])}</b><small>${esc(C.group)}</small></div><div class="ok">✓</div></div>`).join("")}
+      <div class="cap" style="margin-top:16px"><div class="slider" style="margin:0"><div class="fill" style="width:100%;background:linear-gradient(90deg,#BBF7D0,#86EFAC)"></div><div class="knob" style="left:calc(100% - 48px);background:#22C55E">✓</div></div>
+      <p style="margin-top:10px;font-weight:700;color:#16A34A">${esc(U.okTitle)} ${esc(U.okSub)}</p></div>`,
+};
+document.getElementById("c").innerHTML = `
+  <div class="brand">VectorGuard</div>
+  <img class="owl" src="${D.owl}">
+  <div class="copy"><h1>${headline(f.h)}</h1><div class="sub">${esc(fill(f.s))}</div></div>
+  <div class="phone"><div class="screen"><div class="notch"></div>${screens[D.frame]()}</div></div>`;
+window.READY = document.fonts.ready.then(() => true);
+</script></body></html>

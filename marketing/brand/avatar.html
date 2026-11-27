@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  html,body{margin:0;width:640px;height:640px;overflow:hidden}
+  /* Telegram crops avatars to a circle: keep the mark inside the central ~80%. */
+  .bg{width:640px;height:640px;display:grid;place-items:center;
+      background:radial-gradient(circle at 50% 42%,#3730A3 0%,#1E1B4B 48%,#0B1220 100%)}
+  img{width:740px;height:740px;margin-top:-18px}
+</style></head>
+<body><div class="bg"><img src="owl.svg"></div>
+<script>window.READY = Promise.resolve(true);</script></body></html>

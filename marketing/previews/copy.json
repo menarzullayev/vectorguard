@@ -1,0 +1,102 @@
+{
+  "_note": "Headlines speak in the Guardian Owl's voice (decision P10). In-phone UI strings are copied from the real bot (webapp/index.html I18N, i18n antiad_*/oc_*). Numbers come from stats.json.",
+  "uz": {
+    "group": "IT Hamjamiyat",
+    "frames": {
+      "captcha": {"h": "Botlar uchun eshik yopiq", "s": "Har yangi a'zo bir necha soniyalik tekshiruvdan o'tadi. {blocked_floor}+ shubhali so'rov eshikda qoldi."},
+      "antiad":  {"h": "Reklamachi? Kechirasiz, kirish yo'q", "s": "Reklama va spam avtomatik tozalanadi — {ads} ta xabar allaqachon o'chdi."},
+      "panel":   {"h": "Men hammasini ko'raman", "s": "Kim kirdi, kim to'xtatildi — hammasi qulay panelda."},
+      "preset":  {"h": "Sozlash? Bitta tugma", "s": "Yumshoq, O'rta yoki Qattiq — 1 daqiqada himoya."},
+      "langs":   {"h": "Men 3 tilda gaplashaman", "s": "A'zolaringiz hammasini o'z tilida ko'radi."}
+    },
+    "video": {
+      "door": "Eshikda men turaman",
+      "bot": "Botmisan? Kirish yo'q.",
+      "human": "Odammisan? Marhamat!",
+      "end": "Guruhingiz qo'riqchisi"
+    },
+    "ui": {
+      "ctxJoin": "Siz qo'shilmoqchisiz", "mainTitle": "Tasdiqlang va kiring",
+      "mainSub": "Odam ekaningizni bildirish uchun tugmani oxirigacha suring", "slide": "Suring",
+      "badge": "Telegram himoyasi", "okTitle": "Xush kelibsiz!", "okSub": "Siz guruhga qabul qilindingiz.",
+      "members": "a'zo", "spammer": "Super Daromad", "spamText": "💸 Kuniga 500$ ishlang! Batafsil: t.me/+xxxx",
+      "adWarn": "⚠️ Super Daromad, bu xabar reklama sifatida baholandi. 30 soniya ichida o'zingiz o'chiring — shunda hech qanday chora ko'rilmaydi.",
+      "adDone": "🛡 Super Daromad — reklama xabari o'chirildi.",
+      "chatMsg1": "Salom! Ertangi uchrashuv soat nechada?", "chatMsg2": "18:00 da, ofisda 👍",
+      "chatUser1": "Dilnoza", "chatUser2": "Jasur",
+      "groups": "Guruhlaringiz", "back": "‹ Guruhlar",
+      "stats": [["{total}", "Jami so'rov"], ["{conv}%", "Konversiya"], ["{blocked}", "To'xtatilgan"], ["{week}", "7 kun kirish"]],
+      "presetTitle": "Himoya preseti", "soft": "Yumshoq", "medium": "O'rta", "strict": "Qattiq",
+      "presetRows": [["Tekshiruv muddati", "5 min"], ["Anti-reklama", "on"], ["Link filtri", "off"], ["Service xabar tozalash", "on"]],
+      "langDemo": [["UZ", "Tasdiqlang va kiring"], ["RU", "Подтвердите вход"], ["EN", "Verify to join"]],
+      "ocChallenge": "🛡 Aziz, guruhga xush kelibsiz! Bot emasligingizni tasdiqlang:", "ocQ": "7 + 5 = ?",
+      "joinName": "Aziz", "botName": "Spam_Bot_777"
+    }
+  },
+  "ru": {
+    "group": "IT Сообщество",
+    "frames": {
+      "captcha": {"h": "Ботам вход закрыт", "s": "Каждый новый участник проходит проверку за пару секунд. {blocked_floor}+ подозрительных заявок остались за дверью."},
+      "antiad":  {"h": "Реклама? Извините, не пущу", "s": "Реклама и спам удаляются автоматически — уже {ads} сообщений."},
+      "panel":   {"h": "Я вижу всё", "s": "Кто вошёл, кто остановлен — всё в удобной панели."},
+      "preset":  {"h": "Настройка? Одна кнопка", "s": "Мягкий, Средний или Строгий — защита за 1 минуту."},
+      "langs":   {"h": "Я говорю на 3 языках", "s": "Участники видят всё на своём языке."}
+    },
+    "video": {
+      "door": "У двери стою я",
+      "bot": "Бот? Вход закрыт.",
+      "human": "Человек? Добро пожаловать!",
+      "end": "Страж вашей группы"
+    },
+    "ui": {
+      "ctxJoin": "Вы вступаете в", "mainTitle": "Подтвердите вход",
+      "mainSub": "Потяните кнопку до конца, чтобы подтвердить, что вы человек", "slide": "Потяните",
+      "badge": "Защита Telegram", "okTitle": "Добро пожаловать!", "okSub": "Вы приняты в группу.",
+      "members": "участников", "spammer": "Супер Доход", "spamText": "💸 Зарабатывай 500$ в день! Подробнее: t.me/+xxxx",
+      "adWarn": "⚠️ Супер Доход, это сообщение расценено как реклама. Удалите его сами в течение 30 сек — тогда никаких мер не будет.",
+      "adDone": "🛡 Супер Доход — рекламное сообщение удалено.",
+      "chatMsg1": "Привет! Во сколько завтра встреча?", "chatMsg2": "В 18:00, в офисе 👍",
+      "chatUser1": "Анна", "chatUser2": "Тимур",
+      "groups": "Ваши группы", "back": "‹ Группы",
+      "stats": [["{total}", "Всего заявок"], ["{conv}%", "Конверсия"], ["{blocked}", "Остановлено"], ["{week}", "Вступили за 7 дней"]],
+      "presetTitle": "Пресет защиты", "soft": "Мягкий", "medium": "Средний", "strict": "Строгий",
+      "presetRows": [["Время проверки", "5 мин"], ["Антиреклама", "on"], ["Фильтр ссылок", "off"], ["Очистка служебных", "on"]],
+      "langDemo": [["UZ", "Tasdiqlang va kiring"], ["RU", "Подтвердите вход"], ["EN", "Verify to join"]],
+      "ocChallenge": "🛡 Азиз, добро пожаловать! Подтвердите, что вы не бот:", "ocQ": "7 + 5 = ?",
+      "joinName": "Азиз", "botName": "Spam_Bot_777"
+    }
+  },
+  "en": {
+    "group": "IT Community",
+    "frames": {
+      "captcha": {"h": "Bots? The door is closed", "s": "Every new member passes a quick check in seconds. {blocked_floor}+ suspicious requests stayed outside."},
+      "antiad":  {"h": "Ads? Sorry, not on my watch", "s": "Ads and spam are cleaned up automatically — {ads} messages gone already."},
+      "panel":   {"h": "I see everything", "s": "Who joined, who was stopped — all in one clean panel."},
+      "preset":  {"h": "Setup? One tap", "s": "Soft, Medium or Strict — protected in a minute."},
+      "langs":   {"h": "I speak 3 languages", "s": "Members see everything in their own language."}
+    },
+    "video": {
+      "door": "I guard the door",
+      "bot": "A bot? No entry.",
+      "human": "A human? Welcome in!",
+      "end": "Your group's guardian"
+    },
+    "ui": {
+      "ctxJoin": "You're joining", "mainTitle": "Verify to join",
+      "mainSub": "Slide the button all the way to prove you are human", "slide": "Slide",
+      "badge": "Secured by Telegram", "okTitle": "Welcome!", "okSub": "You have been admitted to the group.",
+      "members": "members", "spammer": "Easy Money", "spamText": "💸 Earn $500 a day! Details: t.me/+xxxx",
+      "adWarn": "⚠️ Easy Money, this message was flagged as an ad. Delete it yourself within 30s — then nothing happens.",
+      "adDone": "🛡 Easy Money — ad message removed.",
+      "chatMsg1": "Hi! What time is the meetup tomorrow?", "chatMsg2": "18:00 at the office 👍",
+      "chatUser1": "Emma", "chatUser2": "Leo",
+      "groups": "Your groups", "back": "‹ Groups",
+      "stats": [["{total}", "Total requests"], ["{conv}%", "Conversion"], ["{blocked}", "Stopped"], ["{week}", "Joined in 7 days"]],
+      "presetTitle": "Protection preset", "soft": "Soft", "medium": "Medium", "strict": "Strict",
+      "presetRows": [["Verification time", "5 min"], ["Anti-ad", "on"], ["Link filter", "off"], ["Clean service messages", "on"]],
+      "langDemo": [["UZ", "Tasdiqlang va kiring"], ["RU", "Подтвердите вход"], ["EN", "Verify to join"]],
+      "ocChallenge": "🛡 Aziz, welcome! Please confirm you are not a bot:", "ocQ": "7 + 5 = ?",
+      "joinName": "Aziz", "botName": "Spam_Bot_777"
+    }
+  }
+}

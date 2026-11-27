@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- VectorGuard "Guardian Owl" mark. Layers carry ids so scenes can animate them separately. -->
+  <defs>
+    <linearGradient id="vg-ring" x1="150" y1="0" x2="362" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.38" stop-color="#A5F3FC"/>
+      <stop offset="0.5" stop-color="#E0FBFF"/>
+      <stop offset="0.5" stop-color="#22C55E"/>
+      <stop offset="1" stop-color="#4ADE80"/>
+    </linearGradient>
+    <clipPath id="vg-lid-l"><polygon points="160,246 254,270 254,330 160,330"/></clipPath>
+    <clipPath id="vg-lid-r"><polygon points="352,246 258,270 258,330 352,330"/></clipPath>
+  </defs>
+  <path id="ring" d="M150 186 V286 C150 346 204 394 256 420 C308 394 362 346 362 286 V186"
+        fill="none" stroke="url(#vg-ring)" stroke-width="26" stroke-linejoin="miter"/>
+  <path id="crown" d="M168 178 L256 124 L344 178 L318 192 L256 154 L194 192 Z" fill="#FFFFFF"/>
+  <g id="eye-l" clip-path="url(#vg-lid-l)">
+    <circle cx="212" cy="276" r="32" fill="#FFFFFF"/>
+    <circle id="pupil-l" cx="216" cy="279" r="19" fill="#141239"/>
+    <circle cx="223" cy="272" r="6" fill="#FFFFFF"/>
+  </g>
+  <g id="eye-r" clip-path="url(#vg-lid-r)">
+    <circle cx="300" cy="276" r="32" fill="#FFFFFF"/>
+    <circle id="pupil-r" cx="296" cy="279" r="19" fill="#141239"/>
+    <circle cx="303" cy="272" r="6" fill="#FFFFFF"/>
+  </g>
+  <path id="brow-l" d="M134 170 C186 176 232 206 254 262 C226 240 190 226 148 220 Z" fill="#22D3EE"/>
+  <path id="brow-r" d="M378 170 C326 176 280 206 258 262 C286 240 322 226 364 220 Z" fill="#22C55E"/>
+  <path id="beak" d="M234 300 L256 311 L278 300 L256 340 Z" fill="#22C55E"/>
+</svg>
