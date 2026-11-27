@@ -131,15 +131,42 @@ async def test_owner_alert_is_throttled(session: AsyncSession, mock_bot: AsyncMo
     assert len(owner_msgs) == 1
 
 
-async def test_dm_failure_leaves_request_to_admins(session: AsyncSession, mock_bot: AsyncMock):
+async def test_dm_failure_hands_off_to_group_captcha(session: AsyncSession, mock_bot: AsyncMock):
+    """Prod 2026-11-27: 'bot can't initiate conversation' — so'rov tasdiqlanib, a'zo mute holda
+    guruh ichidagi captcha'ga o'tadi (admin kerak emas)."""
+    from types import SimpleNamespace
+
     await _group(session, -1006, owner_user_id=None)
     bot = _bot()
-    bot.send_message.side_effect = RuntimeError("Forbidden: bot can't initiate conversation")
+    bot.id = TEST_BOT_ID
+
+    async def _send(chat_id, text, **kw):  # type: ignore[no-untyped-def]
+        if chat_id > 0:  # DM
+            raise RuntimeError("Forbidden: bot can't initiate conversation with a user")
+        return SimpleNamespace(message_id=55)
+
+    bot.send_message = AsyncMock(side_effect=_send)
 
     await handle_join_request(_event(-1006, query_id=None), bot, session)
 
+    mock_bot.approve_chat_join_request.assert_awaited_once()
+    mock_bot.restrict_chat_member.assert_awaited()               # mute
     mock_bot.decline_chat_join_request.assert_not_awaited()
-    (req,) = await _rows(session, -1006)
+    rows = {r.source: r for r in await _rows(session, -1006)}
+    assert rows["dm"].status == "handoff"
+    assert rows["open"].status == "pending" and rows["open"].captcha_msg_id == 55
+
+
+async def test_dm_failure_without_approve_right_queues(session: AsyncSession, mock_bot: AsyncMock):
+    await _group(session, -1016, owner_user_id=None)
+    bot = _bot()
+    bot.id = TEST_BOT_ID
+    bot.send_message.side_effect = RuntimeError("Forbidden: bot can't initiate conversation")
+    mock_bot.approve_chat_join_request = AsyncMock(return_value=False)
+
+    await handle_join_request(_event(-1016, query_id=None), bot, session)
+
+    (req,) = await _rows(session, -1016)
     assert req.status == "queued"
 
 

@@ -20,6 +20,7 @@ from aiogram.types import (
     ChatMemberUpdated,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    User,
 )
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -95,7 +96,12 @@ async def maybe_challenge(event: ChatMemberUpdated, bot: Bot, session: AsyncSess
         return False
     if await _recent_flow(session, chat_id, user.id):
         return False  # guard/DM oqimidan kelgan yoki admin tasdiqlagan
+    return await start_challenge(bot, session, group, user)
 
+
+async def start_challenge(bot: Bot, session: AsyncSession, group: Group, user: User) -> bool:
+    """Mute + guruhda math savol. Ochiq kirish va DM yetmagan so'rovlar (handoff) uchun umumiy."""
+    chat_id = group.id
     if not await restrict_member(bot.id, chat_id, user.id, can_send=False):
         return False  # huquq yo'q — /health va eslatmalar buni ko'rsatadi
 
