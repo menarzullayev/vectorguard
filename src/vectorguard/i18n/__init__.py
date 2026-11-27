@@ -1923,6 +1923,52 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "Our counter: interactions with the bot (join, captcha, command, button, DM). "
               "Telegram shows profile MAU only for bots above roughly 10,000.",
     },
+    # ── Sozlama tekshiruvi (G2-B) ───────────────────────────────────────────────
+    "cmd_health": {"uz": "Bot sozlamasini tekshirish", "ru": "Проверка настройки бота",
+                   "en": "Check bot setup"},
+    "health_title": {"uz": "{gear} <b>{title}</b> — himoya holati",
+                     "ru": "{gear} <b>{title}</b> — состояние защиты",
+                     "en": "{gear} <b>{title}</b> — protection status"},
+    "chk_admin": {"uz": "Bot guruhda admin", "ru": "Бот — администратор группы",
+                  "en": "Bot is a group admin"},
+    "chk_restrict": {"uz": "A'zolarni cheklash huquqi (captcha, flood)",
+                     "ru": "Право ограничивать участников (капча, флуд)",
+                     "en": "Restrict members right (captcha, flood)"},
+    "chk_delete": {"uz": "Xabarlarni o'chirish huquqi (reklama, filtrlar)",
+                   "ru": "Право удалять сообщения (реклама, фильтры)",
+                   "en": "Delete messages right (ads, filters)"},
+    "chk_invite": {"uz": "Foydalanuvchi qo'shish huquqi (kirish so'rovlari)",
+                   "ru": "Право приглашать (заявки на вступление)",
+                   "en": "Invite users right (join requests)"},
+    "chk_guard": {"uz": "Bot kirish so'rovlarini tekshiruvchi sifatida tayinlangan",
+                  "ru": "Бот назначен обработчиком заявок на вступление",
+                  "en": "Bot is assigned to process join requests"},
+    "health_fix": {
+        "uz": "Himoya to'liq ishlashi uchun guruh sozlamalarida botni admin qiling va yuqoridagi "
+              "huquqlarni yoqing.",
+        "ru": "Чтобы защита работала полностью, сделайте бота администратором и включите права выше.",
+        "en": "For full protection, make the bot an admin and enable the rights above.",
+    },
+    "health_readd": {"uz": "Yoki kerakli huquqlar bilan qayta qo'shing: {url}",
+                     "ru": "Или добавьте заново с нужными правами: {url}",
+                     "en": "Or re-add it with the required rights: {url}"},
+    "health_tip": {
+        "uz": "Asosiy himoya ishlayapti. ⚠️ bandini bajarsangiz, captcha kirish so'rovi oynasining "
+              "o'zida chiqadi.",
+        "ru": "Основная защита работает. Выполните пункт ⚠️ — тогда капча откроется прямо в окне заявки.",
+        "en": "Core protection works. Fix the ⚠️ item and the captcha opens right in the request window.",
+    },
+    "health_ok": {"uz": "Hammasi joyida — guruh to'liq himoyalangan.",
+                  "ru": "Всё в порядке — группа полностью защищена.",
+                  "en": "All good — the group is fully protected."},
+    "setup_reminder": {
+        "uz": "{warning} Eslatma: botning <b>{title}</b> guruhidagi sozlamasi hali to'liq emas — "
+              "shu sababli guruh himoyasiz qolishi mumkin.",
+        "ru": "{warning} Напоминание: бот в группе <b>{title}</b> настроен не полностью — "
+              "группа может остаться без защиты.",
+        "en": "{warning} Reminder: the bot isn't fully set up in <b>{title}</b> — the group may be "
+              "left unprotected.",
+    },
     # ── Referal (G4b) ───────────────────────────────────────────────────────────
     "cmd_referral": {"uz": "Referal havolam", "ru": "Моя реферальная ссылка", "en": "My referral link"},
     "referral_info": {

@@ -17,12 +17,13 @@ from aiogram.types import (
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from vectorguard.bot.ephemeral import reply_private
 from vectorguard.bot.keyboards import start_keyboard
 from vectorguard.bot.rich import esc, reply_rich, table
 from vectorguard.config import settings
 from vectorguard.db.models import Group
 from vectorguard.i18n import t
-from vectorguard.services import activity, growth
+from vectorguard.services import activity, growth, setup_health
 from vectorguard.services.analytics import extended_stats
 from vectorguard.services.user_lang import resolve_lang, set_user_lang
 
@@ -272,6 +273,24 @@ async def cmd_referral(msg: Message, bot: Bot, session: AsyncSession) -> None:
         ),
         reply_markup=kb,
     )
+
+
+@router.message(Command("health"))
+async def cmd_health(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    """G2-B: botning shu guruhdagi sozlamasi (admin, huquqlar, guard) — faqat adminga."""
+    lang = await _lang(msg, session)
+    if msg.chat.type == "private":
+        await msg.answer(t("only_group", lang))
+        return
+    if not await _is_admin(msg):
+        await reply_private(msg, t("only_admin", lang))
+        return
+    checks = await setup_health.check_group(bot, msg.chat.id, session)
+    me = await bot.me()
+    text = setup_health.render(
+        checks, lang, msg.chat.title or "", growth.add_to_group_url(me.username or "", "fix")
+    )
+    await reply_private(msg, text)
 
 
 @router.message(Command("setwelcome"))
