@@ -69,7 +69,7 @@
 </style>
 </head>
 <body>
-<div id="app"><p class="hint">Yuklanmoqda…</p></div>
+<div id="app"><p class="hint">…</p></div>
 <div id="toast"></div>
 
 <script>
@@ -78,6 +78,67 @@ if (tg) { tg.ready(); tg.expand(); }
 const INIT = tg?.initData || "";
 const app = document.getElementById("app");
 const toastEl = document.getElementById("toast");
+
+// ── i18n (uz / ru / en) ───────────────────────────────────────────────────────
+const I18N = {
+  uz: {
+    loading: "Yuklanmoqda…", openInTg: "Bu sahifa Telegram ichida ochilishi kerak.", error: "Xatolik",
+    groups: "Guruhlaringiz", addOther: "Boshqa guruhga qo'shish", addFirst: "Guruhimga qo'shish",
+    noGroups: "Siz admin bo'lgan guruh topilmadi. Botni guruhingizga admin qilib qo'shing — himoya darhol ishlaydi.",
+    back: "‹ Guruhlar",
+    sTotal: "Jami so'rov", sConv: "Konversiya", sStopped: "To'xtatilgan", sJoins7: "7 kun kirish",
+    sSlide: "O'rt. slider", sBans: "Ban/kick",
+    presetTitle: "Himoya preseti", soft: "Yumshoq", medium: "O'rta", strict: "Qattiq", current: "Joriy",
+    timeout: "Tekshiruv muddati", min: "min", lang: "Til", auto: "avto",
+    cleanService: "Service xabar tozalash", linkFilter: "Link filtri", antiad: "Anti-reklama",
+    adminError: "Admin-xato javobi", anonAdmin: "Anonim admin",
+    captcha: "Captcha turi", cSlider: "Slayder", cButton: "Tugma", cMath: "Matematika",
+    warnLimit: "Ogohlantirish limiti", welcome: "Welcome xabar", rules: "Qoidalar (/rules)",
+    tag: "Tasdiq tegi (≤16, emojisiz)", save: "Saqlash",
+    ann: "📢 Jadvalli e'lonlar", annPh: "Yangi e'lon matni…", perHours: "soatda bir", add: "Qo'shish",
+    noAnn: "Hali e'lon yo'q.", saved: "✓ Saqlandi", presetApplied: "✓ Preset qo'llandi",
+    emptyText: "Matn bo'sh", added: "✓ Qo'shildi", removed: "✓ O'chirildi",
+  },
+  ru: {
+    loading: "Загрузка…", openInTg: "Эту страницу нужно открыть внутри Telegram.", error: "Ошибка",
+    groups: "Ваши группы", addOther: "Добавить в другую группу", addFirst: "Добавить в мою группу",
+    noGroups: "Групп, где вы администратор, не найдено. Добавьте бота в группу администратором — защита заработает сразу.",
+    back: "‹ Группы",
+    sTotal: "Всего заявок", sConv: "Конверсия", sStopped: "Остановлено", sJoins7: "Вступили за 7 дней",
+    sSlide: "Ср. слайдер", sBans: "Бан/кик",
+    presetTitle: "Пресет защиты", soft: "Мягкий", medium: "Средний", strict: "Строгий", current: "Текущий",
+    timeout: "Время проверки", min: "мин", lang: "Язык", auto: "авто",
+    cleanService: "Очистка служебных", linkFilter: "Фильтр ссылок", antiad: "Антиреклама",
+    adminError: "Ответ на ошибки админов", anonAdmin: "Анонимный админ",
+    captcha: "Тип капчи", cSlider: "Слайдер", cButton: "Кнопка", cMath: "Математика",
+    warnLimit: "Лимит предупреждений", welcome: "Приветствие", rules: "Правила (/rules)",
+    tag: "Тег подтверждения (≤16, без эмодзи)", save: "Сохранить",
+    ann: "📢 Объявления по расписанию", annPh: "Текст нового объявления…", perHours: "ч — периодичность", add: "Добавить",
+    noAnn: "Объявлений пока нет.", saved: "✓ Сохранено", presetApplied: "✓ Пресет применён",
+    emptyText: "Пустой текст", added: "✓ Добавлено", removed: "✓ Удалено",
+  },
+  en: {
+    loading: "Loading…", openInTg: "This page must be opened inside Telegram.", error: "Error",
+    groups: "Your groups", addOther: "Add to another group", addFirst: "Add to my group",
+    noGroups: "No groups where you are an admin. Add the bot to your group as an admin — protection starts right away.",
+    back: "‹ Groups",
+    sTotal: "Total requests", sConv: "Conversion", sStopped: "Stopped", sJoins7: "Joined in 7 days",
+    sSlide: "Avg. slider", sBans: "Ban/kick",
+    presetTitle: "Protection preset", soft: "Soft", medium: "Medium", strict: "Strict", current: "Current",
+    timeout: "Verification time", min: "min", lang: "Language", auto: "auto",
+    cleanService: "Clean service messages", linkFilter: "Link filter", antiad: "Anti-ad",
+    adminError: "Admin-error replies", anonAdmin: "Anonymous admin",
+    captcha: "Captcha type", cSlider: "Slider", cButton: "Button", cMath: "Math",
+    warnLimit: "Warning limit", welcome: "Welcome message", rules: "Rules (/rules)",
+    tag: "Verified tag (≤16, no emoji)", save: "Save",
+    ann: "📢 Scheduled announcements", annPh: "New announcement text…", perHours: "h — repeat interval", add: "Add",
+    noAnn: "No announcements yet.", saved: "✓ Saved", presetApplied: "✓ Preset applied",
+    emptyText: "Text is empty", added: "✓ Added", removed: "✓ Removed",
+  },
+};
+const norm = c => { const b = String(c || "").split("-")[0].toLowerCase(); return I18N[b] ? b : "en"; };
+let L = I18N[norm(tg?.initDataUnsafe?.user?.language_code)];
+function setLang(code){ const c = norm(code); L = I18N[c]; document.documentElement.lang = c; }
 
 function esc(s){ return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function toast(msg){ toastEl.textContent = msg; toastEl.classList.add("show"); setTimeout(()=>toastEl.classList.remove("show"), 1800); }
@@ -98,102 +159,104 @@ function addToGroup(){
 }
 
 async function loadGroups(){
-  app.innerHTML = `<h1>🛡 VectorGuard</h1><p class="hint">Guruhlaringiz</p><div id="gl"><p class="hint">…</p></div>`;
+  app.innerHTML = `<h1>🛡 VectorGuard</h1><p class="hint">${esc(L.groups)}</p><div id="gl"><p class="hint">${esc(L.loading)}</p></div>`;
   try {
-    const { groups, add_url } = await api("/api/dashboard/groups");
+    const { groups, add_url, lang } = await api("/api/dashboard/groups");
+    if (lang) { setLang(lang); app.querySelector(".hint").textContent = L.groups; }
     const gl = document.getElementById("gl");
     // G5: guruhga qo'shish (admin huquqlari oldindan belgilangan, ref=app)
     const addBtn = (add_url && add_url.startsWith("https://t.me/"))
-      ? `<button class="save" style="width:100%;margin-top:12px" onclick="addToGroup()">➕ ${groups.length ? "Boshqa guruhga qo'shish" : "Guruhimga qo'shish"}</button>`
+      ? `<button class="save" style="width:100%;margin-top:12px" onclick="addToGroup()">➕ ${esc(groups.length ? L.addOther : L.addFirst)}</button>`
       : "";
     window.__addUrl = add_url;
-    if (!groups.length){ gl.innerHTML = `<p class="hint">Siz admin bo'lgan guruh topilmadi. Botni guruhingizga admin qilib qo'shing — himoya darhol ishlaydi.</p>${addBtn}`; return; }
+    if (!groups.length){ gl.innerHTML = `<p class="hint">${esc(L.noGroups)}</p>${addBtn}`; return; }
     gl.innerHTML = groups.map(g =>
       `<div class="card group" onclick="loadGroup(${g.id})"><span>${esc(g.title)}</span><span class="chev">›</span></div>`
     ).join("") + addBtn;
-  } catch(e){ app.innerHTML = `<p class="hint">Xatolik: ${esc(e.message)}</p>`; }
+  } catch(e){ app.innerHTML = `<p class="hint">${esc(L.error)}: ${esc(e.message)}</p>`; }
 }
 
 async function loadGroup(id){
-  app.innerHTML = `<span class="back" onclick="loadGroups()">‹ Guruhlar</span><p class="hint">…</p>`;
+  app.innerHTML = `<span class="back" onclick="loadGroups()">${esc(L.back)}</span><p class="hint">${esc(L.loading)}</p>`;
   try {
     const { settings, stats } = await api("/api/dashboard/group", { group_id: id });
     render(id, settings, stats);
-  } catch(e){ app.innerHTML = `<span class="back" onclick="loadGroups()">‹ Guruhlar</span><p class="hint">Xatolik: ${esc(e.message)}</p>`; }
+  } catch(e){ app.innerHTML = `<span class="back" onclick="loadGroups()">${esc(L.back)}</span><p class="hint">${esc(L.error)}: ${esc(e.message)}</p>`; }
 }
 
-function statCard(n, l){ return `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`; }
+function statCard(n, l){ return `<div class="stat"><div class="n">${n}</div><div class="l">${esc(l)}</div></div>`; }
 
 function render(id, s, st){
-  const langs = [["","auto"],["uz","🇺🇿"],["ru","🇷🇺"],["en","🇬🇧"]];
+  const langs = [["", L.auto], ["uz", "O'zbekcha"], ["ru", "Русский"], ["en", "English"]];
+  const presetName = { soft: L.soft, medium: L.medium, strict: L.strict }[s.preset] || s.preset || "—";
   app.innerHTML = `
-    <span class="back" onclick="loadGroups()">‹ Guruhlar</span>
+    <span class="back" onclick="loadGroups()">${esc(L.back)}</span>
     <h1>${esc(s.title)}</h1>
     <div class="grid">
-      ${statCard(st.total, "Jami so'rov")}
-      ${statCard(st.conversion + "%", "Konversiya")}
-      ${statCard(st.bots_stopped, "To'xtatilgan")}
-      ${statCard(st.joins_7d, "7 kun kirish")}
-      ${statCard(st.avg_slide + "ms", "O'rt. slider")}
-      ${statCard(st.bans + st.kicks, "Ban/kick")}
+      ${statCard(st.total, L.sTotal)}
+      ${statCard(st.conversion + "%", L.sConv)}
+      ${statCard(st.bots_stopped, L.sStopped)}
+      ${statCard(st.joins_7d, L.sJoins7)}
+      ${statCard(st.avg_slide + "ms", L.sSlide)}
+      ${statCard(st.bans + st.kicks, L.sBans)}
     </div>
     <div class="card">
-      <label>Himoya preseti</label>
+      <label>${esc(L.presetTitle)}</label>
       <div class="row" style="gap:6px;margin-top:8px">
-        <button class="save" style="flex:1;background:#059669" onclick="applyPreset(${id},'soft')">🟢 Yumshoq</button>
-        <button class="save" style="flex:1" onclick="applyPreset(${id},'medium')">🟡 O'rta</button>
-        <button class="save" style="flex:1;background:#dc2626" onclick="applyPreset(${id},'strict')">🔴 Qattiq</button>
+        <button class="save" style="flex:1;background:#059669" onclick="applyPreset(${id},'soft')">🟢 ${esc(L.soft)}</button>
+        <button class="save" style="flex:1" onclick="applyPreset(${id},'medium')">🟡 ${esc(L.medium)}</button>
+        <button class="save" style="flex:1;background:#dc2626" onclick="applyPreset(${id},'strict')">🔴 ${esc(L.strict)}</button>
       </div>
-      <p class="hint" style="margin-top:6px">Joriy: ${s.preset || '—'}</p>
+      <p class="hint" style="margin-top:6px">${esc(L.current)}: ${esc(presetName)}</p>
     </div>
     <div class="card">
-      <div class="row"><label>Tekshiruv muddati</label>
+      <div class="row"><label>${esc(L.timeout)}</label>
         <select id="timeout" style="width:auto" onchange="setF(${id},'verify_timeout_min',this.value)">
-          ${[3,5,10,15].map(m=>`<option value="${m}" ${s.verify_timeout_min==m?"selected":""}>${m} min</option>`).join("")}
+          ${[3,5,10,15].map(m=>`<option value="${m}" ${s.verify_timeout_min==m?"selected":""}>${m} ${esc(L.min)}</option>`).join("")}
         </select></div>
-      <div class="row"><label>Til</label>
+      <div class="row"><label>${esc(L.lang)}</label>
         <select id="lang" style="width:auto" onchange="setF(${id},'language',this.value)">
-          ${langs.map(([c,l])=>`<option value="${c}" ${s.language==c?"selected":""}>${l}</option>`).join("")}
+          ${langs.map(([c,l])=>`<option value="${c}" ${s.language==c?"selected":""}>${esc(l)}</option>`).join("")}
         </select></div>
-      <div class="row"><label>Service xabar tozalash</label>
+      <div class="row"><label>${esc(L.cleanService)}</label>
         <div class="sw"><input type="checkbox" ${s.clean_service?"checked":""} onchange="setF(${id},'clean_service',this.checked)"><span></span></div></div>
-      <div class="row"><label>Link filtri</label>
+      <div class="row"><label>${esc(L.linkFilter)}</label>
         <div class="sw"><input type="checkbox" ${s.filter_links?"checked":""} onchange="setF(${id},'filter_links',this.checked)"><span></span></div></div>
-      <div class="row"><label>Anti-reklama</label>
+      <div class="row"><label>${esc(L.antiad)}</label>
         <div class="sw"><input type="checkbox" ${s.antiad_enabled?"checked":""} onchange="setF(${id},'antiad_enabled',this.checked)"><span></span></div></div>
-      <div class="row"><label>Admin-xato javobi</label>
+      <div class="row"><label>${esc(L.adminError)}</label>
         <div class="sw"><input type="checkbox" ${s.admin_error?"checked":""} onchange="setF(${id},'admin_error',this.checked)"><span></span></div></div>
-      <div class="row"><label>Anonim admin</label>
+      <div class="row"><label>${esc(L.anonAdmin)}</label>
         <div class="sw"><input type="checkbox" ${s.anon_admin?"checked":""} onchange="setF(${id},'anon_admin',this.checked)"><span></span></div></div>
-      <div class="row"><label>Captcha turi</label>
+      <div class="row"><label>${esc(L.captcha)}</label>
         <select style="width:auto" onchange="setF(${id},'captcha_mode',this.value)">
-          ${[["slider","Slayder"],["button","Tugma"],["math","Matematika"]].map(([c,l])=>`<option value="${c}" ${s.captcha_mode==c?"selected":""}>${l}</option>`).join("")}
+          ${[["slider",L.cSlider],["button",L.cButton],["math",L.cMath]].map(([c,l])=>`<option value="${c}" ${s.captcha_mode==c?"selected":""}>${esc(l)}</option>`).join("")}
         </select></div>
-      <div class="row"><label>Ogohlantirish limiti</label>
+      <div class="row"><label>${esc(L.warnLimit)}</label>
         <select style="width:auto" onchange="setF(${id},'warn_limit',this.value)">
           ${[2,3,4,5].map(n=>`<option value="${n}" ${s.warn_limit==n?"selected":""}>${n}</option>`).join("")}
         </select></div>
     </div>
     <div class="card">
-      <div class="field"><label>Welcome xabar</label>
+      <div class="field"><label>${esc(L.welcome)}</label>
         <textarea id="wm">${esc(s.welcome_message)}</textarea>
-        <button class="save" onclick="setF(${id},'welcome_message',document.getElementById('wm').value)">Saqlash</button></div>
-      <div class="field"><label>Qoidalar (/rules)</label>
+        <button class="save" onclick="setF(${id},'welcome_message',document.getElementById('wm').value)">${esc(L.save)}</button></div>
+      <div class="field"><label>${esc(L.rules)}</label>
         <textarea id="rt">${esc(s.rules_text)}</textarea>
-        <button class="save" onclick="setF(${id},'rules_text',document.getElementById('rt').value)">Saqlash</button></div>
-      <div class="field"><label>Tasdiq tegi (≤16, emojisiz)</label>
+        <button class="save" onclick="setF(${id},'rules_text',document.getElementById('rt').value)">${esc(L.save)}</button></div>
+      <div class="field"><label>${esc(L.tag)}</label>
         <input id="vt" maxlength="16" value="${esc(s.verified_tag)}" style="width:100%;padding:9px;border-radius:9px;border:0;background:var(--bg);color:var(--text);font-size:15px">
-        <button class="save" onclick="setF(${id},'verified_tag',document.getElementById('vt').value)">Saqlash</button></div>
+        <button class="save" onclick="setF(${id},'verified_tag',document.getElementById('vt').value)">${esc(L.save)}</button></div>
     </div>
     <div class="card">
-      <label>📢 Jadvalli e'lonlar</label>
-      <div id="annlist"><p class="hint">…</p></div>
+      <label>${esc(L.ann)}</label>
+      <div id="annlist"><p class="hint">${esc(L.loading)}</p></div>
       <div class="field" style="margin-top:8px">
-        <textarea id="anntext" placeholder="Yangi e'lon matni…"></textarea>
+        <textarea id="anntext" placeholder="${esc(L.annPh)}"></textarea>
         <div class="row" style="margin-top:6px">
           <input id="annint" type="number" min="1" max="720" value="24" style="width:72px;padding:8px;border-radius:8px;border:0;background:var(--bg);color:var(--text)">
-          <span class="hint">soatda bir</span>
-          <button class="save" style="margin-left:auto" onclick="annAdd(${id})">Qo'shish</button>
+          <span class="hint">${esc(L.perHours)}</span>
+          <button class="save" style="margin-left:auto" onclick="annAdd(${id})">${esc(L.add)}</button>
         </div>
       </div>
     </div>`;
@@ -201,19 +264,19 @@ function render(id, s, st){
 }
 
 async function setF(id, field, value){
-  try { await api("/api/dashboard/setting", { group_id: id, field, value }); toast("✓ Saqlandi"); }
+  try { await api("/api/dashboard/setting", { group_id: id, field, value }); toast(L.saved); }
   catch(e){ toast("✗ " + e.message); }
 }
 
 async function applyPreset(id, level){
-  try { await api("/api/dashboard/preset", { group_id: id, level }); toast("✓ Preset qo'llandi"); loadGroup(id); }
+  try { await api("/api/dashboard/preset", { group_id: id, level }); toast(L.presetApplied); loadGroup(id); }
   catch(e){ toast("✗ " + e.message); }
 }
 async function loadAnns(id){
   try {
     const { announcements } = await api("/api/dashboard/announcements", { group_id: id });
     const el = document.getElementById("annlist"); if (!el) return;
-    if (!announcements.length){ el.innerHTML = `<p class="hint">Hali e'lon yo'q.</p>`; return; }
+    if (!announcements.length){ el.innerHTML = `<p class="hint">${esc(L.noAnn)}</p>`; return; }
     el.innerHTML = announcements.map(a =>
       `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bg)">`+
       `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.enabled?"✅":"⚪"} ${a.interval_hours}h: ${esc(a.text)}</span>`+
@@ -226,14 +289,15 @@ async function loadAnns(id){
 async function annAdd(id){
   const text=document.getElementById("anntext").value.trim();
   const iv=parseInt(document.getElementById("annint").value)||24;
-  if(!text){ toast("Matn bo'sh"); return; }
-  try { await api("/api/dashboard/announce_add", { group_id:id, text, interval_hours:iv }); document.getElementById("anntext").value=""; toast("✓ Qo'shildi"); loadAnns(id); }
+  if(!text){ toast(L.emptyText); return; }
+  try { await api("/api/dashboard/announce_add", { group_id:id, text, interval_hours:iv }); document.getElementById("anntext").value=""; toast(L.added); loadAnns(id); }
   catch(e){ toast("✗ "+e.message); }
 }
 async function annToggle(id, aid){ try { await api("/api/dashboard/announce_toggle",{group_id:id,ann_id:aid}); loadAnns(id); } catch(e){ toast("✗ "+e.message); } }
-async function annRemove(id, aid){ try { await api("/api/dashboard/announce_remove",{group_id:id,ann_id:aid}); toast("✓ O'chirildi"); loadAnns(id); } catch(e){ toast("✗ "+e.message); } }
+async function annRemove(id, aid){ try { await api("/api/dashboard/announce_remove",{group_id:id,ann_id:aid}); toast(L.removed); loadAnns(id); } catch(e){ toast("✗ "+e.message); } }
 
-if (!INIT) app.innerHTML = `<p class="hint">Bu sahifa Telegram ichida ochilishi kerak.</p>`;
+setLang(tg?.initDataUnsafe?.user?.language_code);
+if (!INIT) app.innerHTML = `<p class="hint">${esc(L.openInTg)}</p>`;
 else loadGroups();
 </script>
 </body>

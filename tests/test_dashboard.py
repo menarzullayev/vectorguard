@@ -17,6 +17,36 @@ def test_user_id_rejects_bad():
     assert _user_id("") is None
 
 
+def _init_with_lang(code: str | None) -> str:
+    import json
+    import urllib.parse
+
+    user = {"id": 77, "first_name": "T"} | ({"language_code": code} if code else {})
+    return urllib.parse.urlencode({"user": json.dumps(user)})
+
+
+async def test_dashboard_lang_follows_bot_rule(session, monkeypatch):
+    """Dashboard tili botniki bilan bir xil: /start'da tanlangan til, aks holda language_code."""
+    from contextlib import asynccontextmanager
+
+    from vectorguard.api import dashboard
+    from vectorguard.db.models import User
+
+    @asynccontextmanager
+    async def _factory():
+        yield session
+
+    monkeypatch.setattr(dashboard, "async_session_factory", _factory)
+
+    assert await dashboard._dashboard_lang(_init_with_lang("ru"), 77) == "ru"
+    assert await dashboard._dashboard_lang(_init_with_lang("uz-UZ"), 77) == "uz"
+    assert await dashboard._dashboard_lang(_init_with_lang("de"), 77) == "en"   # unsupported → en
+    assert await dashboard._dashboard_lang(_init_with_lang(None), 77) == "en"
+    session.add(User(id=77, language="uz"))
+    await session.commit()
+    assert await dashboard._dashboard_lang(_init_with_lang("ru"), 77) == "uz"   # explicit pick wins
+
+
 def test_setting_whitelist():
     # Faqat ma'lum maydonlar yoziladi (SSRF/ixtiyoriy-yozuv oldini)
     assert "welcome_message" in _STR_FIELDS

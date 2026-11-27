@@ -114,7 +114,26 @@ async def api_groups(body: InitReq) -> dict[str, object]:
     if uid is None:
         raise HTTPException(status_code=401, detail="Invalid initData")
     groups = await _admin_groups(uid)
-    return {"groups": [{"id": g.id, "title": g.title} for g in groups], "add_url": await _add_url()}
+    return {
+        "groups": [{"id": g.id, "title": g.title} for g in groups],
+        "add_url": await _add_url(),
+        "lang": await _dashboard_lang(body.init_data, uid),
+    }
+
+
+async def _dashboard_lang(init_data: str, user_id: int) -> str:
+    """Same rule as the bot: the language picked in /start, else Telegram's language_code."""
+    from types import SimpleNamespace
+
+    from vectorguard.services.user_lang import resolve_lang
+
+    params = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True))
+    try:
+        code = json.loads(params.get("user", "{}")).get("language_code")
+    except (json.JSONDecodeError, AttributeError):
+        code = None
+    async with async_session_factory() as session:
+        return await resolve_lang(session, SimpleNamespace(id=user_id, language_code=code))  # type: ignore[arg-type]
 
 
 async def _add_url() -> str | None:
