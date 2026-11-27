@@ -59,6 +59,7 @@ from vectorguard.services.allowlist import (
     origin_channel_id,
 )
 from vectorguard.services.approval import approved_cache
+from vectorguard.services.growth import branding_enabled, branding_html
 from vectorguard.services.tiers import as_utc
 from vectorguard.services.user_lang import resolve_lang
 from vectorguard.services.verification import ban_member, kick_member, restrict_member
@@ -80,9 +81,10 @@ _FORGIVEN_TTL = 5
 class _Config:
     def __init__(
         self, enabled: bool, action: str, threshold: int, grace: int,
-        model: engine.AdModel | None,
+        model: engine.AdModel | None, branding: bool = True,
     ) -> None:
         self.enabled = enabled
+        self.branding = branding
         self.action = action
         self.threshold = threshold
         self.grace = grace
@@ -128,6 +130,7 @@ class AntiAdCache:
                 else engine.DEFAULT_GRACE_SEC
             ),
             model,
+            branding_enabled(group),
         )
         self._cache[chat_id] = (cfg, now + self._ttl)
         return cfg
@@ -252,6 +255,16 @@ async def _message_exists(bot: Bot, chat_id: int, msg_id: int) -> bool | None:
     return True                 # ok:true → xabar bor
 
 
+async def _enforced_text(bot: Bot, lang: str, uid: int, name: str, branding: bool) -> str:
+    text = t("antiad_enforced", lang, user=_mention(uid, name))
+    if branding:
+        with contextlib.suppress(Exception):
+            me = await bot.me()
+            if me.username:
+                text += branding_html(lang, me.username, "antiad")
+    return text
+
+
 async def _apply_ad_action(
     chat_msg: Message, bot: Bot, session: AsyncSession, lang: str,
     action: str, reason: str, uid: int, name: str,
@@ -281,7 +294,7 @@ async def _apply_ad_action(
 
 async def _grace_task(
     msg: Message, bot: Bot, warn_msg: Notice | Message, lang: str,
-    action: str, grace: int, reason: str,
+    action: str, grace: int, reason: str, branding: bool = False,
 ) -> None:
     """Muhlatdan keyin: o'zi o'chirgan bo'lsa kechiramiz, aks holda o'chirib jazolaymiz."""
     key = (msg.chat.id, msg.message_id)
@@ -322,7 +335,7 @@ async def _grace_task(
                 await bot.delete_message(msg.chat.id, msg.message_id)
             async with async_session_factory() as session:
                 await _apply_ad_action(msg, bot, session, lang, action, reason, uid, name)
-        enforced = t("antiad_enforced", lang, user=_mention(uid, name))
+        enforced = await _enforced_text(bot, lang, uid, name, branding)
         # "Xato edi" tugmasi — admin warn'ni bekor qilib, modelni "bu reklama emas"
         # deb o'rgata oladi. Ephemeral ogohlantirishni adminlar ko'rmaydi → jazo
         # haqida OCHIQ xabar yuboriladi; oddiy xabar bo'lsa o'zi tahrirlanadi.
@@ -392,7 +405,7 @@ async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
         await _apply_ad_action(msg, bot, session, lang, cfg.action, reason, uid, name)
         with contextlib.suppress(Exception):
             await bot.send_message(
-                msg.chat.id, t("antiad_enforced", lang, user=_mention(uid, name))
+                msg.chat.id, await _enforced_text(bot, lang, uid, name, cfg.branding)
             )
         return
 
@@ -423,7 +436,7 @@ async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
 
     task = asyncio.create_task(
-        _grace_task(msg, bot, warn_msg, lang, cfg.action, cfg.grace, reason)
+        _grace_task(msg, bot, warn_msg, lang, cfg.action, cfg.grace, reason, cfg.branding)
     )
     # Referens SAQLANADI — aks holda GC ishlayotgan vazifani yo'q qilishi mumkin
     # (asyncio'ning ma'lum tuzog'i) va shutdown'da bekor qila olmaymiz.
@@ -505,7 +518,7 @@ async def cb_ad_spam(query: CallbackQuery, bot: Bot, session: AsyncSession) -> N
         )
     with contextlib.suppress(Exception):
         await query.message.edit_text(  # type: ignore[union-attr]
-            t("antiad_enforced", lang, user=_mention(ctx.user_id, ctx.name)),
+            await _enforced_text(bot, lang, ctx.user_id, ctx.name, cfg.branding),
             reply_markup=antiad_undo_keyboard(ad_id, lang),  # type: ignore[arg-type]
         )
     await query.answer(t("antiad_cb_spam_done", lang))

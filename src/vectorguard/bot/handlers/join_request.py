@@ -26,6 +26,7 @@ from vectorguard.db.models import Group
 from vectorguard.i18n import normalize_lang, t
 from vectorguard.services.antiraid import antiraid
 from vectorguard.services.federation import enforce_check
+from vectorguard.services.growth import add_to_group_url
 from vectorguard.services.tiers import as_utc
 from vectorguard.services.verification import (
     decline_join,
@@ -65,7 +66,7 @@ def _challenge(mode: str) -> tuple[int | None, str | None]:
 
 
 def _webapp_url(event: ChatJoinRequest, bot_id: int, nonce: str, mode: str,
-                timeout_min: int, question: str | None) -> str:
+                timeout_min: int, question: str | None, add_url: str | None = None) -> str:
     params: dict[str, object] = {
         "cid": event.chat.id,
         "bid": bot_id,
@@ -77,6 +78,8 @@ def _webapp_url(event: ChatJoinRequest, bot_id: int, nonce: str, mode: str,
     }
     if question is not None:
         params["q"] = question
+    if add_url:
+        params["add"] = add_url  # G4: muvaffaqiyat ekranidagi "guruhimga qo'shish"
     return settings.webapp_url + "?" + urllib.parse.urlencode(params)
 
 
@@ -221,7 +224,9 @@ async def handle_join_request(event: ChatJoinRequest, bot: Bot, session: AsyncSe
         antiraid.activate(event.chat.id)
         log.warning("AUTO antiraid activated group=%s", event.chat.id)
 
-    url = _webapp_url(event, bot_id, nonce, mode, timeout_min, question)
+    me = await bot.me()
+    add_url = add_to_group_url(me.username, "verify") if me.username else None
+    url = _webapp_url(event, bot_id, nonce, mode, timeout_min, question, add_url)
     join_requests_total.labels(result="pending").inc()
 
     if query_id:

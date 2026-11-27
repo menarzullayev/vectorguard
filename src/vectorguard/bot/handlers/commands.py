@@ -25,6 +25,7 @@ from vectorguard.db.models import Group
 from vectorguard.i18n import t
 from vectorguard.services import activity, growth, setup_health
 from vectorguard.services.analytics import extended_stats
+from vectorguard.services.tiers import effective_tier
 from vectorguard.services.user_lang import resolve_lang, set_user_lang
 
 log = logging.getLogger(__name__)
@@ -273,6 +274,38 @@ async def cmd_referral(msg: Message, bot: Bot, session: AsyncSession) -> None:
         ),
         reply_markup=kb,
     )
+
+
+@router.message(Command("branding"))
+async def cmd_branding(
+    msg: Message, session: AsyncSession, command: CommandObject | None = None
+) -> None:
+    """G4-2: "@bot himoyasida" yozuvi. O'chirish — faqat Premium."""
+    lang = await _lang(msg, session)
+    if msg.chat.type == "private":
+        await msg.answer(t("only_group", lang))
+        return
+    if not await _is_admin(msg):
+        await reply_private(msg, t("only_admin", lang))
+        return
+    group = await session.get(Group, msg.chat.id)
+    if group is None:
+        await reply_private(msg, t("group_not_found", lang))
+        return
+    arg = (command.args or "").strip().lower() if command else ""
+    if arg in ("off", "0", "no"):
+        if effective_tier(group) != "premium":
+            await reply_private(msg, t("branding_premium_only", lang))
+            return
+        group.show_branding = False
+    elif arg in ("on", "1", "yes"):
+        group.show_branding = True
+    await session.commit()
+    from vectorguard.bot.handlers.antiad import antiad_cache
+
+    antiad_cache.invalidate(msg.chat.id)
+    state = "ON" if growth.branding_enabled(group) else "OFF"
+    await reply_private(msg, t("branding_state", lang, state=state))
 
 
 @router.message(Command("health"))
