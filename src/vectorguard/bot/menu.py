@@ -31,6 +31,7 @@ async def setup_commands(bot: Bot) -> None:
             BotCommand(command="policy", description=t("cmd_policy", lang)),
             BotCommand(command="getdata", description=t("cmd_getdata", lang)),
             BotCommand(command="clone", description=t("cmd_clone", lang)),
+            BotCommand(command="referral", description=t("cmd_referral", lang)),
             BotCommand(command="forgetme", description=t("cmd_forgetme", lang)),
         ]
         # Guruh: umumiy + moderatsiya buyruqlari

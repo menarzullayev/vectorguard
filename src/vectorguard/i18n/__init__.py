@@ -1923,6 +1923,49 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "Our counter: interactions with the bot (join, captcha, command, button, DM). "
               "Telegram shows profile MAU only for bots above roughly 10,000.",
     },
+    # ── Referal (G4b) ───────────────────────────────────────────────────────────
+    "cmd_referral": {"uz": "Referal havolam", "ru": "Моя реферальная ссылка", "en": "My referral link"},
+    "referral_info": {
+        "uz": "{star} <b>Referal havolangiz</b>\n\n<code>{link}</code>\n\n"
+              "Shu havola orqali qo'shilgan <b>yangi</b> guruh (kamida {min} a'zo) {days} kun faol "
+              "qolsa, sizga <b>+{reward} kun Premium</b> beriladi.\n\n"
+              "Tavsiya qilingan guruhlar: <b>{total}</b> · mukofotlangan: <b>{rewarded}</b>",
+        "ru": "{star} <b>Ваша реферальная ссылка</b>\n\n<code>{link}</code>\n\n"
+              "Если <b>новая</b> группа (от {min} участников), добавленная по ссылке, будет активна "
+              "{days} дней — вы получите <b>+{reward} дней Premium</b>.\n\n"
+              "Приглашено групп: <b>{total}</b> · вознаграждено: <b>{rewarded}</b>",
+        "en": "{star} <b>Your referral link</b>\n\n<code>{link}</code>\n\n"
+              "When a <b>new</b> group (at least {min} members) added via this link stays active for "
+              "{days} days, you get <b>+{reward} days of Premium</b>.\n\n"
+              "Referred groups: <b>{total}</b> · rewarded: <b>{rewarded}</b>",
+    },
+    "btn_referral_share": {"uz": "Ulashish", "ru": "Поделиться", "en": "Share"},
+    "referral_share_text": {
+        "uz": "Guruhingizni spam, reklama va botlardan VectorGuard himoya qiladi:",
+        "ru": "VectorGuard защищает группу от спама, рекламы и ботов:",
+        "en": "VectorGuard protects your group from spam, ads and bots:",
+    },
+    "referral_reward_applied": {
+        "uz": "{party} Rahmat! Siz tavsiya qilgan <b>{title}</b> guruhi {days} kun faol qoldi — "
+              "guruhlaringizga <b>+{reward} kun Premium</b> qo'shildi.",
+        "ru": "{party} Спасибо! Группа <b>{title}</b>, которую вы порекомендовали, активна {days} "
+              "дней — вашим группам добавлено <b>+{reward} дней Premium</b>.",
+        "en": "{party} Thank you! <b>{title}</b>, the group you referred, stayed active for {days} "
+              "days — <b>+{reward} days of Premium</b> were added to your groups.",
+    },
+    "referral_reward_saved": {
+        "uz": "{party} Rahmat! Siz tavsiya qilgan <b>{title}</b> guruhi {days} kun faol qoldi. "
+              "<b>+{reward} kun Premium</b> saqlandi — botni o'z guruhingizga qo'shganingizda qo'llanadi.",
+        "ru": "{party} Спасибо! Группа <b>{title}</b> активна {days} дней. <b>+{reward} дней Premium</b> "
+              "сохранены — они применятся, когда вы добавите бота в свою группу.",
+        "en": "{party} Thank you! <b>{title}</b> stayed active for {days} days. <b>+{reward} days of "
+              "Premium</b> are saved and will apply when you add the bot to your group.",
+    },
+    "mau_cohorts": {"uz": "Guruhlar manba bo'yicha (begona)", "ru": "Группы по источнику (внешние)",
+                    "en": "Groups by source (external)"},
+    "mau_cohort_head": {"uz": "Manba|Qo'shilgan|Bor|14k+|Ushlangan",
+                        "ru": "Источник|Добавлено|Есть|14д+|Удержано",
+                        "en": "Source|Added|Present|14d+|Retained"},
     "ml_time": {"uz": "Vaqt", "ru": "Время", "en": "Time"},
     "ml_action": {"uz": "Harakat", "ru": "Действие", "en": "Action"},
     "ml_target": {"uz": "Kimga", "ru": "Кому", "en": "Target"},

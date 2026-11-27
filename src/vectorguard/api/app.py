@@ -357,6 +357,7 @@ async def _sweep_loop() -> None:
     last_key: str | None = None
     last_purge = 0.0
     last_gauges = 0.0
+    last_referrals = 0.0
     while True:
         delay = 60 if fails == 0 else min(60 * (2**fails), 3600)
         await asyncio.sleep(delay)
@@ -379,6 +380,9 @@ async def _sweep_loop() -> None:
                     active_users_g.labels(window=window).set(s[key])
                 reach_users_30d.set(s["reach_30d"])
                 last_gauges = time.monotonic()
+            if time.monotonic() - last_referrals >= 6 * 3600:
+                await _referral_job()
+                last_referrals = time.monotonic()
             fails = 0
             last_key = None
         except Exception as e:
@@ -390,6 +394,43 @@ async def _sweep_loop() -> None:
             else:
                 log.warning("Sweep error (repeat #%d): %s", fails, key)  # takror — bir qatorli
             fails += 1
+
+
+async def _referral_job() -> None:
+    """G4b: shartlar bajarilgan tavsiyalar uchun referrer'ga +30 kun Premium (idempotent)."""
+    from vectorguard.db.models import User
+    from vectorguard.services import growth
+
+    async with async_session_factory() as session:
+        pending = (
+            await session.execute(
+                select(Group).where(
+                    Group.referred_by.is_not(None),
+                    Group.referral_rewarded.is_(False),
+                    Group.bot_present.is_(True),
+                )
+            )
+        ).scalars().all()
+        for g in pending:  # a'zolar sonini yangilash (≥20 sharti)
+            for bot in all_bots():
+                with contextlib.suppress(Exception):
+                    g.member_count = await bot.get_chat_member_count(g.id)
+                    break
+        await session.commit()
+        for g in await growth.due_referrals(session):
+            referrer = int(g.referred_by)  # type: ignore[arg-type]
+            g.referral_rewarded = True  # mukofot bilan bitta commit'da — takroriy berilmaydi
+            applied = await growth.grant_referral_reward(
+                session, referrer, growth.REFERRAL_REWARD_DAYS
+            )
+            user = await session.get(User, referrer)
+            lang = (user.language if user is not None else None) or "en"
+            key = "referral_reward_applied" if applied else "referral_reward_saved"
+            await _send_to_owner(referrer, t(
+                key, lang, title=html.escape(g.title or ""), days=growth.RETAIN_DAYS,
+                reward=growth.REFERRAL_REWARD_DAYS,
+            ))
+            log.info("referral reward referrer=%s group=%s applied=%s", referrer, g.id, applied)
 
 
 async def _send_to_owner(user_id: int, text: str) -> bool:
