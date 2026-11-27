@@ -24,6 +24,7 @@ from sqlalchemy import func, select, text
 from vectorguard.api.dashboard import router as dashboard_router
 from vectorguard.api.security_headers import SecurityHeadersMiddleware
 from vectorguard.api.verify import router as verify_router
+from vectorguard.bot.activity import ActivityMiddleware
 from vectorguard.bot.antiflood import AntiFloodMiddleware
 from vectorguard.bot.cleancmd import CleanCommandMiddleware
 from vectorguard.bot.handlers import (
@@ -48,11 +49,13 @@ from vectorguard.config import settings
 from vectorguard.core import registry
 from vectorguard.core.cache import close_cache
 from vectorguard.core.logging import setup_logging
-from vectorguard.core.metrics import active_groups
+from vectorguard.core.metrics import active_groups, reach_users_30d
+from vectorguard.core.metrics import active_users as active_users_g
 from vectorguard.core.registry import all_bots, build_bots, close_bots, get_bot
 from vectorguard.db import Group, async_session_factory
 from vectorguard.db.migrate import upgrade_to_head
 from vectorguard.i18n import t
+from vectorguard.services import activity
 from vectorguard.services.alerting import alert_admin
 from vectorguard.services.analytics import extended_stats
 from vectorguard.services.verification import purge_old_modlogs, timeout_sweep
@@ -72,6 +75,8 @@ WEBHOOK_PATH_TMPL = "/webhook/{bot_id}"
 
 def _build_dispatcher() -> Dispatcher:
     dp = Dispatcher()
+    # O'z MAU/DAU hisoblagichimiz (Telegram MAU'ni API'da bermaydi) — OUTER, fail-open
+    dp.update.outer_middleware(ActivityMiddleware())
     dp.update.middleware(DbSessionMiddleware())
     # Anti-flood: HAR guruh xabarini kuzatadi (OUTER — handler mos kelmasa ham ishlaydi)
     dp.message.outer_middleware(AntiFloodMiddleware())
@@ -351,6 +356,7 @@ async def _sweep_loop() -> None:
     fails = 0
     last_key: str | None = None
     last_purge = 0.0
+    last_gauges = 0.0
     while True:
         delay = 60 if fails == 0 else min(60 * (2**fails), 3600)
         await asyncio.sleep(delay)
@@ -362,9 +368,17 @@ async def _sweep_loop() -> None:
             if time.monotonic() - last_purge >= 86400:
                 async with async_session_factory() as session:
                     purged = await purge_old_modlogs(session, settings.modlog_retention_days)
+                    purged_act = await activity.purge(session, settings.activity_retention_days)
                 last_purge = time.monotonic()
-                if purged:
-                    log.info("mod_logs retention: %s rows purged", purged)
+                if purged or purged_act:
+                    log.info("retention: mod_logs=%s user_activity=%s purged", purged, purged_act)
+            if time.monotonic() - last_gauges >= 600:
+                async with async_session_factory() as session:
+                    s = await activity.summary(session)
+                for window, key in (("1d", "dau"), ("7d", "wau"), ("30d", "mau")):
+                    active_users_g.labels(window=window).set(s[key])
+                reach_users_30d.set(s["reach_30d"])
+                last_gauges = time.monotonic()
             fails = 0
             last_key = None
         except Exception as e:
