@@ -6,12 +6,15 @@ from aiogram import Bot, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, FSInputFile, InputRichMessage, Message
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.keyboards import start_keyboard
 from vectorguard.bot.rich import esc, reply_rich, table
+from vectorguard.config import settings
 from vectorguard.db.models import Group
 from vectorguard.i18n import t
+from vectorguard.services import activity
 from vectorguard.services.analytics import extended_stats
 from vectorguard.services.user_lang import resolve_lang, set_user_lang
 
@@ -156,7 +159,10 @@ async def cmd_stats(msg: Message, session: AsyncSession) -> None:
     title = t("stats_title", lang, title=html.escape(msg.chat.title or ""))
     body = t("stats_ext_body", lang, **stats)
     s = stats
+    act = await activity.summary(session, group_id=msg.chat.id)
     rows = [
+        (t("st_mau", lang), f"<b>{esc(act['mau'])}</b>"),
+        (t("st_reach", lang), esc(act["reach_30d"])),
         (t("st_requests", lang), esc(s["total"])),
         (t("st_opened", lang), esc(s["opened"])),
         (t("st_approved", lang), f"<b>{esc(s['approved'])}</b> ({esc(s['conversion'])}%)"),
@@ -174,6 +180,44 @@ async def cmd_stats(msg: Message, session: AsyncSession) -> None:
     ]
     rich = f"<h3>{title}</h3>" + table([t("st_metric", lang), t("st_value", lang)], rows)
     await reply_rich(msg, rich, f"{title}\n\n{body}", private=False)
+
+
+@router.message(Command("mau"))
+async def cmd_mau(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    """Butun bot faolligi (DAU/WAU/MAU) — faqat ROOT adminlar, faqat shaxsiy chatda."""
+    if (
+        msg.chat.type != "private"
+        or msg.from_user is None
+        or msg.from_user.id not in settings.root_admins
+    ):
+        return
+    lang = await _lang(msg, session)
+    a = await activity.summary(session)
+    head = [t("st_metric", lang), t("st_value", lang)]
+    main = table(head, [
+        (t("mau_dau", lang), esc(a["dau"])),
+        (t("mau_wau", lang), esc(a["wau"])),
+        (t("mau_mau", lang), f"<b>{esc(a['mau'])}</b>"),
+        (t("mau_reach", lang), esc(a["reach_30d"])),
+        (t("mau_total", lang), esc(a["total_ever"])),
+    ])
+    kinds: dict[str, int] = a["by_kind_30d"]
+    by_kind = table(head, [(esc(k), esc(n)) for k, n in sorted(kinds.items(), key=lambda x: -x[1])])
+    titles = dict((await session.execute(select(Group.id, Group.title))).tuples().all())
+    top = table(head, [
+        (esc(titles.get(gid, gid)), esc(n)) for gid, n in await activity.top_groups(session)
+    ])
+    rich = (
+        f"<h3>{t('mau_title', lang)}</h3>{main}"
+        f"<h4>{t('mau_by_kind', lang)}</h4>{by_kind}"
+        f"<h4>{t('mau_top_groups', lang)}</h4>{top}"
+        f"<p><i>{t('mau_note', lang)}</i></p>"
+    )
+    fallback = (
+        f"{t('mau_title', lang)}\nDAU {a['dau']} · WAU {a['wau']} · MAU {a['mau']} · "
+        f"reach {a['reach_30d']} · total {a['total_ever']}"
+    )
+    await reply_rich(msg, rich, fallback, private=False)
 
 
 @router.message(Command("setwelcome"))

@@ -27,6 +27,16 @@ onboarding_total = Counter(
     ["stage"],
 )
 
+# O'z MAU hisoblagichimiz (services.activity) — window: 1d | 7d | 30d
+active_users = Gauge(
+    "vectorguard_active_users",
+    "Bot bilan muloqot qilgan noyob foydalanuvchilar (oyna bo'yicha)",
+    ["window"],
+)
+reach_users_30d = Gauge(
+    "vectorguard_reach_users_30d", "30 kunda himoyalangan guruhlarda ko'ringan noyob foydalanuvchilar"
+)
+
 # Verify urinishlari — result: success | too_fast | invalid | rate_limited | not_found
 verify_total = Counter(
     "vectorguard_verify_total",

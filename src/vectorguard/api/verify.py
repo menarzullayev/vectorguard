@@ -21,6 +21,7 @@ from vectorguard.config import settings
 from vectorguard.core.metrics import join_requests_total, slide_ms, verify_total
 from vectorguard.core.registry import get_bot
 from vectorguard.db import Group, async_session_factory
+from vectorguard.services import activity
 from vectorguard.services.federation import enforce_check
 from vectorguard.services.verification import (
     approve_join,
@@ -108,10 +109,13 @@ async def verify_opened(body: OpenedRequest) -> dict[str, bool]:
     if not await rate_limiter.hit(f"opened:{user_id}"):
         raise HTTPException(status_code=429, detail="Rate limited")
     async with async_session_factory() as session:
+        req = await get_pending_by_nonce(session, body.nonce)
+        req_group = req.group_id if req is not None and req.user_id == user_id else 0
         fresh = await mark_opened(session, body.nonce, user_id)
         await session.commit()
     if fresh:
         join_flow_total.labels(stage="opened").inc()
+    await activity.record(user_id, "webapp", req_group)
     return {"ok": True}
 
 
@@ -248,6 +252,7 @@ async def verify(body: VerifyRequest) -> dict[str, bool]:
 
         await session.commit()
 
+    await activity.record(user_id, "verified", body.chat_id)
     # Metrikalar: muvaffaqiyatli verify + slayder vaqti + approved join
     verify_total.labels(result="success").inc()
     slide_ms.observe(body.slide_ms)

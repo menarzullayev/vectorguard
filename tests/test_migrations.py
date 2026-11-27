@@ -44,7 +44,7 @@ def test_join_instrumentation_upgrade_downgrade(tmp_path: pathlib.Path):
             "(1, 1, 2, 'u', NULL, 'n2', 'pending', 'dm')"
         )
 
-    _alembic(db, "downgrade", "-1")
+    _alembic(db, "downgrade", "e5f6a7b8c9d0")
     cols = _cols(db, "join_requests")
     assert "source" not in cols and cols["query_id"] == 1
     with sqlite3.connect(db) as con:  # query_id'siz (DM) qatorlar NOT NULL uchun o'chirildi
@@ -76,3 +76,37 @@ async def test_startup_migration_keeps_app_logging(tmp_path: pathlib.Path, monke
         assert app_log.disabled is False
     finally:
         root.removeHandler(marker)
+
+
+def test_user_activity_backfill_from_history(tmp_path: pathlib.Path):
+    """MAU hisoblagichi mavjud tarixdan boshlanadi: join, webapp, verified, private."""
+    db = tmp_path / "a.db"
+    _alembic(db, "upgrade", "f6a7b8c9d0e1")
+    with sqlite3.connect(db) as con:
+        req = [r[1] for r in con.execute("pragma table_info(groups)") if r[3] and r[4] is None]
+        vals = {c: 0 for c in req} | {"id": 1, "title": "g"}
+        con.execute(
+            f"insert into groups ({', '.join(vals)}) values ({', '.join('?' * len(vals))})",
+            list(vals.values()),
+        )
+        con.execute(
+            "insert into join_requests (group_id, bot_id, user_id, full_name, query_id, nonce, "
+            "status, source, created_at, opened_at, resolved_at) values "
+            "(1, 1, 10, 'a', 'q1', 'n1', 'approved', 'query', '2026-11-01 10:00:00', "
+            "'2026-11-01 10:00:05', '2026-11-01 10:00:09'), "
+            "(1, 1, 10, 'a', 'q2', 'n2', 'timeout', 'query', '2026-11-01 12:00:00', NULL, NULL), "
+            "(1, 1, 11, 'b', 'q3', 'n3', 'timeout', 'query', '2026-11-02 09:00:00', NULL, NULL)"
+        )
+        con.execute("insert into users (id, created_at) values (12, '2026-11-03 08:00:00')")
+
+    _alembic(db, "upgrade", "head")
+
+    with sqlite3.connect(db) as con:
+        rows = sorted(con.execute("select day, user_id, kind, group_id from user_activity"))
+    assert rows == [
+        ("2026-11-01", 10, "join", 1),
+        ("2026-11-01", 10, "verified", 1),
+        ("2026-11-01", 10, "webapp", 1),
+        ("2026-11-02", 11, "join", 1),
+        ("2026-11-03", 12, "private", 0),
+    ]
