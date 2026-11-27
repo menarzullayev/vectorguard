@@ -82,12 +82,24 @@ async def _notify_setup(
 
     from vectorguard.bot.keyboards import setup_dm_keyboard
     from vectorguard.i18n import normalize_lang, t
+    from vectorguard.services.growth import add_to_group_url
+    from vectorguard.services.setup_health import check_group, has_critical, render
 
     lang = normalize_lang(language_code)
     safe_title = _html.escape(title)
     key = "setup_dm_admin" if admin else "setup_dm_member"
     text = t(key, lang, title=safe_title)
     kb = setup_dm_keyboard(group_id, lang) if admin else None
+    # G2-B: qo'shilgan zahoti sozlama tekshiruvi — huquqsiz bot jim qolmasin.
+    checklist = ""
+    critical = False
+    with contextlib.suppress(Exception):
+        checks = await check_group(bot, group_id)
+        critical = has_critical(checks)
+        me = await bot.me()
+        checklist = render(checks, lang, title, add_to_group_url(me.username or "", "fix"))
+    if checklist:
+        text = f"{text}\n\n{checklist}"
     from vectorguard.core.metrics import onboarding_total
 
     try:
@@ -95,8 +107,11 @@ async def _notify_setup(
         onboarding_total.labels(stage="dm_sent").inc()
     except Exception:
         onboarding_total.labels(stage="dm_failed").inc()
+        hint = t("setup_group_hint", lang)
+        if critical and checklist:
+            hint = f"{hint}\n\n{checklist}"
         with contextlib.suppress(Exception):
-            await bot.send_message(group_id, t("setup_group_hint", lang), parse_mode="HTML")
+            await bot.send_message(group_id, hint, parse_mode="HTML")
 
 
 @router.chat_member()
