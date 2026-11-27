@@ -22,7 +22,9 @@ from vectorguard.db.models import UserActivity
 
 log = logging.getLogger(__name__)
 
-ACTIVE_KINDS = ("join", "webapp", "verified", "command", "button", "private", "inline", "setup")
+ACTIVE_KINDS = (
+    "join", "webapp", "verified", "command", "button", "private", "inline", "setup", "guest",
+)
 REACH_KIND = "seen"
 
 # Kun ichida bir xil yozuvni qayta-qayta DB'ga yubormaslik uchun (guruh xabarlari ko'p).

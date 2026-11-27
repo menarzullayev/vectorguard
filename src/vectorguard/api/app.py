@@ -35,6 +35,7 @@ from vectorguard.bot.handlers import (
     emoji_admin,
     federation,
     filters,
+    guest,
     join_request,
     locks,
     membership,
@@ -87,6 +88,7 @@ def _build_dispatcher() -> Dispatcher:
     # Panel callback authz — presser guruh admini ekanini har safar tekshiradi
     dp.callback_query.outer_middleware(panel.PanelAuthMiddleware())
     dp.include_router(join_request.router)
+    dp.include_router(guest.router)  # G6 guest mode "Bu reklamami?"
     dp.include_router(membership.router)
     dp.include_router(panel.router)
     dp.include_router(connections.router)  # /connect — DM'dan guruh panelini ochish
