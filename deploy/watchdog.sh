@@ -27,6 +27,29 @@ echo "$(ts) tick" >> "$APP/logs/wd-heartbeat.log"
 [ -f "$APP/logs/wd-heartbeat.log" ] && [ "$(stat -c %s "$APP/logs/wd-heartbeat.log")" -gt 200000 ] && tail -c 50000 "$APP/logs/wd-heartbeat.log" > "$APP/logs/wd-heartbeat.log.tmp" && mv "$APP/logs/wd-heartbeat.log.tmp" "$APP/logs/wd-heartbeat.log"
 
 # --- FORCE RESTART (deploy signali; host-namespace'da pkill ishlaydi) ---
+# SUPERVISORD-ENSURE (2026-11-19): _sup_boot.php no longer works (PHP proc_open disabled); host cron restarts supervisord
+SUPCONF=/home/hsm/.config/supervisor/supervisord.conf
+if ! /home/hsm/.local/bin/supervisorctl -c "$SUPCONF" pid >/dev/null 2>&1; then
+  (
+    flock -n 200 || exit 0
+    echo "$(ts) supervisord down -> restart" >> "$LOG"
+    rm -f /home/hsm/.local/run/supervisor.sock /home/hsm/.local/run/supervisord.pid 2>/dev/null
+    if ! pgrep -u hsm -x postgres >/dev/null 2>&1; then
+      rm -f /home/hsm/.local/pgsql/data/postmaster.pid /home/hsm/.local/pgsql/run/.s.PGSQL.5992* 2>/dev/null
+    fi
+    setsid /home/hsm/.local/bin/supervisord -c "$SUPCONF" </dev/null >/dev/null 2>&1
+  ) 200>/home/hsm/.local/run/sup-launch.lock
+  alert supervisord "supervisord was down -> restarted by watchdog"
+fi
+# --- FORCE TUNNEL RESTART (ingress config o'zgarganda; jail'dan pkill host'ga yetmaydi) ---
+if [ -f "$APP/deploy/.force-restart-tunnel" ]; then
+  echo "$(ts) FORCE tunnel restart (flag) -> yangi ingress config" >> "$LOG"
+  rm -f "$APP/deploy/.force-restart-tunnel"
+  pkill -f "cloudflared tunnel --config /home/hsm/.cloudflared/vectorguard.yml" 2>/dev/null
+  sleep 2
+  setsid nohup "$APP/deploy/run_tunnel.sh" >/dev/null 2>&1 &
+fi
+
 if [ -f "$APP/deploy/.force-restart" ]; then
   echo "$(ts) FORCE restart (flag) -> yangi kod yuklanadi" >> "$LOG"
   rm -f "$APP/deploy/.force-restart"
@@ -64,8 +87,12 @@ if [ "$(cat "$STAMP" 2>/dev/null)" != "$TODAY" ]; then
   fi
 fi
 
-# Log fayl kattalashib ketmasin (1 MB dan oshsa kesamiz)
+# Log fayl kattalashib ketmasin (1 MB dan oshsa kesamiz). JOYIDA qisqartiriladi (copy-truncate):
+# `mv tmp f` inode'ni almashtirardi — uvicorn/cloudflared (>> O_APPEND) o'chirilgan eski faylga
+# yozishda davom etib, log yo'qolardi va disk ko'rinmasdan to'lardi.
 for f in "$LOG" "$APP/logs/api.log" "$APP/logs/tunnel.log"; do
-  [ -f "$f" ] && [ "$(stat -c %s "$f")" -gt 1048576 ] && tail -c 200000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+  if [ -f "$f" ] && [ "$(stat -c %s "$f")" -gt 1048576 ]; then
+    tail -c 200000 "$f" > "$f.tmp" && cat "$f.tmp" > "$f" && rm -f "$f.tmp"
+  fi
 done
 exit 0
