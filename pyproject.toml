@@ -25,6 +25,7 @@ redis = ["redis>=5.0"]
 dev = [
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
+    "httpx2>=2.16",  # starlette.testclient (httpx'li TestClient deprecated)
     "ruff>=0.8",
     "mypy>=1.13",
 ]
@@ -53,5 +54,6 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["src"]
 testpaths = ["tests"]
