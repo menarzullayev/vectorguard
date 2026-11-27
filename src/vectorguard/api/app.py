@@ -382,6 +382,7 @@ async def _sweep_loop() -> None:
                 last_gauges = time.monotonic()
             if time.monotonic() - last_referrals >= 6 * 3600:
                 await _referral_job()
+                await _setup_reminder_job()
                 last_referrals = time.monotonic()
             fails = 0
             last_key = None
@@ -431,6 +432,48 @@ async def _referral_job() -> None:
                 reward=growth.REFERRAL_REWARD_DAYS,
             ))
             log.info("referral reward referrer=%s group=%s applied=%s", referrer, g.id, applied)
+
+
+async def _setup_reminder_job() -> None:
+    """G2-B: yangi guruhlarda (14 kun) kritik sozlama muammosi bo'lsa egaga 72 soatda bir eslatma."""
+    from datetime import UTC, datetime, timedelta
+
+    from vectorguard.services.growth import add_to_group_url
+    from vectorguard.services.setup_health import check_group, has_critical, render
+    from vectorguard.services.tiers import as_utc
+
+    now = datetime.now(UTC)
+    async with async_session_factory() as session:
+        groups = (
+            await session.execute(
+                select(Group).where(
+                    Group.bot_present.is_(True),
+                    Group.owner_user_id.is_not(None),
+                    Group.created_at >= now - timedelta(days=14),
+                )
+            )
+        ).scalars().all()
+        for g in groups:
+            last = as_utc(g.setup_reminded_at)
+            if last is not None and now - last < timedelta(hours=72):
+                continue
+            for bot in all_bots():
+                try:
+                    checks = await check_group(bot, g.id)
+                except Exception:  # noqa: BLE001 — bu bot shu guruhda yo'q
+                    continue
+                if has_critical(checks):
+                    me = await bot.me()
+                    lang = g.language or "en"
+                    text = (
+                        t("setup_reminder", lang, title=html.escape(g.title or ""))
+                        + "\n\n"
+                        + render(checks, lang, g.title or "", add_to_group_url(me.username or "", "fix"))
+                    )
+                    await _send_to_owner(g.owner_user_id, text)  # type: ignore[arg-type]
+                    g.setup_reminded_at = now
+                break
+        await session.commit()
 
 
 async def _send_to_owner(user_id: int, text: str) -> bool:
