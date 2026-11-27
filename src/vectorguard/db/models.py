@@ -27,6 +27,8 @@ class User(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)  # Telegram user_id
     # Qo'lda tanlangan til (None = Telegram language_code bo'yicha avtomatik)
     language: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    # Referal mukofoti: guruhi bo'lmagan referrer uchun saqlanadigan Premium kunlari.
+    premium_credit_days: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -101,6 +103,21 @@ class Group(Base):
     tier: Mapped[str] = mapped_column(String(12), default="free", server_default="free")
     tier_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     verify_timeout_min: Mapped[int] = mapped_column(Integer, default=5)
+    # O'sish: qaysi kanal/havola orqali qo'shilgan (?startgroup=<ref>) va kim tavsiya qilgan.
+    source_ref: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    referred_by: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
+    referral_rewarded: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sa_false()
+    )
+    # "@bot himoyasida" yozuvi (Premium'da o'chirish mumkin).
+    show_branding: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
+    # Ochiq kirish (join request'siz) uchun guruh ichidagi captcha.
+    open_captcha: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
+    member_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Noto'g'ri sozlama haqida egaga oxirgi eslatma vaqti (throttle).
+    setup_reminded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Owner'ga oxirgi "botni join so'rovlarni tekshiruvchi qilib tayinlang" xabari vaqti.
     guard_alert_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

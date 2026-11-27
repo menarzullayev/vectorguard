@@ -44,8 +44,17 @@ async def on_my_chat_member(event: ChatMemberUpdated, bot: Bot, session: AsyncSe
     # Botni qo'shgan/promote qilgan odamni egasi sifatida belgilaymiz (bir marta)
     if present and group.owner_user_id is None and event.from_user:
         group.owner_user_id = event.from_user.id
+    if present:
+        with contextlib.suppress(Exception):
+            group.member_count = await bot.get_chat_member_count(chat.id)
 
     await session.commit()
+
+    # Referal kreditlari (guruhi yo'q referrer uchun saqlangan Premium) — yangi guruhga
+    if present and group.owner_user_id is not None:
+        from vectorguard.services.growth import apply_premium_credit
+
+        await apply_premium_credit(session, group.owner_user_id, group)
     log.info(
         "my_chat_member chat=%s status=%s present=%s owner=%s",
         chat.id, new_status, present, group.owner_user_id,
