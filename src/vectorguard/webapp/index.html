@@ -240,6 +240,8 @@
     <div class="res-ring ok pop-in"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
     <h2 id="txt-ok-title">Xush kelibsiz!</h2>
     <p class="sub-sm" id="txt-ok-sub">Siz guruhga qabul qilindingiz. Oyna yopilmoqda…</p>
+    <p class="sub-sm" id="txt-cta-q" style="display:none;margin-top:14px"></p>
+    <button class="btn-retry" id="ctaBtn" style="display:none"></button>
   </div>
 
   <!-- ── ERROR ── -->
@@ -270,6 +272,9 @@
       badge: 'Telegram himoyasi',
       okTitle: 'Xush kelibsiz!',
       okSub: 'Siz guruhga qabul qilindingiz. Oyna yopilmoqda…',
+      okSubCta: 'Siz guruhga qabul qilindingiz.',
+      ctaQ: "O'z guruhingiz bormi? Uni ham spam, reklama va botlardan himoyalang.",
+      ctaBtn: "Guruhimga qo'shish",
       errTitle: 'Xatolik yuz berdi',
       retry: 'Qayta urinish',
       errFast: "Juda tez! Iltimos, sekinroq suring.",
@@ -293,6 +298,9 @@
       badge: 'Защита Telegram',
       okTitle: 'Добро пожаловать!',
       okSub: 'Вы приняты в группу. Окно закрывается…',
+      okSubCta: 'Вы приняты в группу.',
+      ctaQ: 'Есть своя группа? Защитите её от спама, рекламы и ботов.',
+      ctaBtn: 'Добавить в мою группу',
       errTitle: 'Произошла ошибка',
       retry: 'Повторить',
       errFast: 'Слишком быстро! Потяните медленнее.',
@@ -316,6 +324,9 @@
       badge: 'Secured by Telegram',
       okTitle: 'Welcome!',
       okSub: 'You have been admitted to the group. Closing…',
+      okSubCta: 'You have been admitted to the group.',
+      ctaQ: 'Have a group of your own? Protect it from spam, ads and bots too.',
+      ctaBtn: 'Add to my group',
       errTitle: 'Something went wrong',
       retry: 'Try again',
       errFast: 'Too fast! Please slide slower.',
@@ -573,6 +584,20 @@
     if (groupName) $('txt-ok-sub').textContent = L.okSub;
     announce(L.okAnnounce);
     show('screen-ok');
+    // Viral loop (G4): o'z guruhiga qo'shish taklifi. Havola server'dan (admin huquqlari + ref).
+    const addUrl = params.get('add') || '';
+    if (addUrl.startsWith('https://t.me/')) {
+      $('txt-ok-sub').textContent = L.okSubCta;
+      $('txt-cta-q').textContent = L.ctaQ; $('txt-cta-q').style.display = '';
+      const cta = $('ctaBtn'); cta.textContent = L.ctaBtn; cta.style.display = '';
+      cta.addEventListener('click', () => {
+        haptic.tick();
+        try { tg.openTelegramLink(addUrl); } catch (_) { location.href = addUrl; }
+        setTimeout(() => { try { tg.close(); } catch (_) {} }, 400);
+      }, { once: true });
+      setTimeout(() => { try { tg.close(); } catch (_) {} }, 9000);
+      return;
+    }
     setTimeout(() => { try { tg.close(); } catch (_) {} }, 2200);
   }
   // opts.soft → noto'g'ri javob kabi "yumshoq" holat: amber ring + "?" ikonka + yumshoq sarlavha

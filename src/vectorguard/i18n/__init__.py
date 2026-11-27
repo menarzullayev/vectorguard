@@ -1969,6 +1969,24 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "{warning} Reminder: the bot isn't fully set up in <b>{title}</b> — the group may be "
               "left unprotected.",
     },
+    # ── Brending (G4-2) ─────────────────────────────────────────────────────────
+    "branding": {
+        "uz": '<i>🛡 @{bot} himoyasida · <a href="{url}">guruhingizga qo\'shing</a></i>',
+        "ru": '<i>🛡 Под защитой @{bot} · <a href="{url}">добавить в свою группу</a></i>',
+        "en": '<i>🛡 Protected by @{bot} · <a href="{url}">add to your group</a></i>',
+    },
+    "cmd_branding": {"uz": "\"Himoyasida\" yozuvi (Premium)", "ru": "Подпись «Под защитой» (Premium)",
+                     "en": "\"Protected by\" footer (Premium)"},
+    "branding_premium_only": {
+        "uz": "{star} Yozuvni o'chirish faqat Premium tarifda mumkin: /upgrade",
+        "ru": "{star} Отключить подпись можно только на тарифе Premium: /upgrade",
+        "en": "{star} Removing the footer requires Premium: /upgrade",
+    },
+    "branding_state": {
+        "uz": "{check} \"Himoyasida\" yozuvi: <b>{state}</b>",
+        "ru": "{check} Подпись «Под защитой»: <b>{state}</b>",
+        "en": "{check} \"Protected by\" footer: <b>{state}</b>",
+    },
     # ── Referal (G4b) ───────────────────────────────────────────────────────────
     "cmd_referral": {"uz": "Referal havolam", "ru": "Моя реферальная ссылка", "en": "My referral link"},
     "referral_info": {
