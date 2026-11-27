@@ -1,15 +1,18 @@
 import asyncio
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from alembic import context
 from vectorguard.config import settings
 from vectorguard.db.models import Base
 
 config = context.config
-if config.config_file_name:
-    fileConfig(config.config_file_name)
+# CLI (`alembic upgrade`) o'z logging'ini sozlaydi. Ilova ichidan (startup migratsiya)
+# chaqirilganda esa YO'Q: fileConfig ilova handler'larini almashtirib, mavjud logger'larni
+# o'chirardi — migratsiyadan keyingi barcha bot loglari yo'qolardi.
+if config.config_file_name and config.attributes.get("configure_logger", True):
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 

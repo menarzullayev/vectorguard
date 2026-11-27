@@ -22,6 +22,7 @@ async def upgrade_to_head() -> None:
 
     cfg = Config(str(_ALEMBIC_INI))
     cfg.set_main_option("script_location", str(_ALEMBIC_INI.parent / "alembic"))
+    cfg.attributes["configure_logger"] = False  # ilova logging'i saqlansin (env.py)
 
     # DB boot'da qisqa vaqt yetib bo'lmasligi mumkin (ayniqsa Postgres/MySQL app bilan
     # birga ko'tarilsa) — 3 marta backoff bilan urinamiz. Baribir muvaffaqiyatsiz bo'lsa
