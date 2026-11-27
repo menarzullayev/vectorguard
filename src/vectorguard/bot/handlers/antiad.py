@@ -259,9 +259,9 @@ async def _enforced_text(bot: Bot, lang: str, uid: int, name: str, branding: boo
     text = t("antiad_enforced", lang, user=_mention(uid, name))
     if branding:
         with contextlib.suppress(Exception):
-            me = await bot.me()
-            if me.username:
-                text += branding_html(lang, me.username, "antiad")
+            username = getattr(await bot.me(), "username", None)
+            if isinstance(username, str) and username:
+                text += branding_html(lang, username, "antiad")
     return text
 
 
