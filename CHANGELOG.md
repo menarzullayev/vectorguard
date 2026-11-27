@@ -2,6 +2,24 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/), versiyalash: [SemVer](https://semver.org/).
 
+## [1.4.0] - 2026-11-27
+
+O'sish relizi — qarorlar: `docs/decisions/2026-11-27-growth.md`.
+
+### Added
+- **Guruh ichidagi captcha** (ochiq kirish, join request'siz): yangi a'zo mute, guruhda unga atalgan
+  math savol (faqat u bosa oladi, server tekshiradi); to'g'ri → welcome, 3 xato / timeout → kick.
+- **Sozlama tekshiruvi:** bot qo'shilganda admin huquqlari checklist'i (DM yoki guruhda), `/health`,
+  yangi guruhlarda kritik muammo qolsa 72 soatda bir eslatma.
+- **Kanal kuzatuvi:** `?startgroup=<ref>` (admin huquqlari bilan), manba yoziladi; `/mau`da manba
+  bo'yicha qo'shilgan / hali bor / 14 kun+ / ushlab qolingan guruhlar.
+- **Viral loop:** captcha muvaffaqiyat ekranida "guruhimga qo'shish"; welcome va antiad xabarlarida
+  "@bot himoyasida" yozuvi (`/branding off` — faqat Premium).
+- **Referal:** `/referral` — shaxsiy havola; tavsiya qilingan guruh yangi, ≥20 a'zo va 14 kun faol
+  bo'lsa +30 kun Premium (guruhi yo'q bo'lsa kredit saqlanadi).
+- **Guest mode:** istalgan chatda reply + @bot → "Bu reklamami?" bahosi (jazosiz).
+- **Main Mini App:** dashboard'da "guruhga qo'shish" tugmasi.
+
 ## [1.3.0] - 2026-11-27
 
 ### Added
