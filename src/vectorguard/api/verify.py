@@ -13,6 +13,7 @@ import contextlib
 import json
 import logging
 import urllib.parse
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -93,6 +94,76 @@ def _init_user_id(init_data: str) -> int | None:
     except (ValueError, AttributeError):
         return None
     return uid if isinstance(uid, int) else None
+
+
+async def deliver_welcome(
+    bot_id: int, chat_id: int, user: dict[str, Any], group: Group | None
+) -> None:
+    """Tasdiqlangan a'zoga welcome (fillings, media, clean_welcome, brending) + member tag."""
+    if group and (group.welcome_message or group.welcome_media_id):
+        from vectorguard.bot.emoji import ce
+        from vectorguard.services.fillings import apply_fillings, build_context, has_greeting
+
+        raw = group.welcome_message or ""
+        count = None
+        if raw and ("{count}" in raw.lower() or "{membercount}" in raw.lower()):
+            b = get_bot(bot_id)
+            if b is not None:
+                try:
+                    count = await b.get_chat_member_count(chat_id)
+                except Exception:
+                    count = None
+        ctx = build_context(
+            first=user.get("first_name", ""),
+            last=user.get("last_name"),
+            username=user.get("username"),
+            user_id=user["id"],
+            chat_title=group.title or "",
+            count=count,
+        )
+        caption = apply_fillings(raw, ctx) if raw else ""
+        if not has_greeting(raw):  # salomlashuv fillingi yo'q → avtomatik prefiks
+            prefix = f"{ce('party')} {ctx['mention']}"
+            caption = f"{prefix}, {caption}" if caption else prefix
+        if branding_enabled(group):  # G4-2 viral yozuv (Premium o'chira oladi)
+            wb = get_bot(bot_id)
+            with contextlib.suppress(Exception):
+                me = await wb.me() if wb is not None else None
+                if me is not None and me.username:
+                    caption += branding_html(
+                        group.language or user.get("language_code"), me.username,
+                        "welcome",
+                    )
+
+        media_id = group.welcome_media_id
+        media_type = group.welcome_media_type
+
+        async def _send() -> object | None:
+            return await send_welcome(
+                bot_id, chat_id, caption,
+                media_id=media_id, media_type=media_type,
+            )
+
+        if group.clean_welcome:
+            # Per-guruh lock ostida: yangini yubor+saqla, so'ng eskisini o'chir (race-safe).
+            async with _welcome_lock(chat_id):
+                prev = _last_welcome.get(chat_id)
+                sent = await _send()
+                mid = getattr(sent, "message_id", None)
+                if mid is not None:
+                    _last_welcome[chat_id] = mid
+                if prev is not None:
+                    bprev = get_bot(bot_id)
+                    if bprev is not None:
+                        with contextlib.suppress(Exception):
+                            await bprev.delete_message(chat_id, prev)
+        else:
+            await _send()
+
+    # 8b. B2 - tasdiqlangan a'zoga Member Tag (huquq/limit buzilsa jimgina o'tadi)
+    if group and group.verified_tag:
+        from vectorguard.services.member_tags import tag_member
+        await tag_member(bot_id, chat_id, user["id"], group.verified_tag)
 
 
 @router.post("/verify/opened")
@@ -195,70 +266,7 @@ async def verify(body: VerifyRequest) -> dict[str, bool]:
 
         # 8. Welcome (matn yoki media — agar sozlangan bo'lsa) — W5 fillings bilan
         group: Group | None = await session.get(Group, body.chat_id)
-        if group and (group.welcome_message or group.welcome_media_id):
-            from vectorguard.bot.emoji import ce
-            from vectorguard.services.fillings import apply_fillings, build_context, has_greeting
-
-            raw = group.welcome_message or ""
-            count = None
-            if raw and ("{count}" in raw.lower() or "{membercount}" in raw.lower()):
-                b = get_bot(body.bot_id)
-                if b is not None:
-                    try:
-                        count = await b.get_chat_member_count(body.chat_id)
-                    except Exception:
-                        count = None
-            ctx = build_context(
-                first=user_data.get("first_name", ""),
-                last=user_data.get("last_name"),
-                username=user_data.get("username"),
-                user_id=user_id,
-                chat_title=group.title or "",
-                count=count,
-            )
-            caption = apply_fillings(raw, ctx) if raw else ""
-            if not has_greeting(raw):  # salomlashuv fillingi yo'q → avtomatik prefiks
-                prefix = f"{ce('party')} {ctx['mention']}"
-                caption = f"{prefix}, {caption}" if caption else prefix
-            if branding_enabled(group):  # G4-2 viral yozuv (Premium o'chira oladi)
-                wb = get_bot(body.bot_id)
-                with contextlib.suppress(Exception):
-                    me = await wb.me() if wb is not None else None
-                    if me is not None and me.username:
-                        caption += branding_html(
-                            group.language or user_data.get("language_code"), me.username,
-                            "welcome",
-                        )
-
-            media_id = group.welcome_media_id
-            media_type = group.welcome_media_type
-
-            async def _send() -> object | None:
-                return await send_welcome(
-                    body.bot_id, body.chat_id, caption,
-                    media_id=media_id, media_type=media_type,
-                )
-
-            if group.clean_welcome:
-                # Per-guruh lock ostida: yangini yubor+saqla, so'ng eskisini o'chir (race-safe).
-                async with _welcome_lock(body.chat_id):
-                    prev = _last_welcome.get(body.chat_id)
-                    sent = await _send()
-                    mid = getattr(sent, "message_id", None)
-                    if mid is not None:
-                        _last_welcome[body.chat_id] = mid
-                    if prev is not None:
-                        bprev = get_bot(body.bot_id)
-                        if bprev is not None:
-                            with contextlib.suppress(Exception):
-                                await bprev.delete_message(body.chat_id, prev)
-            else:
-                await _send()
-
-        # 8b. B2 - tasdiqlangan a'zoga Member Tag (huquq/limit buzilsa jimgina o'tadi)
-        if group and group.verified_tag:
-            from vectorguard.services.member_tags import tag_member
-            await tag_member(body.bot_id, body.chat_id, user_id, group.verified_tag)
+        await deliver_welcome(body.bot_id, body.chat_id, {**user_data, "id": user_id}, group)
 
         await session.commit()
 
