@@ -23,6 +23,7 @@ from vectorguard.core.registry import get_bot
 from vectorguard.db import Group, async_session_factory
 from vectorguard.services import activity
 from vectorguard.services.federation import enforce_check
+from vectorguard.services.growth import branding_enabled, branding_html
 from vectorguard.services.verification import (
     approve_join,
     decline_join,
@@ -219,6 +220,15 @@ async def verify(body: VerifyRequest) -> dict[str, bool]:
             if not has_greeting(raw):  # salomlashuv fillingi yo'q → avtomatik prefiks
                 prefix = f"{ce('party')} {ctx['mention']}"
                 caption = f"{prefix}, {caption}" if caption else prefix
+            if branding_enabled(group):  # G4-2 viral yozuv (Premium o'chira oladi)
+                wb = get_bot(body.bot_id)
+                with contextlib.suppress(Exception):
+                    me = await wb.me() if wb is not None else None
+                    if me is not None and me.username:
+                        caption += branding_html(
+                            group.language or user_data.get("language_code"), me.username,
+                            "welcome",
+                        )
 
             media_id = group.welcome_media_id
             media_type = group.welcome_media_type

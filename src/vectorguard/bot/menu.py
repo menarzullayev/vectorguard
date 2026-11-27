@@ -72,6 +72,7 @@ async def setup_commands(bot: Bot) -> None:
             BotCommand(command="purgereactions", description=t("cmd_purgereactions", lang)),
             BotCommand(command="modlog", description=t("cmd_modlog", lang), is_ephemeral=True),
             BotCommand(command="health", description=t("cmd_health", lang), is_ephemeral=True),
+            BotCommand(command="branding", description=t("cmd_branding", lang), is_ephemeral=True),
             BotCommand(command="setwelcome", description=t("cmd_setwelcome", lang)),
             BotCommand(command="setrules", description=t("cmd_setrules", lang)),
         ]

@@ -51,6 +51,25 @@ def referral_ref(user_id: int) -> str:
     return f"r{user_id}"
 
 
+def branding_enabled(group: Group | None) -> bool:
+    """"@bot himoyasida" yozuvi: faqat amaldagi Premium o'chira oladi (muddati tugasa qaytadi)."""
+    from vectorguard.services.tiers import effective_tier
+
+    if group is None or group.show_branding:
+        return True
+    return effective_tier(group) != "premium"
+
+
+def branding_html(lang: str | None, bot_username: str, ref: str) -> str:
+    """Bot xabari oxiriga qo'shiladigan viral yozuv (qaror G4-2)."""
+    import html
+
+    from vectorguard.i18n import t
+
+    url = add_to_group_url(bot_username, ref)
+    return "\n\n" + t("branding", lang, bot=html.escape(bot_username), url=html.escape(url))
+
+
 async def record_source(
     session: AsyncSession, group: Group, payload: str | None, adder_id: int | None
 ) -> bool:

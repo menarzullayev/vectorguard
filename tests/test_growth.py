@@ -126,3 +126,58 @@ async def test_start_payload_in_group_records_source(session: AsyncSession):
 
     assert (g.source_ref, g.referred_by) == ("r12", 12)
     msg.answer.assert_not_awaited()  # guruhga shovqin yo'q
+
+
+def test_branding_only_premium_can_hide():
+    g = Group(id=-60, title="g", show_branding=False, tier="free")
+    assert growth.branding_enabled(g) is True                      # free — o'chirolmaydi
+    g.tier, g.tier_until = "premium", NOW + timedelta(days=5)
+    assert growth.branding_enabled(g) is False
+    g.tier_until = NOW - timedelta(days=1)                          # muddati tugadi — qaytadi
+    assert growth.branding_enabled(g) is True
+    assert growth.branding_enabled(None) is True
+
+
+def test_branding_html_has_ref_link():
+    html_ = growth.branding_html("uz", "joinentrybot", "welcome")
+    assert "@joinentrybot" in html_ and "startgroup=welcome" in html_
+
+
+async def test_antiad_enforced_text_carries_branding():
+    from types import SimpleNamespace
+
+    from vectorguard.bot.handlers.antiad import _enforced_text
+
+    bot = AsyncMock()
+    bot.me = AsyncMock(return_value=SimpleNamespace(username="joinentrybot"))
+    on = await _enforced_text(bot, "uz", 1, "U", branding=True)
+    off = await _enforced_text(bot, "uz", 1, "U", branding=False)
+    assert "startgroup=antiad" in on and "startgroup" not in off
+
+
+def test_webapp_url_carries_add_link():
+    from aiogram.types import ChatJoinRequest
+
+    from vectorguard.bot.handlers.join_request import _webapp_url
+
+    ev = ChatJoinRequest.model_construct(chat=Chat(id=-1, type="supergroup", title="G"))
+    url = _webapp_url(ev, 1, "n", "math", 5, "2+3", growth.add_to_group_url("vg", "verify"))
+    assert "add=https%3A%2F%2Ft.me%2Fvg%3Fstartgroup%3Dverify" in url
+
+
+async def test_branding_command_premium_gate(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
+    from vectorguard.bot.handlers import commands
+
+    g = await _group(session, -70)
+    monkeypatch.setattr(commands, "_is_admin", AsyncMock(return_value=True))
+    replies: list[str] = []
+    monkeypatch.setattr(commands, "reply_private", AsyncMock(side_effect=lambda m, t: replies.append(t)))
+    msg = Message.model_construct(message_id=1, date=NOW, chat=Chat(id=-70, type="supergroup"),
+                                  from_user=TgUser(id=3, is_bot=False, first_name="A"))
+
+    await commands.cmd_branding(msg, session, CommandObject(command="branding", args="off"))
+    assert g.show_branding is True and "/upgrade" in replies[-1]
+
+    g.tier, g.tier_until = "premium", NOW + timedelta(days=30)
+    await commands.cmd_branding(msg, session, CommandObject(command="branding", args="off"))
+    assert g.show_branding is False and "OFF" in replies[-1]
