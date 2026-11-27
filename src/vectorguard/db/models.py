@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -471,3 +472,19 @@ class Announcement(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class UserActivity(Base):
+    """Kunlik faollik — o'z MAU/WAU/DAU hisoblagichimiz (Telegram MAU'ni API'da bermaydi).
+
+    Bir foydalanuvchi bir kunda har tur (kind) va guruh bo'yicha bitta qator.
+    kind: join|webapp|verified|command|button|private|inline|setup — bot bilan muloqot (MAU);
+    seen — himoyalangan guruhda oddiy xabar (qamrov, MAU'ga kirmaydi). group_id 0 = shaxsiy.
+    """
+
+    __tablename__ = "user_activity"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(12), primary_key=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, default=0)

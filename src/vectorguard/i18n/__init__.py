@@ -1897,6 +1897,32 @@ _MESSAGES: dict[str, dict[str, str]] = {
     "st_ads": {"uz": "Anti-reklama harakatlari", "ru": "Действия антирекламы", "en": "Anti-ad actions"},
     "st_floods": {"uz": "Flood jazolari", "ru": "Наказания за флуд", "en": "Flood penalties"},
     "st_mod": {"uz": "Moderatsiya", "ru": "Модерация", "en": "Moderation"},
+    "st_mau": {"uz": "Faol (30 kun)", "ru": "Активные (30 дней)", "en": "Active (30 days)"},
+    "st_reach": {"uz": "Qamrov (30 kun)", "ru": "Охват (30 дней)", "en": "Reach (30 days)"},
+    "mau_title": {
+        "uz": "{stats} VectorGuard faolligi", "ru": "{stats} Активность VectorGuard",
+        "en": "{stats} VectorGuard activity",
+    },
+    "mau_dau": {"uz": "DAU (bugun)", "ru": "DAU (сегодня)", "en": "DAU (today)"},
+    "mau_wau": {"uz": "WAU (7 kun)", "ru": "WAU (7 дней)", "en": "WAU (7 days)"},
+    "mau_mau": {"uz": "MAU (30 kun)", "ru": "MAU (30 дней)", "en": "MAU (30 days)"},
+    "mau_reach": {
+        "uz": "Qamrov 30 kun (guruhda ko'ringan)", "ru": "Охват 30 дней (видны в группах)",
+        "en": "Reach 30 days (seen in groups)",
+    },
+    "mau_total": {"uz": "Jami (barcha vaqt)", "ru": "Всего (за всё время)", "en": "Total (all time)"},
+    "mau_by_kind": {"uz": "Muloqot turi (30 kun)", "ru": "Тип взаимодействия (30 дней)",
+                    "en": "Interaction type (30 days)"},
+    "mau_top_groups": {"uz": "Eng faol guruhlar (MAU)", "ru": "Самые активные группы (MAU)",
+                       "en": "Most active groups (MAU)"},
+    "mau_note": {
+        "uz": "Bizning hisob: bot bilan muloqot (join, captcha, buyruq, tugma, shaxsiy chat). "
+              "Telegram profildagi MAU'ni faqat ~10 000 dan yuqori botlarga ko'rsatadi.",
+        "ru": "Наш счётчик: взаимодействия с ботом (заявка, капча, команда, кнопка, ЛС). "
+              "Telegram показывает MAU в профиле только ботам примерно от 10 000.",
+        "en": "Our counter: interactions with the bot (join, captcha, command, button, DM). "
+              "Telegram shows profile MAU only for bots above roughly 10,000.",
+    },
     "ml_time": {"uz": "Vaqt", "ru": "Время", "en": "Time"},
     "ml_action": {"uz": "Harakat", "ru": "Действие", "en": "Action"},
     "ml_target": {"uz": "Kimga", "ru": "Кому", "en": "Target"},

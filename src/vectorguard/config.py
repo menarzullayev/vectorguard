@@ -81,6 +81,8 @@ class Settings(BaseSettings):
 
     # mod_logs saqlash muddati (kun). 0 = abadiy. Kuniga bir marta tozalanadi.
     modlog_retention_days: int = 365
+    # user_activity (o'z MAU hisoblagichimiz) saqlash muddati (kun). 0 = abadiy.
+    activity_retention_days: int = 400
     # Bot join so'rovlarga tayinlanmagan guruh egasiga ogohlantirish oralig'i (soat).
     guard_alert_hours: int = 24
 

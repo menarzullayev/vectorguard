@@ -2,6 +2,18 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/), versiyalash: [SemVer](https://semver.org/).
 
+## [1.3.0] - 2026-11-27
+
+### Added
+- **O'z MAU hisoblagichimiz** (`user_activity`, `services/activity.py`): Telegram botning MAU'sini
+  API'da bermaydi (`bot_active_users` faqat ~10k dan yuqori botlarda). Har muloqot kunlik yoziladi:
+  join, webapp, verified, command, button, private, inline, setup. Guruhdagi oddiy xabar — `seen`
+  (qamrov, MAU'ga kirmaydi). Migratsiya mavjud tarixni (join so'rovlar, shaxsiy chat) to'ldiradi.
+- `/mau` (ROOT, shaxsiy chat): DAU/WAU/MAU, qamrov, tur bo'yicha, eng faol guruhlar (rich jadval).
+- `/stats`: guruhning 30 kunlik faol a'zolari va qamrovi.
+- Prometheus: `vectorguard_active_users{window=1d|7d|30d}`, `vectorguard_reach_users_30d`.
+- `ACTIVITY_RETENTION_DAYS` (default 400).
+
 ## [1.2.0] - 2026-11-27
 
 ### Added
