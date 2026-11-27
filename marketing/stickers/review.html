@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VectorGuard stikerlar</title>
+<!-- Template: render.py injects window.REPORT and writes the result to out/review.html,
+     next to the stickers/ and emoji/ folders it references. -->
+<style>
+  :root{--bg:#0B1220;--panel:#111a2e;--line:#1f2a44;--text:#E2E8F0;--muted:#94A3B8;--cyan:#22D3EE;--green:#22C55E;--red:#EF4444;
+        --stage:#17212b;--bubble:#182533}
+  body.light{--bg:#F1F5F9;--panel:#FFFFFF;--line:#E2E8F0;--text:#0F172A;--muted:#475569;--stage:#DCE8D2;--bubble:#FFFFFF}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{padding:24px 16px 8px;max-width:1180px;margin:0 auto}
+  h1{margin:0 0 4px;font-size:24px}
+  h2{font-size:18px;margin:28px 0 10px}
+  .muted{color:var(--muted)}
+  main{max-width:1180px;margin:0 auto;padding:0 16px 48px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+  button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:6px 12px;cursor:pointer}
+  button.on{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}
+  .status{padding:10px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);margin:10px 0}
+  .status b.ok{color:var(--green)} .status b.bad{color:var(--red)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .stage{background:var(--stage);display:grid;place-items:center;aspect-ratio:1;position:relative}
+  .stage video,.stage img{width:78%;height:78%;object-fit:contain}
+  .stage .tag{position:absolute;left:10px;top:8px;font-size:12px;color:var(--muted);background:var(--panel);border-radius:8px;padding:1px 8px}
+  .meta{padding:10px 12px 12px}
+  .meta h3{margin:0;font-size:16px}
+  .meta .em{font-size:20px;float:right}
+  .files{font-size:12px;color:var(--muted);margin-top:6px;display:grid;gap:2px}
+  .files span.bad{color:var(--red);font-weight:700}
+  .row{display:flex;gap:10px;align-items:center;margin-top:8px}
+  .row img,.row video{width:50px;height:50px}
+  .chat{background:var(--stage);border-radius:16px;padding:18px;display:grid;gap:10px}
+  .msg{background:var(--bubble);border-radius:14px;padding:8px 12px;max-width:520px;font-size:16px;line-height:1.6}
+  .msg .ce{width:22px;height:22px;vertical-align:-5px;display:inline-block}
+  .msg.big .ce{width:56px;height:56px}
+  table{border-collapse:collapse;width:100%;font-size:13px;background:var(--panel);border-radius:12px;overflow:hidden}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  td.bad{color:var(--red);font-weight:700} td.ok{color:var(--green)}
+  .scroll{overflow-x:auto}
+  ol li{margin:4px 0}
+  code{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:0 5px}
+</style></head>
+<body>
+<header>
+  <h1>Guardian Owl — stiker va emoji paketlari</h1>
+  <div class="muted">Hali hech narsa Telegram'ga yuklanmagan. Bu sahifa — tasdiqlash uchun ko'rib chiqish.</div>
+  <div class="bar">
+    <span class="muted">Fon:</span>
+    <button data-theme="dark" class="on">Qorong'i chat</button>
+    <button data-theme="light">Yorug' chat</button>
+    <span class="muted" style="margin-left:12px">Ko'rinish:</span>
+    <button data-view="video" class="on">Animatsiya (WEBM)</button>
+    <button data-view="static">Statik (WEBP)</button>
+  </div>
+  <div class="status" id="status"></div>
+</header>
+<main>
+  <h2 id="h-stickers"></h2>
+  <div class="grid" id="stickers"></div>
+
+  <h2>Emoji: matn ichida qanday ko'rinadi</h2>
+  <div class="chat" id="chat"></div>
+
+  <h2 id="h-emoji"></h2>
+  <div class="grid" id="emoji" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
+
+  <h2>Telegram talablari bo'yicha tekshiruv</h2>
+  <div class="muted" id="limits"></div>
+  <div class="scroll"><table id="checks"></table></div>
+
+  <h2>Tasdiqlangandan keyin nima bo'ladi</h2>
+  <ol id="plan"></ol>
+</main>
+<script>
+/*DATA*/
+const R = window.REPORT;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const kb = b => (b / 1024).toFixed(1) + " KB";
+let view = "video";
+
+const failed = R.failed.length;
+$("status").innerHTML = failed
+  ? `<b class="bad">${failed} ta tekshiruv o'tmadi</b> — pastdagi jadvalda qizil.`
+  : `<b class="ok">Hammasi o'tdi:</b> ${R.files_checked} fayl Telegram talablariga mos (o'lcham, VP9, ≤3 s, ≤30 fps, ovozsiz, hajm, shaffof fon).`;
+$("h-stickers").textContent = `Stikerlar — "${R.sticker_set.title}" (${R.poses.length} ta, 512×512)`;
+$("h-emoji").textContent = `Custom emoji — "${R.emoji_set.title}" (${R.poses.length} ta, 100×100)`;
+
+const file = (p, kind, ext) => p.files.find(f => f.kind === kind && f.file.endsWith("." + ext));
+const media = (src, cls = "") => view === "video" && src.endsWith(".webm")
+  ? `<video class="${cls}" src="${src}" autoplay loop muted playsinline></video>`
+  : `<img class="${cls}" src="${src.replace(/\.webm$/, ".webp")}" alt="">`;
+const fileLine = f => {
+  const bad = Object.entries(f.checks).filter(([, ok]) => !ok).map(([k]) => k);
+  const v = f.codec ? `${f.codec}, ${f.seconds} s, ${f.fps} fps` : f.format;
+  return `<span class="${bad.length ? "bad" : ""}">${esc(f.file)} — ${f.width}×${f.height}, ${kb(f.bytes)}, ${v}${bad.length ? " ✗ " + bad.join(", ") : " ✓"}</span>`;
+};
+
+function draw() {
+  $("stickers").innerHTML = R.poses.map(p => {
+    const w = file(p, "sticker", "webm"), s = file(p, "sticker", "webp");
+    return `<div class="card"><div class="stage"><span class="tag">${esc(p.id)}</span>${media(w ? w.file : s.file)}</div>
+      <div class="meta"><span class="em">${p.emoji.join(" ")}</span><h3>${esc(p.name.uz)}</h3>
+      <div class="muted" style="font-size:13px">${esc(p.name.ru)} · ${esc(p.name.en)}</div>
+      <div class="files">${[w, s].filter(Boolean).map(fileLine).join("")}</div></div></div>`;
+  }).join("");
+  $("emoji").innerHTML = R.poses.map(p => {
+    const w = file(p, "emoji", "webm"), s = file(p, "emoji", "webp");
+    return `<div class="card"><div class="stage">${media(w ? w.file : s.file)}</div>
+      <div class="meta"><span class="em">${p.emoji[0]}</span><h3 style="font-size:14px">${esc(p.id)}</h3>
+      <div class="files">${[w, s].filter(Boolean).map(fileLine).join("")}</div></div></div>`;
+  }).join("");
+  const ce = id => { const p = R.poses.find(x => x.id === id); const f = file(p, "emoji", "webm") || file(p, "emoji", "webp"); return media(f.file, "ce"); };
+  $("chat").innerHTML = `
+    <div class="msg">${ce("guard")} Guruh himoyada. Yangi a'zolar captcha'dan o'tadi ${ce("approve")}</div>
+    <div class="msg">${ce("block")} Spam-bot bloklandi: <b>@free_crypto_bot</b> ${ce("angry")}</div>
+    <div class="msg">${ce("wave")} Salom! Qoidalarni o'qib chiqing ${ce("think")} Savollar bo'lsa — adminlarga ${ce("love")}</div>
+    <div class="msg">${ce("alert")} Reklama havolasi o'chirildi, foydalanuvchi ${ce("mute")} 1 soatga jim qilindi.</div>
+    <div class="msg big">${ce("celebrate")}${ce("search")}${ce("sleep")}</div>`;
+}
+draw();
+
+for (const b of document.querySelectorAll("[data-theme]")) b.onclick = () => {
+  document.body.classList.toggle("light", b.dataset.theme === "light");
+  document.querySelectorAll("[data-theme]").forEach(x => x.classList.toggle("on", x === b));
+};
+for (const b of document.querySelectorAll("[data-view]")) b.onclick = () => {
+  view = b.dataset.view; draw();
+  document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x === b));
+};
+
+const L = R.limits;
+$("limits").innerHTML = `Manba: core.telegram.org/stickers, /stickers/webm-vp9-encoding, Bot API (o'qildi 2026-11-27).
+  Stiker: bir tomoni aniq 512 px, WEBM/VP9, ≤${L.max_seconds} s, ≤${L.max_fps} fps, ovozsiz, ≤256 KB; statik WEBP/PNG.
+  Emoji: aniq 100×100. To'plam: ≤120 stiker, ≤200 emoji; muqova 100×100 (statik ≤128 KB, video ≤32 KB).
+  Har bir animatsiya ${R.frames} kadr = ${R.period} s, uzluksiz aylanadi.`;
+const all = [...R.poses.flatMap(p => p.files), ...R.thumbs.map(t => ({kind: "thumb", ...t}))];
+const keys = [...new Set(all.flatMap(f => Object.keys(f.checks)))];
+$("checks").innerHTML = `<tr><th>Fayl</th><th>Tur</th><th>O'lcham</th><th>Hajm</th>${keys.map(k => `<th>${k}</th>`).join("")}</tr>` +
+  all.map(f => `<tr><td>${esc(f.file)}</td><td>${f.kind}</td><td>${f.width}×${f.height}</td><td>${kb(f.bytes)}</td>` +
+    keys.map(k => k in f.checks ? `<td class="${f.checks[k] ? "ok" : "bad"}">${f.checks[k] ? "✓" : "✗"}</td>` : "<td></td>").join("") + "</tr>").join("");
+
+$("plan").innerHTML = [
+  `Video stiker to'plami yaratiladi: "${esc(R.sticker_set.title)}", 12 ta WEBM, har biriga 2 ta emoji va kalit so'zlar.`,
+  `Custom emoji to'plami yaratiladi: "${esc(R.emoji_set.title)}", 12 ta 100×100 WEBM.`,
+  `Muqova: qo'riqchi boyqush (thumb.webm / thumb.webp).`,
+  `Qisqa nom (t.me/addstickers/...) bo'shligi oldindan tekshiriladi.`,
+  `Statik WEBP fayllar zaxira sifatida (eski klientlar, sayt, boshqa platformalar) qoladi.`,
+].map(s => `<li>${s}</li>`).join("");
+</script>
+</body></html>

@@ -1,0 +1,38 @@
+{
+  "period": 2.9,
+  "fps": 30,
+  "sticker_set": {
+    "title": "VectorGuard Owl",
+    "short_name_hint": "vectorguard_owl"
+  },
+  "emoji_set": {
+    "title": "VectorGuard Owl Emoji",
+    "short_name_hint": "vectorguard_owl_emoji"
+  },
+  "poses": [
+    {"id": "guard",     "emoji": ["🛡️", "👀"], "still": 0.40, "keywords": ["guard", "watch", "qoriqlash"],
+     "name": {"uz": "Qo'riqlayapman", "ru": "На страже", "en": "On guard"}},
+    {"id": "block",     "emoji": ["🚫", "🤖"], "still": 0.55, "keywords": ["ban", "bot", "block", "spam"],
+     "name": {"uz": "Bot bloklandi", "ru": "Бот заблокирован", "en": "Bot blocked"}},
+    {"id": "approve",   "emoji": ["✅", "👍"], "still": 0.45, "keywords": ["ok", "approve", "yes", "tasdiq"],
+     "name": {"uz": "Tasdiqlandi", "ru": "Одобрено", "en": "Approved"}},
+    {"id": "sleep",     "emoji": ["😴", "💤"], "still": 0.55, "keywords": ["sleep", "night", "uxlash"],
+     "name": {"uz": "Uxlayapman", "ru": "Сплю", "en": "Sleeping"}},
+    {"id": "angry",     "emoji": ["😠", "💢"], "still": 0.30, "keywords": ["angry", "mad", "jahl"],
+     "name": {"uz": "Jahlim chiqdi", "ru": "Злюсь", "en": "Angry"}},
+    {"id": "celebrate", "emoji": ["🎉", "🥳"], "still": 0.25, "keywords": ["party", "yay", "bayram"],
+     "name": {"uz": "Bayram!", "ru": "Ура!", "en": "Celebrate"}},
+    {"id": "think",     "emoji": ["🤔", "❓"], "still": 0.80, "keywords": ["think", "hmm", "question"],
+     "name": {"uz": "O'ylayapman", "ru": "Думаю", "en": "Thinking"}},
+    {"id": "wave",      "emoji": ["👋", "🙂"], "still": 0.30, "keywords": ["hi", "hello", "salom", "bye"],
+     "name": {"uz": "Salom!", "ru": "Привет!", "en": "Hello"}},
+    {"id": "love",      "emoji": ["❤️", "🥰"], "still": 0.55, "keywords": ["love", "thanks", "rahmat"],
+     "name": {"uz": "Rahmat!", "ru": "Спасибо!", "en": "Thank you"}},
+    {"id": "alert",     "emoji": ["⚠️", "😳"], "still": 0.20, "keywords": ["alert", "warning", "danger"],
+     "name": {"uz": "Diqqat!", "ru": "Внимание!", "en": "Alert"}},
+    {"id": "search",    "emoji": ["🔍", "🧐"], "still": 0.20, "keywords": ["search", "check", "tekshirish"],
+     "name": {"uz": "Tekshiryapman", "ru": "Проверяю", "en": "Checking"}},
+    {"id": "mute",      "emoji": ["🤫", "🔇"], "still": 0.50, "keywords": ["mute", "quiet", "shh", "jim"],
+     "name": {"uz": "Jim!", "ru": "Тихо!", "en": "Mute"}}
+  ]
+}

@@ -1,0 +1,394 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Guardian Owl sticker scene. render.py injects window.DATA = {owlSvg, pose, mode, period}
+     and drives window.renderAt(t) frame by frame; the background stays transparent. -->
+<style>
+  html,body{margin:0;padding:0;background:transparent;overflow:hidden}
+  svg{display:block;width:100vw;height:100vh}
+</style></head>
+<body>
+<svg id="scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="st-body" x1="0" y1="100" x2="0" y2="442" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1E1B4B"/>
+      <stop offset="1" stop-color="#0B1220"/>
+    </linearGradient>
+    <linearGradient id="st-wing" x1="0" y1="0" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#312E81"/>
+      <stop offset="1" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <radialGradient id="st-glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" style="stop-color:var(--glow)" stop-opacity=".75"/>
+      <stop offset=".55" style="stop-color:var(--glow)" stop-opacity=".22"/>
+      <stop offset="1" style="stop-color:var(--glow)" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="st-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#000" flood-opacity=".38"/>
+    </filter>
+    <!-- wing drawn hanging down from its shoulder pivot (0,0) -->
+    <path id="wing-shape" d="M2 -4 C-44 6 -72 62 -60 126 C-34 120 -6 88 8 36 Z"/>
+  </defs>
+
+  <g id="world">
+    <circle id="glow" cx="256" cy="280" r="236" fill="url(#st-glow)" opacity="0"/>
+    <g id="behind"></g>
+    <g id="rig">
+      <g id="wing-l" transform="translate(150 282)">
+        <use href="#wing-shape" fill="url(#st-wing)" stroke="#FFFFFF" stroke-width="11" stroke-linejoin="round" filter="url(#st-shadow)"/>
+        <path d="M-14 22 C-30 46 -38 74 -38 98" fill="none" stroke="#22D3EE" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <g id="wing-r" transform="translate(362 282) scale(-1 1)">
+        <use href="#wing-shape" fill="url(#st-wing)" stroke="#FFFFFF" stroke-width="11" stroke-linejoin="round" filter="url(#st-shadow)"/>
+        <path d="M-14 22 C-30 46 -38 74 -38 98" fill="none" stroke="#22C55E" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <path id="body" d="M256 100 L384 178 V288 C384 356 326 408 256 442 C186 408 128 356 128 288 V178 Z"
+            fill="url(#st-body)" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" filter="url(#st-shadow)"/>
+      <g id="owl"></g>
+      <g id="cheeks" opacity="0">
+        <ellipse cx="190" cy="322" rx="20" ry="11" fill="#EF4444" opacity=".55"/>
+        <ellipse cx="322" cy="322" rx="20" ry="11" fill="#EF4444" opacity=".55"/>
+      </g>
+      <g id="lids" opacity="0" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round">
+        <path id="lid-l" d="M186 280 Q212 298 238 280"/>
+        <path id="lid-r" d="M274 280 Q300 298 326 280"/>
+      </g>
+      <g id="happy" opacity="0" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M186 290 Q212 254 238 290"/>
+        <path d="M274 290 Q300 254 326 290"/>
+      </g>
+      <!-- small wing tip held in front of the face (think, mute) -->
+      <g id="hand" opacity="0">
+        <use href="#wing-shape" fill="url(#st-wing)" stroke="#FFFFFF" stroke-width="11" stroke-linejoin="round" filter="url(#st-shadow)"/>
+        <path d="M-14 22 C-30 46 -38 74 -38 98" fill="none" stroke="#22C55E" stroke-width="6" stroke-linecap="round"/>
+      </g>
+    </g>
+    <g id="front"></g>
+  </g>
+</svg>
+<script>
+/*DATA*/
+const D = window.DATA || {pose: "guard", mode: "sticker", period: 2.9};
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, parent) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+};
+const set = (n, attrs) => { for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); };
+
+// ---- mount the brand owl layers (ids from marketing/brand/owl.svg) into the rig ----
+{
+  const tmp = new DOMParser().parseFromString(D.owlSvg, "image/svg+xml").documentElement;
+  const defs = $("scene").querySelector("defs");
+  for (const n of [...tmp.children]) {
+    if (n.tagName === "defs") { for (const d of [...n.children]) defs.appendChild(document.importNode(d, true)); }
+    else $("owl").appendChild(document.importNode(n, true));
+  }
+}
+const part = id => $(id);
+
+// ---- math helpers (loop-safe: every pose is periodic in ph = t / period) ----
+const TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (x, a, b) => clamp((x - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+const back = k => { const c = 1.70158, c3 = c + 1; return 1 + c3 * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const bump = (x, a, b) => { const k = seg(x, a, b); return k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
+const hold = (x, a, b, c, d) => Math.min(ease(seg(x, a, b)), 1 - ease(seg(x, c, d)));
+const blinkAt = (x, a, len = .07) => 1 - bump(x, a, a + len) * .92;
+
+// ---- props: built once per pose ----
+const front = $("front"), behind = $("behind");
+const P = {};   // named prop nodes
+const STROKE = {stroke: "#FFFFFF", "stroke-width": 9, "stroke-linejoin": "round", "stroke-linecap": "round"};
+
+function badge(name, color, glyph) {
+  const g = el("g", {}, front);
+  el("circle", {r: 50, fill: color, ...STROKE, filter: "url(#st-shadow)"}, g);
+  el("path", {d: glyph, fill: "none", stroke: "#FFFFFF", "stroke-width": 15, "stroke-linecap": "round", "stroke-linejoin": "round"}, g);
+  P[name] = g;
+}
+function robot() {
+  const g = el("g", {}, front);
+  el("line", {x1: 0, y1: -44, x2: 0, y2: -62, stroke: "#CBD5E1", "stroke-width": 7, "stroke-linecap": "round"}, g);
+  el("circle", {cx: 0, cy: -66, r: 8, fill: "#EF4444", stroke: "#FFFFFF", "stroke-width": 4}, g);
+  el("rect", {x: -50, y: -44, width: 100, height: 80, rx: 22, fill: "#94A3B8", ...STROKE, filter: "url(#st-shadow)"}, g);
+  el("rect", {x: -34, y: -24, width: 68, height: 34, rx: 12, fill: "#0B1220"}, g);
+  el("circle", {cx: -15, cy: -7, r: 7, fill: "#22D3EE"}, g);
+  el("circle", {cx: 15, cy: -7, r: 7, fill: "#22D3EE"}, g);
+  el("rect", {x: -16, y: 18, width: 32, height: 7, rx: 3.5, fill: "#475569"}, g);
+  P.robot = g;
+}
+const HEART = "M0 18 C-30 -4 -26 -30 -10 -30 C-4 -30 0 -26 0 -20 C0 -26 4 -30 10 -30 C26 -30 30 -4 0 18 Z";
+const ZED = "M-15 -15 H15 L-15 15 H15";
+const QMARK = "M-14 -16 C-14 -36 14 -36 14 -16 C14 -4 0 -2 0 10";
+
+function build(pose) {
+  if (pose === "guard") {
+    const g = el("g", {}, behind);
+    el("circle", {cx: 256, cy: 280, r: 214, fill: "none", stroke: "#22D3EE", "stroke-width": 5, opacity: .28, "stroke-dasharray": "4 14", "stroke-linecap": "round"}, g);
+    // sweep: a 70° arc, rotated over time
+    const r = 214, a0 = -35 * Math.PI / 180, a1 = 35 * Math.PI / 180;
+    el("path", {d: `M${256 + r * Math.cos(a0)} ${280 + r * Math.sin(a0)} A${r} ${r} 0 0 1 ${256 + r * Math.cos(a1)} ${280 + r * Math.sin(a1)}`,
+                fill: "none", stroke: "#22D3EE", "stroke-width": 12, "stroke-linecap": "round", id: "sweep"}, g);
+    P.radar = g;
+  }
+  if (pose === "block") { robot(); badge("x", "#EF4444", "M-17 -17 L17 17 M17 -17 L-17 17"); }
+  if (pose === "approve") badge("check", "#22C55E", "M-20 2 L-6 16 L20 -12");
+  if (pose === "sleep") {
+    P.z = [0, 1, 2].map(() => { const g = el("g", {}, front);
+      el("path", {d: ZED, fill: "none", stroke: "#0B1220", "stroke-width": 17, "stroke-linecap": "round", "stroke-linejoin": "round"}, g);
+      el("path", {d: ZED, fill: "none", stroke: "#A5F3FC", "stroke-width": 8, "stroke-linecap": "round", "stroke-linejoin": "round"}, g);
+      return g; });
+  }
+  if (pose === "angry") {
+    const g = el("g", {}, front);   // "anger vein" mark
+    for (const k of [0, 1, 2, 3]) {
+      const a = k * 90;
+      el("path", {d: "M10 -34 C10 -16 16 -10 34 -10", fill: "none", stroke: "#FFFFFF", "stroke-width": 22, "stroke-linecap": "round", transform: `rotate(${a})`}, g);
+    }
+    for (const k of [0, 1, 2, 3]) {
+      el("path", {d: "M10 -34 C10 -16 16 -10 34 -10", fill: "none", stroke: "#EF4444", "stroke-width": 11, "stroke-linecap": "round", transform: `rotate(${k * 90})`}, g);
+    }
+    P.vein = g;
+  }
+  if (pose === "celebrate") {
+    const cols = ["#22D3EE", "#22C55E", "#EF4444", "#FFFFFF", "#A5F3FC", "#4ADE80"];
+    P.conf = [];
+    for (let i = 0; i < 18; i++) {
+      const n = i % 3 === 0 ? el("circle", {r: 7, fill: cols[i % 6], stroke: "#0B1220", "stroke-width": 2}, front)
+                            : el("rect", {x: -6, y: -11, width: 12, height: 22, rx: 3, fill: cols[i % 6], stroke: "#0B1220", "stroke-width": 2}, front);
+      P.conf.push({n, x: 40 + ((i * 197) % 432), off: (i * 0.137) % 1, spin: (i % 2 ? 1 : -1) * (1 + (i % 3)), sway: 10 + (i % 4) * 6});
+    }
+  }
+  if (pose === "think") {
+    const g = el("g", {}, front);
+    el("circle", {cx: 0, cy: 0, r: 52, fill: "#FFFFFF", stroke: "#0B1220", "stroke-width": 6, filter: "url(#st-shadow)"}, g);
+    el("circle", {cx: -50, cy: 50, r: 13, fill: "#FFFFFF", stroke: "#0B1220", "stroke-width": 5}, g);
+    el("circle", {cx: -72, cy: 76, r: 7, fill: "#FFFFFF", stroke: "#0B1220", "stroke-width": 4}, g);
+    el("path", {d: QMARK, fill: "none", stroke: "#1E1B4B", "stroke-width": 11, "stroke-linecap": "round", "stroke-linejoin": "round"}, g);
+    el("circle", {cx: 0, cy: 26, r: 6.5, fill: "#1E1B4B"}, g);
+    P.bubble = g;
+  }
+  if (pose === "love") {
+    P.hearts = [0, 1, 2, 3].map(i => { const g = el("g", {}, front);
+      el("path", {d: HEART, fill: i % 2 ? "#EF4444" : "#F87171", ...STROKE, "stroke-width": 7}, g); return g; });
+  }
+  if (pose === "alert") {
+    const g = el("g", {}, front);
+    el("path", {d: "M0 -58 L58 44 H-58 Z", fill: "#EF4444", ...STROKE, "stroke-width": 11, filter: "url(#st-shadow)"}, g);
+    el("path", {d: "M0 -22 V12", stroke: "#FFFFFF", "stroke-width": 14, "stroke-linecap": "round"}, g);
+    el("circle", {cx: 0, cy: 30, r: 7.5, fill: "#FFFFFF"}, g);
+    P.warn = g;
+    P.ring = el("circle", {cx: 256, cy: 280, r: 200, fill: "none", stroke: "#EF4444", "stroke-width": 10}, behind);
+  }
+  if (pose === "search") {
+    const g = el("g", {}, front);
+    el("line", {x1: 34, y1: 34, x2: 78, y2: 78, stroke: "#FFFFFF", "stroke-width": 30, "stroke-linecap": "round"}, g);
+    el("line", {x1: 34, y1: 34, x2: 78, y2: 78, stroke: "#1E1B4B", "stroke-width": 17, "stroke-linecap": "round"}, g);
+    el("circle", {r: 50, fill: "#A5F3FC", "fill-opacity": .28, stroke: "#FFFFFF", "stroke-width": 20}, g);
+    el("circle", {r: 50, fill: "none", stroke: "#22D3EE", "stroke-width": 9}, g);
+    el("path", {d: "M-26 -14 A30 30 0 0 1 -10 -28", fill: "none", stroke: "#FFFFFF", "stroke-width": 7, "stroke-linecap": "round"}, g);
+    P.lens = g;
+  }
+  if (pose === "mute") {
+    const g = el("g", {}, front);   // speaker with a slash
+    el("path", {d: "M-40 -16 H-20 L4 -38 V38 L-20 16 H-40 Z", fill: "#FFFFFF", stroke: "#0B1220", "stroke-width": 6, "stroke-linejoin": "round", filter: "url(#st-shadow)"}, g);
+    el("path", {d: "M20 -20 L50 20 M50 -20 L20 20", stroke: "#FFFFFF", "stroke-width": 20, "stroke-linecap": "round"}, g);
+    el("path", {d: "M20 -20 L50 20 M50 -20 L20 20", stroke: "#EF4444", "stroke-width": 10, "stroke-linecap": "round"}, g);
+    P.speaker = g;
+  }
+}
+build(D.pose);
+
+// ---- per-frame state ----
+function base() {
+  return {x: 0, y: 0, rot: 0, sc: 1, sy: 1,          // rig transform (pivot = feet)
+          px: 0, py: 0, psc: 1,                       // pupils
+          browL: 0, browR: 0, eyes: 1,                // brow rotation (deg), eye open 0..1
+          wingL: 8, wingR: 8,                         // wing raise (deg)
+          glow: "#22D3EE", glowOp: .35,
+          lids: 0, happy: 0, cheeks: 0, hand: null};
+}
+const POSES = {
+  guard(ph, s) {
+    const w = TAU * ph;
+    s.px = 8 * Math.sin(w); s.py = 1.5 * Math.sin(2 * w);
+    s.y = -4 * Math.sin(2 * w);
+    s.browL = s.browR = 5;
+    s.eyes = blinkAt(ph, .62);
+    $("sweep").setAttribute("transform", `rotate(${ph * 360 - 90} 256 280)`);
+    s.glowOp = .32 + .1 * Math.sin(2 * w);
+  },
+  block(ph, s) {
+    const robotIn = back(seg(ph, .02, .16)), robotOut = ease(seg(ph, .78, .92));
+    const stamp = seg(ph, .26, .38);
+    set(P.robot, {transform: `translate(388 404) scale(${robotIn * (1 - robotOut) * 1.15}) rotate(${-8 * bump(ph, .38, .5)})`,
+                  opacity: 1 - robotOut});
+    set(P.x, {transform: `translate(440 344) scale(${back(stamp) * (1 - robotOut) * .8})`, opacity: stamp > 0 ? 1 - robotOut : 0});
+    s.px = 7 * hold(ph, .05, .15, .82, .95); s.py = 4 * hold(ph, .05, .15, .82, .95);
+    const fr = hold(ph, .12, .24, .82, .96);
+    s.browL = 4 + 14 * fr; s.browR = 4 + 14 * fr;
+    s.x = 5 * Math.sin(seg(ph, .38, .5) * TAU * 3) * (1 - seg(ph, .38, .5));
+    s.glow = "#EF4444"; s.glowOp = .15 + .45 * fr;
+  },
+  approve(ph, s) {
+    const n = seg(ph, .08, .56);   // two nods
+    s.rot = 0; s.y = 10 * Math.sin(n * TAU * 2) * (n > 0 && n < 1 ? 1 : 0);
+    s.py = 4 * Math.max(0, Math.sin(n * TAU * 2));
+    s.browL = s.browR = -6;
+    const c = hold(ph, .2, .32, .84, .97);
+    set(P.check, {transform: `translate(398 392) scale(${back(seg(ph, .2, .34)) * (1 - ease(seg(ph, .84, .97)))})`, opacity: c > 0 ? 1 : 0});
+    s.glow = "#22C55E"; s.glowOp = .15 + .4 * c;
+    s.eyes = blinkAt(ph, .7);
+    s.happy = 0;
+  },
+  sleep(ph, s) {
+    const w = TAU * ph;
+    s.sc = 1 + .018 * Math.sin(w); s.sy = 1 + .03 * Math.sin(w);
+    s.rot = -4 + 2 * Math.sin(w);
+    s.eyes = .05; s.lids = 1;
+    s.browL = s.browR = -14;
+    s.wingL = s.wingR = 4;
+    s.glow = "#6366F1"; s.glowOp = .2;
+    P.z.forEach((g, i) => {
+      const k = (ph + i / 3) % 1;
+      set(g, {transform: `translate(${360 + 40 * k + 8 * Math.sin(k * TAU)} ${190 - 130 * k}) scale(${.55 + .6 * k}) rotate(${-10 + 14 * k})`,
+              opacity: Math.min(seg(k, 0, .15), 1 - seg(k, .75, 1))});
+    });
+  },
+  angry(ph, s) {
+    const w = TAU * ph;
+    s.browL = s.browR = 20;
+    s.psc = .78; s.py = 2;
+    s.x = 3.2 * Math.sin(w * 12) * (.4 + .6 * bump(ph, 0, .5));
+    s.y = 2;
+    s.sc = 1 + .025 * bump(ph, .05, .45);
+    s.glow = "#EF4444"; s.glowOp = .35 + .25 * Math.abs(Math.sin(w * 2));
+    s.wingL = s.wingR = 22 + 6 * Math.sin(w * 6);
+    const v = 1 + .15 * Math.abs(Math.sin(w * 2));
+    set(P.vein, {transform: `translate(392 124) scale(${v * 1.05})`});
+  },
+  celebrate(ph, s) {
+    const w = TAU * ph;
+    const j = Math.abs(Math.sin(w * 2));
+    s.y = -26 * j; s.sy = 1 - .05 * (1 - j); s.sc = 1;
+    s.wingL = s.wingR = 104 + 26 * Math.sin(w * 4);
+    s.happy = 1; s.eyes = 0;
+    s.browL = s.browR = -10;
+    s.cheeks = .8;
+    s.glow = "#22C55E"; s.glowOp = .42;
+    for (const c of P.conf) {
+      const k = (ph + c.off) % 1;
+      set(c.n, {transform: `translate(${c.x + c.sway * Math.sin(k * TAU * 2)} ${-30 + 560 * k}) rotate(${c.spin * 360 * k})`});
+    }
+  },
+  think(ph, s) {
+    const w = TAU * ph;
+    s.rot = -6 + 1.5 * Math.sin(w);
+    s.px = -6; s.py = -7 + 1.5 * Math.sin(w);
+    s.browL = -16; s.browR = 8;
+    s.eyes = blinkAt(ph, .35);
+    s.hand = {x: 352, y: 424, rot: 156 + 4 * Math.sin(w * 2)};
+    s.wingR = 2;
+    const b = back(seg(ph, .08, .22)) * (1 - ease(seg(ph, .9, 1)));
+    set(P.bubble, {transform: `translate(${410} ${118 + 4 * Math.sin(w)}) scale(${b})`, opacity: b > .01 ? 1 : 0});
+  },
+  wave(ph, s) {
+    const w = TAU * ph;
+    s.wingR = 150 + 24 * Math.sin(w * 3);
+    s.wingL = 10;
+    s.rot = 3 * Math.sin(w);
+    s.y = -3 * Math.abs(Math.sin(w * 1.5));
+    s.browL = s.browR = -8;
+    s.px = 4; s.py = -1;
+    s.eyes = blinkAt(ph, .52);
+    s.glowOp = .3;
+  },
+  love(ph, s) {
+    const w = TAU * ph;
+    s.rot = 5 * Math.sin(w);
+    s.happy = 1; s.eyes = 0; s.cheeks = 1;
+    s.browL = s.browR = -10;
+    s.sc = 1 + .02 * Math.sin(w * 2);
+    s.glow = "#F87171"; s.glowOp = .3;
+    P.hearts.forEach((g, i) => {
+      const k = (ph + i / 4) % 1;
+      const xs = [140, 380, 96, 420][i];
+      set(g, {transform: `translate(${xs + 14 * Math.sin(k * TAU)} ${330 - 270 * k}) scale(${(.7 + .5 * k) * (i < 2 ? 1.05 : .8)})`,
+              opacity: Math.min(seg(k, 0, .12), 1 - seg(k, .72, 1))});
+    });
+  },
+  alert(ph, s) {
+    const w = TAU * ph;
+    const p = Math.abs(Math.sin(w * 2));
+    s.browL = s.browR = -18;
+    s.psc = .72;
+    s.px = 5 * Math.sin(w * 2);
+    s.y = -4 * p;
+    s.wingL = s.wingR = 30 + 8 * p;
+    s.glow = "#EF4444"; s.glowOp = .15 + .45 * p;
+    set(P.warn, {transform: `translate(402 118) scale(${1 + .12 * p}) rotate(${4 * Math.sin(w * 4)})`});
+    const r = (ph * 2) % 1;
+    set(P.ring, {r: 190 + 50 * r, opacity: .55 * (1 - r)});
+  },
+  search(ph, s) {
+    const w = TAU * ph;
+    const lx = 256 + 118 * Math.sin(w), ly = 330 + 42 * Math.sin(2 * w);
+    set(P.lens, {transform: `translate(${lx} ${ly}) rotate(${-8 * Math.cos(w)})`});
+    s.px = 8 * Math.sin(w); s.py = 3 + 3 * Math.sin(2 * w);
+    s.browL = 10 - 10 * Math.max(0, Math.sin(w)); s.browR = 10 - 10 * Math.max(0, -Math.sin(w));
+    s.rot = 3 * Math.sin(w);
+    s.eyes = blinkAt(ph, .48);
+  },
+  mute(ph, s) {
+    const w = TAU * ph;
+    s.hand = {x: 318, y: 456, rot: 190};
+    s.px = 7 * Math.sin(w); s.py = -2;
+    s.browL = s.browR = 0;
+    s.eyes = blinkAt(ph, .28);
+    s.rot = 2 * Math.sin(w);
+    s.wingR = 4;
+    const sp = 1 + .08 * Math.abs(Math.sin(w * 2));
+    set(P.speaker, {transform: `translate(402 126) scale(${sp})`});
+    s.glowOp = .28;
+  },
+};
+
+// ---- framing: sticker leaves room for props, emoji fills the 100px square ----
+const FRAME = D.mode === "emoji" ? "translate(256 262) scale(1.14) translate(-256 -262)" : "";
+$("world").setAttribute("transform", FRAME);
+
+window.renderAt = function (t) {
+  const ph = ((t / D.period) % 1 + 1) % 1;
+  const s = base();
+  POSES[D.pose](ph, s);
+  // rig pivots at its feet so bounces and nods read naturally
+  set($("rig"), {transform: `translate(${s.x} ${s.y}) translate(256 442) rotate(${s.rot}) scale(${s.sc} ${s.sc * s.sy}) translate(-256 -442)`});
+  for (const id of ["pupil-l", "pupil-r"]) {
+    const c = part(id), cx = +c.getAttribute("cx"), cy = +c.getAttribute("cy");
+    c.setAttribute("transform", `translate(${s.px} ${s.py}) translate(${cx} ${cy}) scale(${s.psc}) translate(${-cx} ${-cy})`);
+  }
+  part("brow-l").setAttribute("transform", `rotate(${s.browL} 254 262)`);
+  part("brow-r").setAttribute("transform", `rotate(${-s.browR} 258 262)`);
+  for (const id of ["eye-l", "eye-r"]) part(id).setAttribute("transform", `translate(0 276) scale(1 ${Math.max(.001, s.eyes)}) translate(0 -276)`);
+  part("eye-l").style.opacity = part("eye-r").style.opacity = s.eyes < .02 ? 0 : 1;
+  $("lids").setAttribute("opacity", s.lids);
+  $("happy").setAttribute("opacity", s.happy);
+  $("cheeks").setAttribute("opacity", s.cheeks);
+  $("wing-l").setAttribute("transform", `translate(150 282) rotate(${s.wingL})`);
+  $("wing-r").setAttribute("transform", `translate(362 282) scale(-1 1) rotate(${s.wingR})`);
+  const h = $("hand");
+  if (s.hand) set(h, {opacity: 1, transform: `translate(${s.hand.x} ${s.hand.y}) scale(-1 1) rotate(${-s.hand.rot})`});
+  else h.setAttribute("opacity", 0);
+  $("wing-r").style.opacity = s.hand ? 0 : 1;
+  document.documentElement.style.setProperty("--glow", s.glow);
+  $("glow").setAttribute("opacity", s.glowOp);
+};
+window.renderAt(0);
+window.READY = true;
+</script>
+</body></html>

@@ -1,0 +1,44 @@
+{
+ "created": "2026-11-27",
+ "owner_session": "menarzullayev",
+ "sticker_set": {
+  "title": "VectorGuard Owl",
+  "short_name": "vectorguard_owl",
+  "id": "7766708031303188504",
+  "link": "https://t.me/addstickers/vectorguard_owl",
+  "items": {
+   "guard": "5210671434656952359",
+   "block": "5210729627168846966",
+   "approve": "5208873037360834955",
+   "sleep": "5210849259187905770",
+   "angry": "5210781226905938920",
+   "celebrate": "5208921364332850392",
+   "think": "5210723734473714320",
+   "wave": "5208641723307174730",
+   "love": "5208865143210946680",
+   "alert": "5211180199302966088",
+   "search": "5208766719740389299",
+   "mute": "5210999625992941020"
+  }
+ },
+ "emoji_set": {
+  "title": "VectorGuard Owl Emoji",
+  "short_name": "vectorguard_owl_emoji",
+  "id": "7766708031303188503",
+  "link": "https://t.me/addemoji/vectorguard_owl_emoji",
+  "items": {
+   "guard": "5208524638203719349",
+   "block": "5210727995081272401",
+   "approve": "5208501007293654907",
+   "sleep": "5210814585916926419",
+   "angry": "5210968216897106766",
+   "celebrate": "5208900555216301000",
+   "think": "5208837487916526297",
+   "wave": "5208923030780158810",
+   "love": "5208919989943316086",
+   "alert": "5208542264749500189",
+   "search": "5210683911536947352",
+   "mute": "5211132039834673589"
+  }
+ }
+}
