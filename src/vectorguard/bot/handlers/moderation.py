@@ -21,11 +21,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.emoji import ce
+from vectorguard.bot.ephemeral import reply_private
+from vectorguard.bot.rich import esc, reply_rich, table, tg_time
 from vectorguard.config import settings
 from vectorguard.core import registry
 from vectorguard.core.metrics import mod_actions_total
 from vectorguard.db.models import Group, ModLog, ReportAdmin, Warn
 from vectorguard.i18n import t
+from vectorguard.services.tiers import as_utc
 from vectorguard.services.user_lang import resolve_lang
 from vectorguard.services.verification import (
     ban_member,
@@ -692,14 +695,24 @@ async def cmd_modlog(msg: Message, bot: Bot, session: AsyncSession) -> None:
         )
     ).scalars().all()
     if not rows:
-        await msg.answer(t("mod_log_empty", lang))
+        await reply_private(msg, t("mod_log_empty", lang))
         return
     lines = [t("mod_log_title", lang)]
+    cells = []
     for r in rows:
         tgt = str(r.target_id) if r.target_id else "—"
         why = f" ({html.escape(r.reason)})" if r.reason else ""
         lines.append(f"• <b>{r.action}</b> → <code>{tgt}</code>{why}")
-    await msg.answer("\n".join(lines))
+        cells.append((
+            tg_time(as_utc(r.created_at)), f"<b>{esc(r.action)}</b>",
+            f"<code>{esc(tgt)}</code>", esc((r.reason or "—")[:120]),
+        ))
+    rich = f"<h3>{t('mod_log_title', lang)}</h3>" + table(
+        [t("ml_time", lang), t("ml_action", lang), t("ml_target", lang), t("ml_reason", lang)],
+        cells,
+    )
+    # Ephemeral: jurnal faqat so'ragan adminga ko'rinadi (chat toza qoladi).
+    await reply_rich(msg, rich, "\n".join(lines))
 
 
 # ── Service xabarlarni avtomatik tozalash (kirdi/chiqdi) ─────────────────────
@@ -1108,11 +1121,12 @@ async def cmd_warns(msg: Message, bot: Bot, session: AsyncSession) -> None:
         )
     ).scalars().all()
     reasons = "\n".join(f"• {html.escape(w.reason or '—')}" for w in rows) or "—"
-    await msg.answer(
+    await reply_private(
+        msg,
         t(
             "mod_warns_list", lang, user=_mention(uid, name),
             n=len(rows), limit=limit, reasons=reasons,
-        )
+        ),
     )
 
 

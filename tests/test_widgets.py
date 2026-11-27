@@ -23,7 +23,7 @@ def _group():
     g.filter_links = True
     g.clean_service = False
     g.flood_max = 10
-    g.captcha_mode = "slider"
+    g.captcha_mode = "math"
     g.warn_limit = 3
     g.language = "uz"
     return g

@@ -67,15 +67,58 @@ class VerifyRequest(BaseModel):
     answer: int | None = None
 
 
-@router.post("/verify")
-async def verify(body: VerifyRequest) -> dict[str, bool]:
-    # 1. bot_id → token. Statik botlar config'dan; klon (managed) botlar registry'dan.
-    bot_token = settings.token_by_bot_id.get(body.bot_id)
+class OpenedRequest(BaseModel):
+    init_data: str
+    bot_id: int
+    nonce: str
+
+
+def _token_for(bot_id: int) -> str:
+    """bot_id → token. Statik botlar config'dan; klon (managed) botlar registry'dan."""
+    bot_token = settings.token_by_bot_id.get(bot_id)
     if bot_token is None:
-        clone = get_bot(body.bot_id)  # runtime-provisioning klon botlari
+        clone = get_bot(bot_id)  # runtime-provisioning klon botlari
         bot_token = clone.token if clone is not None else None
     if bot_token is None:
         raise HTTPException(status_code=400, detail="Unknown bot_id")
+    return bot_token
+
+
+def _init_user_id(init_data: str) -> int | None:
+    params = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True))
+    try:
+        uid = json.loads(params.get("user", "{}")).get("id")
+    except (ValueError, AttributeError):
+        return None
+    return uid if isinstance(uid, int) else None
+
+
+@router.post("/verify/opened")
+async def verify_opened(body: OpenedRequest) -> dict[str, bool]:
+    """WebApp ochildi (instrumentation): "ochmadi" va "ochib tashlab ketdi"ni ajratadi."""
+    from vectorguard.core.cache import rate_limiter
+    from vectorguard.core.metrics import join_flow_total
+    from vectorguard.services.verification import mark_opened
+
+    if not validate_init_data(body.init_data, bot_token=_token_for(body.bot_id)):
+        raise HTTPException(status_code=401, detail="Invalid initData")
+    user_id = _init_user_id(body.init_data)
+    if user_id is None:
+        raise HTTPException(status_code=400, detail="No user in initData")
+    if not await rate_limiter.hit(f"opened:{user_id}"):
+        raise HTTPException(status_code=429, detail="Rate limited")
+    async with async_session_factory() as session:
+        fresh = await mark_opened(session, body.nonce, user_id)
+        await session.commit()
+    if fresh:
+        join_flow_total.labels(stage="opened").inc()
+    return {"ok": True}
+
+
+@router.post("/verify")
+async def verify(body: VerifyRequest) -> dict[str, bool]:
+    # 1. bot_id → token.
+    bot_token = _token_for(body.bot_id)
 
     # 2. HMAC imzo (aynan shu bot tokeni bilan)
     if not validate_init_data(body.init_data, bot_token=bot_token):

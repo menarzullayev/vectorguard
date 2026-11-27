@@ -79,9 +79,13 @@ async def _notify_setup(
     key = "setup_dm_admin" if admin else "setup_dm_member"
     text = t(key, lang, title=safe_title)
     kb = setup_dm_keyboard(group_id, lang) if admin else None
+    from vectorguard.core.metrics import onboarding_total
+
     try:
         await bot.send_message(owner_id, text, reply_markup=kb, parse_mode="HTML")
+        onboarding_total.labels(stage="dm_sent").inc()
     except Exception:
+        onboarding_total.labels(stage="dm_failed").inc()
         with contextlib.suppress(Exception):
             await bot.send_message(group_id, t("setup_group_hint", lang), parse_mode="HTML")
 
@@ -126,6 +130,16 @@ async def on_chat_member(event: ChatMemberUpdated, bot: Bot, session: AsyncSessi
     req = await get_pending_by_user(session, group_id=event.chat.id, user_id=user_id)
     if req is None:
         return  # bizning guard tekshiruvisiz kirgan (boshqa yo'l) — tegmaymiz
+    if req.source == "dm":
+        # DM oqimida Telegram default approve QILMAYDI — kirgan bo'lsa, uni admin qo'lda
+        # tasdiqlagan. Admin qarorini hurmat qilamiz: mute yo'q, so'rov yopiladi.
+        from datetime import UTC, datetime
+
+        req.status = "admin_approved"
+        req.resolved_at = datetime.now(UTC)
+        await session.commit()
+        log.info("admin approved DM request user=%s group=%s", user_id, event.chat.id)
+        return
 
     ok = await restrict_member(bot.id, event.chat.id, user_id, can_send=False)
     log.info("entry restrict user=%s group=%s ok=%s (pending verify)", user_id, event.chat.id, ok)

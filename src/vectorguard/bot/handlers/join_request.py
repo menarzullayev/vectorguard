@@ -1,86 +1,202 @@
+"""Guruhga kirish so'rovi (chat_join_request) — captcha oqimi.
+
+Ikki yo'l:
+- query: bot guruhda join so'rovlarni qayta ishlashga tayinlangan (Bot API 10.1) →
+  `query_id` keladi → sendChatJoinRequestWebApp (10s ichida javob shart).
+- dm: `query_id` yo'q (bot tayinlanmagan) → `user_chat_id` orqali 5 daqiqa ichida
+  shaxsiy xabar + WebApp tugmasi. Ikkala yo'l ham bir xil /verify'dan o'tadi.
+Captcha ko'rsatib bo'lmasa so'rov RAD ETILMAYDI — adminlarga qoldiriladi (queue).
+"""
+
 import logging
 import secrets
 import urllib.parse
+from datetime import UTC, datetime, timedelta
 
 from aiogram import Bot, Router
-from aiogram.types import ChatJoinRequest
+from aiogram.enums import ButtonStyle
+from aiogram.types import ChatJoinRequest, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
-from vectorguard.core.metrics import join_requests_total
+from vectorguard.core.metrics import join_flow_total, join_requests_total
+from vectorguard.db.models import Group
+from vectorguard.i18n import normalize_lang, t
 from vectorguard.services.antiraid import antiraid
 from vectorguard.services.federation import enforce_check
+from vectorguard.services.tiers import as_utc
 from vectorguard.services.verification import (
     decline_join,
+    effective_timeout_min,
+    get_pending_by_user,
     new_nonce,
     store_join_request,
     upsert_group,
 )
 
 _CAPTCHA_MODES = ("slider", "button", "math")
+# Telegram bir xil so'rovni qayta yuborsa (DM yo'lida query_id unique emas) — dublikat.
+_DM_DEDUP_SEC = 60
 
 log = logging.getLogger(__name__)
 router = Router(name="join_request")
 
 
-@router.chat_join_request()
-async def handle_join_request(event: ChatJoinRequest, bot: Bot, session: AsyncSession) -> None:
-    query_id = event.query_id
-    bot_id = bot.id
+def _challenge(mode: str) -> tuple[int | None, str | None]:
+    """Math rejimida savol va javob SERVERDA yaratiladi; klientga faqat savol boradi."""
+    if mode != "math":
+        return None, None
+    a, b = 2 + secrets.randbelow(8), 2 + secrets.randbelow(8)
+    return a + b, f"{a}+{b}"
 
-    if not query_id:
-        # query_id yo'q = foydalanuvchi guard bot flow'isiz (to'g'ridan) kirmoqchi.
-        # WebApp slider ko'rsatib bo'lmaydi → RAD ETAMIZ (aks holda Telegram default
-        # qabul qiladi va captchasiz kirib qoladi). qabulchi_uz_bot ham shunday qiladi.
-        log.info("No query_id → decline user=%s group=%s", event.from_user.id, event.chat.id)
-        await decline_join(bot_id, event.chat.id, event.from_user.id)
-        join_requests_total.labels(result="declined").inc()
-        return
 
-    # Antiraid faol bo'lsa — yangi so'rovlarni avtomatik rad etamiz (raid to'lqinini to'xtatish).
-    if antiraid.is_active(event.chat.id):
-        await decline_join(bot_id, event.chat.id, event.from_user.id)
-        join_requests_total.labels(result="declined").inc()
-        log.info("antiraid active → decline user=%s group=%s", event.from_user.id, event.chat.id)
-        return
+def _webapp_url(event: ChatJoinRequest, bot_id: int, nonce: str, mode: str,
+                timeout_min: int, question: str | None) -> str:
+    params: dict[str, object] = {
+        "cid": event.chat.id,
+        "bid": bot_id,
+        "n": nonce,
+        "verify_url": settings.verify_url,
+        "mode": mode,
+        "gn": event.chat.title or "",
+        "to": timeout_min,
+    }
+    if question is not None:
+        params["q"] = question
+    return settings.webapp_url + "?" + urllib.parse.urlencode(params)
 
-    # Federatsiya bani (fban) — chat fed'i yoki obunalarida banlangan bo'lsa rad etamiz. W6.
-    banned = await enforce_check(session, event.chat.id, event.from_user.id)
-    if banned is not None:
-        await decline_join(bot_id, event.chat.id, event.from_user.id)
-        join_requests_total.labels(result="declined").inc()
-        log.info("fedban decline user=%s fed=%s", event.from_user.id, banned[0])
-        return
 
+async def _store_declined(
+    session: AsyncSession, event: ChatJoinRequest, bot_id: int, reason: str
+) -> None:
     user = event.from_user
-    full_name = f"{user.first_name} {user.last_name or ''}".strip()
-    nonce = new_nonce()
-
     try:
-        group = await upsert_group(session, chat_id=event.chat.id, title=event.chat.title or "")
-        # Captcha turi — DEFAULT endi `math` (server-авторитет), `slider`/`button` emas:
-        # ular challenge'ni server tomonda tekshirmaydi (klient yolg'on gapira oladi).
-        mode = group.captcha_mode if group.captcha_mode else "math"
-        if mode not in _CAPTCHA_MODES:
-            mode = "math"
-        # Math rejimida challenge'ni SERVERDA yaratamiz va javobni DB'ga yozamiz. Klientga
-        # faqat SAVOL (`q`) beriladi; to'g'riligini verify server tomonda hal qiladi.
-        challenge_answer: int | None = None
-        question: str | None = None
-        if mode == "math":
-            a, b = 2 + secrets.randbelow(8), 2 + secrets.randbelow(8)
-            challenge_answer, question = a + b, f"{a}+{b}"
         await store_join_request(
             session,
             group_id=event.chat.id,
             bot_id=bot_id,
             user_id=user.id,
             username=user.username,
-            full_name=full_name,
+            full_name=f"{user.first_name} {user.last_name or ''}".strip(),
+            query_id=event.query_id,
+            nonce=new_nonce(),
+            source="query" if event.query_id else "dm",
+            status="declined",
+            decline_reason=reason,
+        )
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+
+
+async def _alert_owner_guard_missing(bot: Bot, session: AsyncSession, group: Group) -> None:
+    """Bot join so'rovlarga tayinlanmagan → egaga (guard_alert_hours'da bir marta) xabar."""
+    if not group.owner_user_id:
+        return
+    now = datetime.now(UTC)
+    last = as_utc(group.guard_alert_at)
+    if last is not None and now - last < timedelta(hours=settings.guard_alert_hours):
+        return
+    group.guard_alert_at = now
+    await session.commit()
+    me = await bot.me()
+    try:
+        await bot.send_message(
+            group.owner_user_id,
+            t("guard_missing_owner", group.language, title=group.title, bot=me.username),
+        )
+        join_flow_total.labels(stage="guard_alert").inc()
+    except Exception as e:  # noqa: BLE001 — egasi botni bloklagan bo'lishi mumkin
+        log.info("guard alert DM failed owner=%s group=%s: %s", group.owner_user_id, group.id, e)
+
+
+async def _send_dm_captcha(
+    bot: Bot, event: ChatJoinRequest, url: str, timeout_min: int, lang: str
+) -> bool:
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[[
+            InlineKeyboardButton(
+                text=t("btn_join_verify", lang),
+                web_app=WebAppInfo(url=url),
+                style=ButtonStyle.SUCCESS,
+            )
+        ]]
+    )
+    try:
+        await bot.send_message(
+            event.user_chat_id,
+            t("join_dm_captcha", lang, title=event.chat.title or "", min=timeout_min),
+            reply_markup=kb,
+        )
+        return True
+    except Exception as e:  # noqa: BLE001 — privacy / blok / 5 daqiqa oynasi tugagan
+        log.info("DM captcha failed user=%s group=%s: %s", event.from_user.id, event.chat.id, e)
+        return False
+
+
+async def _queue(session: AsyncSession, req_id: int) -> None:
+    from vectorguard.db.models import JoinRequest
+
+    req = await session.get(JoinRequest, req_id)
+    if req is not None and req.status == "pending":
+        req.status = "queued"
+        req.resolved_at = datetime.now(UTC)
+        await session.commit()
+    join_flow_total.labels(stage="queued").inc()
+
+
+@router.chat_join_request()
+async def handle_join_request(event: ChatJoinRequest, bot: Bot, session: AsyncSession) -> None:
+    query_id = event.query_id
+    bot_id = bot.id
+    user = event.from_user
+
+    # Antiraid faol bo'lsa — yangi so'rovlarni avtomatik rad etamiz (raid to'lqinini to'xtatish).
+    if antiraid.is_active(event.chat.id):
+        await decline_join(bot_id, event.chat.id, user.id)
+        await _store_declined(session, event, bot_id, "antiraid")
+        join_requests_total.labels(result="declined").inc()
+        log.info("antiraid active → decline user=%s group=%s", user.id, event.chat.id)
+        return
+
+    # Federatsiya bani (fban) — chat fed'i yoki obunalarida banlangan bo'lsa rad etamiz. W6.
+    banned = await enforce_check(session, event.chat.id, user.id)
+    if banned is not None:
+        await decline_join(bot_id, event.chat.id, user.id)
+        await _store_declined(session, event, bot_id, "fedban")
+        join_requests_total.labels(result="declined").inc()
+        log.info("fedban decline user=%s fed=%s", user.id, banned[0])
+        return
+
+    group = await upsert_group(session, chat_id=event.chat.id, title=event.chat.title or "")
+
+    if not query_id:
+        recent = await get_pending_by_user(session, event.chat.id, user.id)
+        created = as_utc(recent.created_at) if recent is not None else None
+        if created is not None and datetime.now(UTC) - created < timedelta(seconds=_DM_DEDUP_SEC):
+            log.info("duplicate DM join_request user=%s group=%s", user.id, event.chat.id)
+            return
+
+    # Captcha turi — DEFAULT `math` (server-авторитет): `slider`/`button` challenge'ni
+    # server tomonda tekshirmaydi (klient yolg'on gapira oladi).
+    mode = group.captcha_mode if group.captcha_mode in _CAPTCHA_MODES else "math"
+    challenge_answer, question = _challenge(mode)
+    timeout_min = effective_timeout_min(group)
+    nonce = new_nonce()
+
+    try:
+        req = await store_join_request(
+            session,
+            group_id=event.chat.id,
+            bot_id=bot_id,
+            user_id=user.id,
+            username=user.username,
+            full_name=f"{user.first_name} {user.last_name or ''}".strip(),
             query_id=query_id,
             nonce=nonce,
             challenge_answer=challenge_answer,
+            source="query" if query_id else "dm",
         )
         await session.commit()
     except IntegrityError:
@@ -91,30 +207,35 @@ async def handle_join_request(event: ChatJoinRequest, bot: Bot, session: AsyncSe
         return
 
     # Raid aniqlash: auto yoqilgan bo'lsa va oynada juda ko'p join bo'lsa → antiraid'ni yoqamiz
-    raid = antiraid.record_join(event.chat.id)
-    if raid and group.antiraid_auto:
+    if antiraid.record_join(event.chat.id) and group.antiraid_auto:
         antiraid.activate(event.chat.id)
         log.warning("AUTO antiraid activated group=%s", event.chat.id)
 
-    # WebApp URL: chat_id + bot_id + nonce + verify endpoint + captcha mode
-    # gn (guruh nomi) + to (timeout daqiqa) + q (server math savoli, math rejimida).
-    params: dict[str, object] = {
-        "cid": event.chat.id,
-        "bid": bot_id,
-        "n": nonce,
-        "verify_url": settings.verify_url,
-        "mode": mode,
-        "gn": event.chat.title or "",
-        "to": settings.verify_timeout_min,
-    }
-    if question is not None:
-        params["q"] = question
-    webapp_url = settings.webapp_url + "?" + urllib.parse.urlencode(params)
-
+    url = _webapp_url(event, bot_id, nonce, mode, timeout_min, question)
     join_requests_total.labels(result="pending").inc()
 
-    # aiogram native shortcut — query_id avtomatik ishlatiladi
-    try:
-        await event.send_webapp(web_app_url=webapp_url)
-    except Exception:
-        log.exception("send_webapp failed for user=%s bot=%s", user.id, bot_id)
+    if query_id:
+        try:
+            await event.send_webapp(web_app_url=url)
+            return
+        except Exception:
+            log.exception("send_webapp failed user=%s bot=%s → queue", user.id, bot_id)
+        # WebApp ko'rsatilmadi: javobsiz qolsa Telegram 10s'da default approve qiladi
+        # (captcha'siz kirish). Rad etish o'rniga — qarorni adminlarga qoldiramiz.
+        try:
+            await bot.answer_chat_join_request_query(
+                chat_join_request_query_id=query_id, result="queue"
+            )
+        except Exception:
+            log.exception("answer queue failed user=%s bot=%s", user.id, bot_id)
+        await _queue(session, req.id)
+        return
+
+    # DM fallback: bot bu guruhda join so'rovlarga tayinlanmagan.
+    await _alert_owner_guard_missing(bot, session, group)
+    lang = normalize_lang(user.language_code)
+    if await _send_dm_captcha(bot, event, url, timeout_min, lang):
+        join_flow_total.labels(stage="dm_sent").inc()
+        return
+    join_flow_total.labels(stage="dm_failed").inc()
+    await _queue(session, req.id)
