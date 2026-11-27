@@ -1969,6 +1969,30 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "{warning} Reminder: the bot isn't fully set up in <b>{title}</b> — the group may be "
               "left unprotected.",
     },
+    # ── Guest mode: "Bu reklamami?" (G6) ────────────────────────────────────────
+    "guest_title": {"uz": "Bu reklamami?", "ru": "Это реклама?", "en": "Is this an ad?"},
+    "guest_usage": {
+        "uz": "{search} Xabarga <b>reply</b> qilib meni chaqiring — u reklamami yoki yo'qligini baholayman.",
+        "ru": "{search} Ответьте на сообщение и упомяните меня — я оценю, реклама ли это.",
+        "en": "{search} Reply to a message and mention me — I'll rate whether it's an ad.",
+    },
+    "guest_ad_yes": {
+        "uz": "{warning} <b>Ehtimol reklama</b> — ball {score}/100\nSignallar: {reasons}",
+        "ru": "{warning} <b>Вероятно, реклама</b> — балл {score}/100\nПризнаки: {reasons}",
+        "en": "{warning} <b>Likely an ad</b> — score {score}/100\nSignals: {reasons}",
+    },
+    "guest_ad_no": {
+        "uz": "{check} <b>Reklamaga o'xshamaydi</b> — ball {score}/100\nSignallar: {reasons}",
+        "ru": "{check} <b>Не похоже на рекламу</b> — балл {score}/100\nПризнаки: {reasons}",
+        "en": "{check} <b>Doesn't look like an ad</b> — score {score}/100\nSignals: {reasons}",
+    },
+    "guest_disclaimer": {
+        "uz": "<i>Taxminiy baho. VectorGuard guruhingizda bo'lsa, bunday xabarlarni o'zi tozalaydi.</i>",
+        "ru": "<i>Оценка приблизительная. В вашей группе VectorGuard удаляет такие сообщения сам.</i>",
+        "en": "<i>An estimate. In your group, VectorGuard removes such messages automatically.</i>",
+    },
+    "btn_guest_protect": {"uz": "Guruhimni himoyalash", "ru": "Защитить мою группу",
+                          "en": "Protect my group"},
     # ── Brending (G4-2) ─────────────────────────────────────────────────────────
     "branding": {
         "uz": '<i>🛡 @{bot} himoyasida · <a href="{url}">guruhingizga qo\'shing</a></i>',

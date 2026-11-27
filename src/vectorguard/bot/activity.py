@@ -29,6 +29,8 @@ def classify(update: Update) -> tuple[User, str, int] | None:
         return j.from_user, "join", j.chat.id
     if (q := update.inline_query) is not None:
         return q.from_user, "inline", 0
+    if (gm := update.guest_message) is not None and gm.from_user is not None:
+        return gm.from_user, "guest", 0
     if (mc := update.my_chat_member) is not None and mc.chat.type in _GROUP:
         return mc.from_user, "setup", mc.chat.id
     return None
