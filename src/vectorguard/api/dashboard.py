@@ -114,7 +114,22 @@ async def api_groups(body: InitReq) -> dict[str, object]:
     if uid is None:
         raise HTTPException(status_code=401, detail="Invalid initData")
     groups = await _admin_groups(uid)
-    return {"groups": [{"id": g.id, "title": g.title} for g in groups]}
+    return {"groups": [{"id": g.id, "title": g.title} for g in groups], "add_url": await _add_url()}
+
+
+async def _add_url() -> str | None:
+    """G5: Main Mini App'dan "guruhga qo'shish" (admin huquqlari + ref=app)."""
+    from vectorguard.core.registry import all_bots
+    from vectorguard.services.growth import add_to_group_url
+
+    for bot in all_bots():
+        try:
+            username = (await bot.me()).username
+        except Exception:  # noqa: BLE001
+            continue
+        if isinstance(username, str) and username:
+            return add_to_group_url(username, "app")
+    return None
 
 
 @router.post("/api/dashboard/group")

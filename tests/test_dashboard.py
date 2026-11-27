@@ -46,3 +46,22 @@ def test_announcement_endpoints_require_valid_init(client):
     ]:
         r = client.post(path, json=payload)
         assert r.status_code == 401, path
+
+
+async def test_dashboard_add_url_uses_app_ref(monkeypatch):  # type: ignore[no-untyped-def]
+    """G5: Main Mini App'dagi "guruhga qo'shish" — admin huquqlari + ref=app."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    import vectorguard.core.registry as registry
+    from vectorguard.api.dashboard import _add_url
+
+    bot = AsyncMock()
+    bot.me = AsyncMock(return_value=SimpleNamespace(username="joinentrybot"))
+    monkeypatch.setattr(registry, "_bots", {1: bot})
+
+    url = await _add_url()
+
+    assert url is not None and url.startswith("https://t.me/joinentrybot?startgroup=app&admin=")
+    monkeypatch.setattr(registry, "_bots", {})
+    assert await _add_url() is None
