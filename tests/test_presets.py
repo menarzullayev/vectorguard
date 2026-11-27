@@ -50,7 +50,7 @@ def test_medium_recommended_defaults():
     apply_preset(g, "medium")
     assert g.antiad_enabled is True
     assert g.antiad_action == "warn"
-    assert g.captcha_mode == "slider"
+    assert g.captcha_mode == "math"
     assert g.antiraid_auto is True
 
 

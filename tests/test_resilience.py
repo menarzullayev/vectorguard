@@ -1,7 +1,6 @@
 """Telegram API chidamliligi: retry + circuit breaker (request middleware)."""
 
 import asyncio
-import time
 
 import pytest
 from aiogram.exceptions import (
@@ -48,12 +47,17 @@ def test_circuit_success_resets_fails():
     assert cb.fails == 0 and cb.state == "closed"
 
 
-def test_circuit_half_open_then_close():
+def test_circuit_half_open_then_close(monkeypatch: pytest.MonkeyPatch):
+    # Soxta soat: real sleep Windows'da (monotonic ~15ms aniqlik) flaky edi.
+    clock = {"now": 1000.0}
+    monkeypatch.setattr(
+        "vectorguard.core.telegram_resilience.time.monotonic", lambda: clock["now"]
+    )
     cb = _CircuitState(1, threshold=2, reset_timeout=0.05)
     cb.on_failure()
     cb.on_failure()
     assert cb.allow() is False  # ochiq, cooldown ichida
-    time.sleep(0.06)
+    clock["now"] += 0.06
     assert cb.allow() is True and cb.state == "half_open"  # cooldown tugadi
     cb.on_success()
     assert cb.state == "closed"

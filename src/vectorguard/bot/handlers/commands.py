@@ -9,6 +9,7 @@ from aiogram.types import CallbackQuery, FSInputFile, InputRichMessage, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.keyboards import start_keyboard
+from vectorguard.bot.rich import esc, reply_rich, table
 from vectorguard.db.models import Group
 from vectorguard.i18n import t
 from vectorguard.services.analytics import extended_stats
@@ -154,7 +155,25 @@ async def cmd_stats(msg: Message, session: AsyncSession) -> None:
     stats = await extended_stats(session, group_id=msg.chat.id)
     title = t("stats_title", lang, title=html.escape(msg.chat.title or ""))
     body = t("stats_ext_body", lang, **stats)
-    await msg.answer(f"{title}\n\n{body}")
+    s = stats
+    rows = [
+        (t("st_requests", lang), esc(s["total"])),
+        (t("st_opened", lang), esc(s["opened"])),
+        (t("st_approved", lang), f"<b>{esc(s['approved'])}</b> ({esc(s['conversion'])}%)"),
+        (t("st_timeout", lang), esc(s["timeout"])),
+        (t("st_declined", lang), esc(s["declined"])),
+        (t("st_queued", lang), esc(s["queued"])),
+        (t("st_via_dm", lang), esc(s["via_dm"])),
+        (t("st_avg_slide", lang), esc(s["avg_slide"])),
+        (t("st_joins_7d", lang), esc(s["joins_7d"])),
+        (t("st_ads", lang), esc(s["ads"])),
+        (t("st_floods", lang), esc(s["floods"])),
+        (t("st_mod", lang),
+         f"ban {esc(s['bans'])} · mute {esc(s['mutes'])} · kick {esc(s['kicks'])} · "
+         f"warn {esc(s['warns'])}"),
+    ]
+    rich = f"<h3>{title}</h3>" + table([t("st_metric", lang), t("st_value", lang)], rows)
+    await reply_rich(msg, rich, f"{title}\n\n{body}", private=False)
 
 
 @router.message(Command("setwelcome"))

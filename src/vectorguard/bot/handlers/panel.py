@@ -286,6 +286,9 @@ async def cb_preset(query: CallbackQuery, bot: Bot, session: AsyncSession) -> No
     await session.commit()
     antiad_cache.invalidate(group_id)
     await audit_admin(session, group_id, query.from_user.id, "cfg_preset", reason=level)
+    from vectorguard.core.metrics import onboarding_total
+
+    onboarding_total.labels(stage="preset_applied").inc()
     title = html.escape(group.title)
     if isinstance(query.message, Message):
         await query.message.edit_text(

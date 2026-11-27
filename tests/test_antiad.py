@@ -31,7 +31,7 @@ from vectorguard.bot.handlers.antiad import (
     antiad_cache,
     antiad_scan,
 )
-from vectorguard.db.models import Group, JoinRequest, SpamSample, Warn
+from vectorguard.db.models import Group, JoinRequest, ModLog, SpamSample, Warn
 from vectorguard.services import antiad as engine
 
 # ── Haqiqiy namunalar (foydalanuvchi bergan) ─────────────────────────────────
@@ -353,14 +353,45 @@ async def test_scan_warns_on_ad(session: AsyncSession, monkeypatch: pytest.Monke
         "vectorguard.bot.handlers.antiad.asyncio.create_task", _fake_create_task
     )
     msg = _m(text=AD_SERVICE)
-    reply = AsyncMock(return_value=_m(message_id=2))
-    object.__setattr__(msg, "reply", reply)  # Message pydantic'da frozen
+    bot.send_message = AsyncMock(return_value=_m(message_id=0, ephemeral_message_id=9))
 
     await antiad_scan(msg, bot, session)
 
-    reply.assert_awaited_once()
+    bot.send_message.assert_awaited_once()
+    kw = bot.send_message.await_args.kwargs
+    # Ogohlantirish EPHEMERAL — faqat muallif (user 5) ko'radi, reklamaga reply.
+    assert kw["ephemeral_message_parameters"].receiver_user_id == 5
+    assert kw["reply_parameters"].message_id == 1
     assert tasks, "grace vazifasi ochilmadi"
     bot.delete_message.assert_not_called()  # muhlat tugamaguncha o'chirilmaydi
+
+
+async def test_scan_falls_back_to_public_warning(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
+    """Ephemeral rad etilsa — eski oqim: admin tugmalari bilan ochiq ogohlantirish."""
+    await _enable(session)
+    bot = _bot([])
+
+    def _fake_create_task(coro):  # type: ignore[no-untyped-def]
+        coro.close()
+        task = AsyncMock()
+        task.add_done_callback = lambda cb: None
+        return task
+
+    monkeypatch.setattr(
+        "vectorguard.bot.handlers.antiad.asyncio.create_task", _fake_create_task
+    )
+    bot.send_message = AsyncMock(
+        side_effect=[Exception("no ephemeral"), Exception("no ephemeral"), _m(message_id=2)]
+    )
+
+    await antiad_scan(_m(text=AD_SERVICE), bot, session)
+
+    assert bot.send_message.await_count == 3
+    public = bot.send_message.await_args_list[-1].kwargs
+    assert "ephemeral_message_parameters" not in public
+    cbs = [b.callback_data for row in public["reply_markup"].inline_keyboard for b in row]
+    assert cbs == ["aw:s:1", "aw:h:1"]
+    bot.delete_message.assert_not_called()
 
 
 async def test_scan_enforces_when_reply_fails(session: AsyncSession):
@@ -369,7 +400,7 @@ async def test_scan_enforces_when_reply_fails(session: AsyncSession):
     bot = _bot([])
     bot.id = 111222333
     msg = _m(text=AD_SERVICE)
-    object.__setattr__(msg, "reply", AsyncMock(side_effect=Exception("yozolmayman")))
+    bot.send_message = AsyncMock(side_effect=Exception("yozolmayman"))
 
     await antiad_scan(msg, bot, session)
 
@@ -471,6 +502,30 @@ async def test_grace_enforces_when_message_stays(session: AsyncSession, monkeypa
     bot.delete_message.assert_awaited_once()
     warns = (await session.execute(select(Warn))).scalars().all()
     assert len(warns) == 1
+
+
+async def test_grace_ephemeral_enforce_posts_public_undo(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
+    """Ephemeral ogohlantirish: jazodan keyin u o'chiriladi va adminlar uchun OCHIQ
+    "jazolandi" xabari "xato edi" tugmasi bilan yuboriladi."""
+    from vectorguard.bot.ephemeral import Notice
+
+    await _enable(session)
+    monkeypatch.setattr(
+        "vectorguard.bot.handlers.antiad.async_session_factory",
+        lambda: _ctx(session),
+    )
+    bot = AsyncMock()
+    bot.id = 111222333
+    bot.set_message_reaction = AsyncMock(side_effect=_bad_request("Bad Request: REACTION_EMPTY"))
+    notice = Notice(bot, _m(message_id=0, ephemeral_message_id=9), receiver_id=5)
+
+    await _grace_task(_m(text=AD_SERVICE), bot, notice, "uz", "warn", 0, "ad:test")
+
+    bot.delete_ephemeral_message.assert_awaited_once()
+    assert bot.delete_ephemeral_message.await_args.kwargs["ephemeral_message_id"] == 9
+    public = bot.send_message.await_args.kwargs
+    cbs = [b.callback_data for row in public["reply_markup"].inline_keyboard for b in row]
+    assert cbs == ["aw:u:1"]
 
 
 async def test_grace_failsafe_does_not_punish(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
@@ -660,6 +715,24 @@ async def test_cb_undo_revokes_only_latest_warn(session: AsyncSession):
     assert warns[1].active is False, "shu xabar uchun warn bekor qilinmadi"
     samples = (await session.execute(select(SpamSample))).scalars().all()
     assert len(samples) == 1 and samples[0].is_spam is False
+
+
+async def test_fp_feedback_keeps_original_detection_reason(session: AsyncSession):
+    """Admin "xato"/"reklama emas" desa ham asl ball va signallar mod_logs'da qoladi
+    (FP tahlili uchun) — avval "admin: false positive" bilan ustidan yozilardi."""
+    from vectorguard.bot.handlers.antiad import _AdCtx, _remember, cb_ad_ham, cb_ad_undo
+
+    await _enable(session)
+    bot = _bot([5])
+    for data, cb in (("aw:h:42", cb_ad_ham), ("aw:u:43", cb_ad_undo)):
+        ad_id = int(data.rsplit(":", 1)[1])
+        _remember(-1, ad_id, _AdCtx(AD_SERVICE, 7, "U", reason="ad:71: link, CTA×2"))
+        await cb(_query(data, user_id=5), bot, session)
+
+    logs = (await session.execute(select(ModLog).order_by(ModLog.id))).scalars().all()
+    assert [r.action for r in logs] == ["ad_dismissed", "ad_undo"]
+    assert logs[0].reason == "admin: not ad | ad:71: link, CTA×2"
+    assert logs[1].reason == "admin: false positive | ad:71: link, CTA×2"
 
 
 async def test_cb_expired_context(session: AsyncSession):

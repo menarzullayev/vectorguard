@@ -382,6 +382,18 @@
   const groupName  = (params.get('gn') || '').trim();
   const timeoutMin = Math.max(1, parseInt(params.get('to') || '5', 10) || 5);
 
+  // Instrumentation: WebApp ochildi (fire-and-forget; xato captcha'ga ta'sir qilmaydi).
+  if (nonce && botId) {
+    try {
+      fetch(verifyUrl.replace(/\/+$/, '') + '/opened', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ init_data: tg.initData, bot_id: Number(botId), nonce }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   // ── Group context ────────────────────────────────────────────────────────────
   if (groupName) {
     $('ctx-group').textContent = groupName;

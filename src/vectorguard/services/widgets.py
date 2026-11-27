@@ -169,7 +169,7 @@ def _active_preset(group: Group) -> str:
         if (
             group.warn_limit == p.warn_limit
             and group.flood_max == p.flood_max
-            and group.captcha_mode == p.captcha_mode
+            and (group.captcha_mode or "math") == p.captcha_mode
             and bool(group.antiad_enabled) == p.antiad_enabled
             and bool(group.filter_links) == p.filter_links
         ):

@@ -2,6 +2,36 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/), versiyalash: [SemVer](https://semver.org/).
 
+## [1.2.0] - 2026-11-27
+
+### Added
+- **DM fallback** (Bot API 6.5 `user_chat_id`): bot join so'rovlarga tayinlanmagan guruhda
+  so'rov endi captcha'siz RAD ETILMAYDI — foydalanuvchiga shaxsiy xabarda WebApp captcha.
+  DM ketmasa so'rov adminlarga qoladi (`queued`).
+- **Guard-bot sozlash eslatmasi**: `query_id` kelmasa guruh egasiga (24 soatda bir marta) botni
+  join so'rovlarni qayta ishlashga tayinlash haqida xabar; startup'da
+  `setMySettings(supports_join_request_queries=True)` (Bot API 10.5).
+- **Queue**: `sendChatJoinRequestWebApp` xato bersa `answerChatJoinRequestQuery(result="queue")`
+  — Telegram'ning 10s default-approve'i (captcha'siz kirish) o'rniga.
+- **Instrumentation**: WebApp ochilishi (`POST /verify/opened`, `join_requests.opened_at`),
+  rad sabablari (`decline_reason`), manba (`source`: query|dm), flood jazolari `mod_logs`ga,
+  Prometheus `vectorguard_join_flow_total` va `vectorguard_onboarding_total`, `/stats` voronkasi.
+- **Ephemeral** (Bot API 10.2-10.4): antiad ogohlantirishi faqat muallifga; `/modlog`, `/warns`,
+  `/antiadstats` javoblari faqat so'raganga; `/modlog` va `/warns` menyuda ephemeral buyruq.
+- **Rich messages**: `/stats` va `/modlog` jadval ko'rinishida (`<tg-time>` mahalliy vaqt).
+- Loglar faylga (`LOG_FILE`, rotatsiya), `mod_logs` retention (`MODLOG_RETENTION_DAYS`).
+
+### Changed
+- aiogram 3.31 → **3.34** (Bot API 10.5).
+- Per-guruh `verify_timeout_min` (panel/dashboard) endi haqiqatan ishlaydi — avval faqat global
+  `VERIFY_TIMEOUT_MIN` o'qilardi.
+- Barcha presetlarda captcha `math` (yagona server-tekshiradigan rejim).
+- Antiad "xato edi"/"reklama emas" yozuvlarida asl ball va signallar saqlanadi.
+- DM so'rovini admin qo'lda tasdiqlasa a'zo mute qilinmaydi (`admin_approved`).
+
+### Fixed
+- `test_circuit_half_open_then_close` Windows'da flaky edi (soxta soat bilan deterministik).
+
 ## [1.1.0] - 2026-11-14
 
 ### Added

@@ -44,13 +44,14 @@ class Preset:
 
 # Qiymatlar enforcement enum'lariga mos (config.py / services.antiad.ACTIONS):
 #   warn/flood_action: mute|ban|kick · antiad_action: delete|warn|mute|ban|kick
-#   captcha_mode: slider|button|math · antiad threshold default 65 (past = sezgir).
+#   captcha_mode: hamma presetda math — yagona server-tekshiradigan rejim (slider/button
+#   javobni klient o'zi "tasdiqlaydi"). antiad threshold default 65 (past = sezgir).
 PRESETS: dict[str, Preset] = {
     # Yumshoq — minimal to'siq: botlar to'xtaydi, odamlarga xalaqit kam.
     "soft": Preset(
         clean_service=True, clean_commands=True, filter_links=False,
         admin_error=True, anon_admin=False,
-        antiraid_auto=False, captcha_mode="button",
+        antiraid_auto=False, captcha_mode="math",
         warn_limit=4, warn_action="mute", warn_time_min=60,
         flood_max=15, flood_window=6, flood_mute=15, flood_action="mute",
         antiad_enabled=False, antiad_action=None,
@@ -60,7 +61,7 @@ PRESETS: dict[str, Preset] = {
     "medium": Preset(
         clean_service=True, clean_commands=True, filter_links=True,
         admin_error=True, anon_admin=False,
-        antiraid_auto=True, captcha_mode="slider",
+        antiraid_auto=True, captcha_mode="math",
         warn_limit=3, warn_action="mute", warn_time_min=120,
         flood_max=10, flood_window=6, flood_mute=30, flood_action="mute",
         antiad_enabled=True, antiad_action="warn",

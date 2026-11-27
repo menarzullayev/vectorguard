@@ -1869,6 +1869,55 @@ _MESSAGES: dict[str, dict[str, str]] = {
     },
     "btn_antiad_on": {"uz": "Anti-reklama: ✅ Yoniq", "ru": "Антиреклама: ✅ Вкл", "en": "Anti-ad: ✅ ON"},
     "btn_antiad_off": {"uz": "Anti-reklama: ⚪ O'chiq", "ru": "Антиреклама: ⚪ Выкл", "en": "Anti-ad: ⚪ OFF"},
+    # ── Join DM fallback (bot join so'rovlarga tayinlanmagan guruh) ──────────────
+    "join_dm_captcha": {
+        "uz": "{shield} <b>{title}</b> guruhiga kirish so'rovingiz qabul qilindi.\n\n"
+              "Bot emasligingizni tasdiqlash uchun pastdagi tugmani bosing — "
+              "bir necha soniya oladi.\n\n{timer} Vaqt: <b>{min} daqiqa</b>",
+        "ru": "{shield} Ваша заявка в группу <b>{title}</b> получена.\n\n"
+              "Нажмите кнопку ниже, чтобы подтвердить, что вы не бот — "
+              "это займёт несколько секунд.\n\n{timer} Время: <b>{min} мин</b>",
+        "en": "{shield} Your request to join <b>{title}</b> was received.\n\n"
+              "Tap the button below to confirm you are not a bot — "
+              "it takes a few seconds.\n\n{timer} Time: <b>{min} min</b>",
+    },
+    "btn_join_verify": {"uz": "Tekshiruvdan o'tish", "ru": "Пройти проверку", "en": "Verify"},
+    # ── Rich jadval sarlavhalari (/stats, /modlog) ─────────────────────────────
+    "st_metric": {"uz": "Ko'rsatkich", "ru": "Показатель", "en": "Metric"},
+    "st_value": {"uz": "Qiymat", "ru": "Значение", "en": "Value"},
+    "st_requests": {"uz": "Kirish so'rovlari", "ru": "Заявки на вступление", "en": "Join requests"},
+    "st_opened": {"uz": "Captcha'ni ochganlar", "ru": "Открыли капчу", "en": "Opened captcha"},
+    "st_approved": {"uz": "Qabul qilindi", "ru": "Принято", "en": "Approved"},
+    "st_timeout": {"uz": "Vaqt tugadi", "ru": "Истекло время", "en": "Timed out"},
+    "st_declined": {"uz": "Rad etildi", "ru": "Отклонено", "en": "Declined"},
+    "st_queued": {"uz": "Adminlarga qoldirildi", "ru": "Оставлено админам", "en": "Left to admins"},
+    "st_via_dm": {"uz": "Shaxsiy xabar orqali", "ru": "Через личные сообщения", "en": "Via private message"},
+    "st_avg_slide": {"uz": "O'rtacha yechish (ms)", "ru": "Среднее решение (мс)", "en": "Avg solve (ms)"},
+    "st_joins_7d": {"uz": "7 kunda kirgan", "ru": "Вступили за 7 дней", "en": "Joined in 7 days"},
+    "st_ads": {"uz": "Anti-reklama harakatlari", "ru": "Действия антирекламы", "en": "Anti-ad actions"},
+    "st_floods": {"uz": "Flood jazolari", "ru": "Наказания за флуд", "en": "Flood penalties"},
+    "st_mod": {"uz": "Moderatsiya", "ru": "Модерация", "en": "Moderation"},
+    "ml_time": {"uz": "Vaqt", "ru": "Время", "en": "Time"},
+    "ml_action": {"uz": "Harakat", "ru": "Действие", "en": "Action"},
+    "ml_target": {"uz": "Kimga", "ru": "Кому", "en": "Target"},
+    "ml_reason": {"uz": "Sabab", "ru": "Причина", "en": "Reason"},
+    "guard_missing_owner": {
+        "uz": "{warning} <b>{title}</b>: @{bot} guruhda join so'rovlarni tekshiruvchi sifatida "
+              "tayinlanmagan.\n\nShuning uchun yangi a'zolarga captcha shaxsiy xabar orqali "
+              "yuborilyapti — shaxsiy xabarlari yopiq bo'lganlar uni ko'rmaydi va ularning "
+              "so'rovi adminlarga qoladi.\n\nGuruh sozlamalarida a'zolik so'rovlarini qayta "
+              "ishlash uchun @{bot} ni tanlang — shunda captcha so'rov oynasining o'zida chiqadi.",
+        "ru": "{warning} <b>{title}</b>: @{bot} не назначен обработчиком заявок на вступление.\n\n"
+              "Поэтому капча отправляется новым участникам в личные сообщения — те, у кого "
+              "ЛС закрыты, её не увидят, и их заявка останется администраторам.\n\n"
+              "В настройках группы выберите @{bot} для обработки заявок — тогда капча "
+              "откроется прямо в окне заявки.",
+        "en": "{warning} <b>{title}</b>: @{bot} is not assigned to process join requests.\n\n"
+              "So the captcha is sent to new members by private message — those with closed "
+              "DMs won't see it and their request is left to the admins.\n\n"
+              "In the group settings, choose @{bot} to process join requests — the captcha "
+              "will then open right in the request window.",
+    },
 }
 
 
