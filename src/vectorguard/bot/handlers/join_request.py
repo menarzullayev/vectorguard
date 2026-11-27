@@ -10,6 +10,7 @@ Captcha ko'rsatib bo'lmasa so'rov RAD ETILMAYDI — adminlarga qoldiriladi (queu
 
 import logging
 import secrets
+import time
 import urllib.parse
 from datetime import UTC, datetime, timedelta
 
@@ -29,15 +30,27 @@ from vectorguard.services.tiers import as_utc
 from vectorguard.services.verification import (
     decline_join,
     effective_timeout_min,
-    get_pending_by_user,
     new_nonce,
     store_join_request,
     upsert_group,
 )
 
 _CAPTCHA_MODES = ("slider", "button", "math")
-# Telegram bir xil so'rovni qayta yuborsa (DM yo'lida query_id unique emas) — dublikat.
-_DM_DEDUP_SEC = 60
+# DM yo'lida query_id yo'q → Telegram webhook retry'ini so'rovning o'z sanasi bilan ajratamiz:
+# retry'da `date` o'zgarmaydi, rad etilgandan keyingi YANGI so'rovda o'zgaradi.
+_DM_SEEN_TTL = 3600.0
+_dm_seen: dict[tuple[int, int, int], float] = {}
+
+
+def _dm_duplicate(event: ChatJoinRequest) -> bool:
+    now = time.monotonic()
+    for k in [k for k, ts in _dm_seen.items() if now - ts > _DM_SEEN_TTL]:
+        _dm_seen.pop(k, None)
+    key = (event.chat.id, event.from_user.id, int(event.date.timestamp()))
+    if key in _dm_seen:
+        return True
+    _dm_seen[key] = now
+    return False
 
 log = logging.getLogger(__name__)
 router = Router(name="join_request")
@@ -171,12 +184,9 @@ async def handle_join_request(event: ChatJoinRequest, bot: Bot, session: AsyncSe
 
     group = await upsert_group(session, chat_id=event.chat.id, title=event.chat.title or "")
 
-    if not query_id:
-        recent = await get_pending_by_user(session, event.chat.id, user.id)
-        created = as_utc(recent.created_at) if recent is not None else None
-        if created is not None and datetime.now(UTC) - created < timedelta(seconds=_DM_DEDUP_SEC):
-            log.info("duplicate DM join_request user=%s group=%s", user.id, event.chat.id)
-            return
+    if not query_id and _dm_duplicate(event):
+        log.info("duplicate DM join_request (Telegram retry) user=%s group=%s", user.id, event.chat.id)
+        return
 
     # Captcha turi — DEFAULT `math` (server-авторитет): `slider`/`button` challenge'ni
     # server tomonda tekshirmaydi (klient yolg'on gapira oladi).

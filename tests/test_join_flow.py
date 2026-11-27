@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 import pytest
 from aiogram.types import Chat, ChatJoinRequest
 from aiogram.types import User as TgUser
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
@@ -17,12 +17,14 @@ from vectorguard.services.antiraid import antiraid
 OWNER = 4242
 
 
-def _event(chat_id: int, user_id: int = 77, query_id: str | None = "qid-1") -> ChatJoinRequest:
+def _event(
+    chat_id: int, user_id: int = 77, query_id: str | None = "qid-1", date: datetime | None = None
+) -> ChatJoinRequest:
     ev = ChatJoinRequest.model_construct(
         chat=Chat(id=chat_id, type="supergroup", title="G"),
         from_user=TgUser(id=user_id, is_bot=False, first_name="U", language_code="uz"),
         user_chat_id=user_id,
-        date=datetime.now(UTC),
+        date=date or datetime.now(UTC),
         query_id=query_id,
     )
     object.__setattr__(ev, "send_webapp", AsyncMock(return_value=True))
@@ -55,6 +57,9 @@ async def _rows(session: AsyncSession, chat_id: int) -> list[JoinRequest]:
 
 @pytest.fixture(autouse=True)
 def _no_raid():  # type: ignore[no-untyped-def]
+    from vectorguard.bot.handlers import join_request
+
+    join_request._dm_seen.clear()
     yield
     antiraid._active_until.clear()
     antiraid._joins.clear()
@@ -138,25 +143,32 @@ async def test_dm_failure_leaves_request_to_admins(session: AsyncSession, mock_b
     assert req.status == "queued"
 
 
-async def test_dm_duplicate_update_is_ignored(session: AsyncSession, mock_bot: AsyncMock):
+async def test_dm_telegram_retry_is_ignored(session: AsyncSession, mock_bot: AsyncMock):
+    """Webhook retry — o'sha so'rov (bir xil `date`) ikkinchi DM yubormaydi."""
     await _group(session, -1007)
     bot = _bot()
-    await handle_join_request(_event(-1007, user_id=5, query_id=None), bot, session)
-    await handle_join_request(_event(-1007, user_id=5, query_id=None), bot, session)
+    when = datetime(2026, 11, 27, 8, 0, tzinfo=UTC)
+    await handle_join_request(_event(-1007, user_id=5, query_id=None, date=when), bot, session)
+    await handle_join_request(_event(-1007, user_id=5, query_id=None, date=when), bot, session)
 
     assert len(await _rows(session, -1007)) == 1
+    assert [c.args[0] for c in bot.send_message.await_args_list].count(5) == 1
 
 
-async def test_dm_rerequest_after_window_creates_new(session: AsyncSession, mock_bot: AsyncMock):
+async def test_dm_new_request_soon_after_decline_gets_captcha(
+    session: AsyncSession, mock_bot: AsyncMock
+):
+    """Admin rad etgach darhol (60s ichida) yangi so'rov — yangi `date` → yangi captcha."""
     await _group(session, -1008)
     bot = _bot()
-    await handle_join_request(_event(-1008, user_id=6, query_id=None), bot, session)
-    old = datetime.now(UTC) - timedelta(minutes=2)
-    await session.execute(update(JoinRequest).values(created_at=old))
-    await session.commit()
-    await handle_join_request(_event(-1008, user_id=6, query_id=None), bot, session)
+    t0 = datetime(2026, 11, 27, 8, 0, tzinfo=UTC)
+    await handle_join_request(_event(-1008, user_id=6, query_id=None, date=t0), bot, session)
+    await handle_join_request(
+        _event(-1008, user_id=6, query_id=None, date=t0 + timedelta(seconds=20)), bot, session
+    )
 
     assert len(await _rows(session, -1008)) == 2
+    assert [c.args[0] for c in bot.send_message.await_args_list].count(6) == 2
 
 
 async def test_antiraid_decline_is_recorded(session: AsyncSession, mock_bot: AsyncMock):
