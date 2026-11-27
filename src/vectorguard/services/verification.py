@@ -525,6 +525,8 @@ async def get_group_stats(session: AsyncSession, group_id: int) -> dict[str, int
         .group_by(JoinRequest.status)
     )
     stats = {row.status: row.cnt for row in result.all()}
+    # handoff — DM so'rovi guruh captcha'siga o'tgan; natija o'sha "open" qatorida sanaladi.
+    stats.pop("handoff", None)
     return {
         "total": sum(stats.values()),
         "approved": stats.get("approved", 0),

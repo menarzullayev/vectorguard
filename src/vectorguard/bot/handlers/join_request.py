@@ -162,6 +162,33 @@ async def _queue(session: AsyncSession, req_id: int) -> None:
     join_flow_total.labels(stage="queued").inc()
 
 
+async def _handoff_to_group_captcha(
+    bot: Bot, session: AsyncSession, group: Group, event: ChatJoinRequest, req_id: int
+) -> None:
+    """DM yetmadi (bot foydalanuvchiga birinchi bo'lib yoza olmaydi): so'rovni tasdiqlab,
+    a'zoni mute holda guruh ichidagi captcha'ga o'tkazamiz. Admin kerak emas, himoya saqlanadi.
+    Tasdiqlab bo'lmasa (huquq yo'q) — adminlarga qoldiriladi (queued)."""
+    from vectorguard.bot.handlers.open_captcha import start_challenge
+    from vectorguard.db.models import JoinRequest
+    from vectorguard.services.verification import approve_join
+
+    req = await session.get(JoinRequest, req_id)
+    if req is None:
+        return
+    # Avval DM so'rovini yopamiz: chat_member update kelganda u "pending" bo'lmasin.
+    req.status = "handoff"
+    req.resolved_at = datetime.now(UTC)
+    await session.commit()
+    if not await approve_join(bot.id, event.chat.id, event.from_user.id):
+        req.status = "pending"
+        req.resolved_at = None
+        await session.commit()
+        await _queue(session, req_id)
+        return
+    join_flow_total.labels(stage="handoff").inc()
+    await start_challenge(bot, session, group, event.from_user)
+
+
 @router.chat_join_request()
 async def handle_join_request(event: ChatJoinRequest, bot: Bot, session: AsyncSession) -> None:
     query_id = event.query_id
@@ -253,4 +280,4 @@ async def handle_join_request(event: ChatJoinRequest, bot: Bot, session: AsyncSe
         join_flow_total.labels(stage="dm_sent").inc()
         return
     join_flow_total.labels(stage="dm_failed").inc()
-    await _queue(session, req.id)
+    await _handoff_to_group_captcha(bot, session, group, event, req.id)
