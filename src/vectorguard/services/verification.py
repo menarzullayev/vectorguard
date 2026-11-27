@@ -419,9 +419,12 @@ async def store_join_request(
     user_id: int,
     username: str | None,
     full_name: str,
-    query_id: str,
+    query_id: str | None,
     nonce: str,
     challenge_answer: int | None = None,
+    source: str = "query",
+    status: str = "pending",
+    decline_reason: str | None = None,
 ) -> JoinRequest:
     req = JoinRequest(
         group_id=group_id,
@@ -430,12 +433,48 @@ async def store_join_request(
         username=username,
         full_name=full_name,
         query_id=query_id,
+        source=source,
         nonce=nonce,
         challenge_answer=challenge_answer,
+        status=status,
+        decline_reason=decline_reason,
     )
+    if status != "pending":
+        req.resolved_at = datetime.now(UTC)
     session.add(req)
     await session.flush()
     return req
+
+
+def effective_timeout_min(group: Group | None) -> int:
+    """Guruh sozlamasi (panel/dashboard) ustun, bo'lmasa global VERIFY_TIMEOUT_MIN."""
+    if group is not None and group.verify_timeout_min and group.verify_timeout_min > 0:
+        return int(group.verify_timeout_min)
+    return settings.verify_timeout_min
+
+
+async def mark_opened(session: AsyncSession, nonce: str, user_id: int) -> bool:
+    """WebApp ochildi — birinchi marta ochilgan vaqtni yozadi. True = yangi yozildi."""
+    req = await get_pending_by_nonce(session, nonce)
+    if req is None or req.user_id != user_id or req.opened_at is not None:
+        return False
+    req.opened_at = datetime.now(UTC)
+    await session.flush()
+    return True
+
+
+async def purge_old_modlogs(session: AsyncSession, days: int) -> int:
+    """`days` kundan eski mod_logs yozuvlarini o'chiradi. days<=0 → hech narsa."""
+    if days <= 0:
+        return 0
+    from sqlalchemy import delete
+
+    from vectorguard.db.models import ModLog
+
+    cutoff = datetime.now(UTC) - timedelta(days=days)
+    res = await session.execute(delete(ModLog).where(ModLog.created_at < cutoff))
+    await session.commit()
+    return int(getattr(res, "rowcount", 0) or 0)
 
 
 async def get_pending_by_nonce(session: AsyncSession, nonce: str) -> JoinRequest | None:
@@ -492,22 +531,33 @@ async def get_group_stats(session: AsyncSession, group_id: int) -> dict[str, int
         "declined": stats.get("declined", 0),
         "timeout": stats.get("timeout", 0),
         "pending": stats.get("pending", 0),
+        "queued": stats.get("queued", 0),
     }
 
 
 # ── Timeout sweep (scheduler har minutda) ─────────────────────────────────────
 
 async def timeout_sweep(session: AsyncSession) -> int:
-    """verify_timeout_min dan oshgan pending so'rovlarni avtomatik rad etadi."""
-    cutoff = datetime.now(UTC) - timedelta(minutes=settings.verify_timeout_min)
+    """Guruh timeout'idan (effective_timeout_min) oshgan pending so'rovlarni rad etadi."""
+    from vectorguard.services.tiers import as_utc
 
-    result = await session.execute(
-        select(JoinRequest).where(
-            JoinRequest.status == "pending",
-            JoinRequest.created_at < cutoff,
+    now = datetime.now(UTC)
+    rows = (
+        await session.execute(
+            select(JoinRequest, Group)
+            .outerjoin(Group, Group.id == JoinRequest.group_id)
+            .where(
+                JoinRequest.status == "pending",
+                JoinRequest.created_at < now - timedelta(minutes=1),
+            )
         )
-    )
-    expired = result.scalars().all()
+    ).all()
+    expired = [
+        req
+        for req, group in rows
+        if (created := as_utc(req.created_at)) is not None
+        and now - created >= timedelta(minutes=effective_timeout_min(group))
+    ]
 
     kicked = 0
     for req in expired:
@@ -525,9 +575,11 @@ async def timeout_sweep(session: AsyncSession) -> int:
             req.resolved_at = datetime.now(UTC)
             continue
 
-        # Telegram default approve qilgan bo'lishi mumkin (query 10s) → kick.
         await decline_join(req.bot_id, req.group_id, req.user_id)
-        await kick_member(req.bot_id, req.group_id, req.user_id)
+        # Query oqimida Telegram 10s javobsiz so'rovni default approve qilgan bo'lishi
+        # mumkin → kick. DM oqimida foydalanuvchi guruhga kirmagan, kick kerak emas.
+        if req.source != "dm":
+            await kick_member(req.bot_id, req.group_id, req.user_id)
         req.status = "timeout"
         req.resolved_at = datetime.now(UTC)
         kicked += 1

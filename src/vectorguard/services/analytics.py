@@ -17,7 +17,7 @@ async def extended_stats(session: AsyncSession, group_id: int) -> dict[str, int]
     """get_group_stats + konversiya/o'rtacha slide/bot qiymati/7 kun/mod harakatlar."""
     base = await get_group_stats(session, group_id)
     total = base["total"]
-    resolved = total - base["pending"]
+    resolved = total - base["pending"] - base["queued"]
     conversion = round(100 * base["approved"] / resolved) if resolved else 0
     bots_stopped = base["declined"] + base["timeout"]
 
@@ -32,6 +32,18 @@ async def extended_stats(session: AsyncSession, group_id: int) -> dict[str, int]
             JoinRequest.group_id == group_id,
             JoinRequest.status == "approved",
             JoinRequest.created_at >= cutoff,
+        )
+    )
+
+    # Voronka: WebApp'ni ochganlar (opened_at) va DM fallback orqali kelganlar.
+    opened = await session.scalar(
+        select(func.count()).select_from(JoinRequest).where(
+            JoinRequest.group_id == group_id, JoinRequest.opened_at.is_not(None)
+        )
+    )
+    via_dm = await session.scalar(
+        select(func.count()).select_from(JoinRequest).where(
+            JoinRequest.group_id == group_id, JoinRequest.source == "dm"
         )
     )
 
@@ -54,4 +66,8 @@ async def extended_stats(session: AsyncSession, group_id: int) -> dict[str, int]
         "mutes": mod.get("mute", 0) + mod.get("tmute", 0),
         "kicks": mod.get("kick", 0),
         "warns": mod.get("warn", 0) + mod.get("autowarn", 0),
+        "opened": opened or 0,
+        "via_dm": via_dm or 0,
+        "floods": sum(v for k, v in mod.items() if k.startswith("flood_")),
+        "ads": sum(v for k, v in mod.items() if k.startswith("ad_")),
     }

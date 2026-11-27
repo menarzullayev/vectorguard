@@ -48,7 +48,7 @@ async def setup_commands(bot: Bot) -> None:
             BotCommand(command="mute", description=t("cmd_mute", lang)),
             BotCommand(command="kick", description=t("cmd_kick", lang)),
             BotCommand(command="warn", description=t("cmd_warn", lang)),
-            BotCommand(command="warns", description=t("cmd_warns", lang)),
+            BotCommand(command="warns", description=t("cmd_warns", lang), is_ephemeral=True),
             BotCommand(command="promote", description=t("cmd_promote", lang)),
             BotCommand(command="adminlist", description=t("cmd_adminlist", lang)),
             BotCommand(command="admincache", description=t("cmd_admincache", lang)),
@@ -69,7 +69,7 @@ async def setup_commands(bot: Bot) -> None:
             BotCommand(command="del", description=t("cmd_del", lang)),
             BotCommand(command="purge", description=t("cmd_purge", lang)),
             BotCommand(command="purgereactions", description=t("cmd_purgereactions", lang)),
-            BotCommand(command="modlog", description=t("cmd_modlog", lang)),
+            BotCommand(command="modlog", description=t("cmd_modlog", lang), is_ephemeral=True),
             BotCommand(command="setwelcome", description=t("cmd_setwelcome", lang)),
             BotCommand(command="setrules", description=t("cmd_setrules", lang)),
         ]

@@ -138,6 +138,7 @@ class AntiFloodMiddleware(BaseMiddleware):
             return
         flood_mutes_total.inc()
         log.info("flood %s chat=%s user=%s %dmin", faction, chat_id, user.id, fmute)
+        await _record_flood(chat_id, user.id, faction, f"flood:{fmax}/{fwin}s {fmute}min")
         if settings.flood_notify:
             lang = normalize_lang(user.language_code)
             name = html.escape(user.first_name or "")  # HTML-parse (parse_mode=HTML)
@@ -146,6 +147,20 @@ class AntiFloodMiddleware(BaseMiddleware):
                 await bot.send_message(chat_id, t("flood_muted", lang, user=mention, min=fmute))
             except Exception:
                 log.debug("flood notify failed chat=%s", chat_id)
+
+
+async def _record_flood(chat_id: int, user_id: int, action: str, reason: str) -> None:
+    """Flood harakatini mod_logs'ga yozadi. FAIL-OPEN: DB xatosi xabar oqimini to'xtatmaydi."""
+    try:
+        from vectorguard.db import async_session_factory
+        from vectorguard.db.models import ModLog
+
+        async with async_session_factory() as s:
+            s.add(ModLog(group_id=chat_id, actor_id=0, target_id=user_id,
+                         action=f"flood_{action}", reason=reason))
+            await s.commit()
+    except Exception:  # noqa: BLE001
+        log.warning("flood modlog write failed chat=%s", chat_id, exc_info=True)
 
 
 def _is_group_user_msg(event: TelegramObject) -> bool:

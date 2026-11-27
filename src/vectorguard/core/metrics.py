@@ -13,6 +13,20 @@ join_requests_total = Counter(
     ["result"],
 )
 
+# Join oqimi bosqichlari — stage: dm_sent | dm_failed | queued | opened | guard_alert
+join_flow_total = Counter(
+    "vectorguard_join_flow_total",
+    "Join oqimi bosqichlari (DM fallback, queue, WebApp ochilishi)",
+    ["stage"],
+)
+
+# Onboarding (A1) — stage: dm_sent | dm_failed | preset_applied
+onboarding_total = Counter(
+    "vectorguard_onboarding_total",
+    "Bot qo'shilganda sozlash DM'i va preset tanlash",
+    ["stage"],
+)
+
 # Verify urinishlari — result: success | too_fast | invalid | rate_limited | not_found
 verify_total = Counter(
     "vectorguard_verify_total",

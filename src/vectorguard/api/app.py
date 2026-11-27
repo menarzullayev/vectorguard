@@ -55,7 +55,7 @@ from vectorguard.db.migrate import upgrade_to_head
 from vectorguard.i18n import t
 from vectorguard.services.alerting import alert_admin
 from vectorguard.services.analytics import extended_stats
-from vectorguard.services.verification import timeout_sweep
+from vectorguard.services.verification import purge_old_modlogs, timeout_sweep
 
 log = logging.getLogger(__name__)
 
@@ -139,6 +139,12 @@ def create_app() -> FastAPI:
                 await setup_commands(bot)
             except Exception:
                 log.warning("setup_commands failed bot_id=%s (non-critical)", bot.id, exc_info=True)
+            # Bot API 10.5: guruh egalari botni join so'rovlarni qayta ishlashga tayinlay
+            # olishi uchun (guard-bot oqimi, query_id). Idempotent.
+            try:
+                await bot.set_my_settings(supports_join_request_queries=True)
+            except Exception:
+                log.warning("set_my_settings failed bot_id=%s (non-critical)", bot.id, exc_info=True)
 
         # NON-CRITICAL: webhook o'rnatish. Tarmoq/tunnel tayyor bo'lmasa yoki Telegram
         # sekin bo'lsa (request_timeout=10) — log qilib davom etamiz, keyingi startda qayta.
@@ -344,6 +350,7 @@ async def _sweep_loop() -> None:
     # keyingi takrorlarni bir qatorli log qilamiz (37x traceback spam'i oldi olinadi).
     fails = 0
     last_key: str | None = None
+    last_purge = 0.0
     while True:
         delay = 60 if fails == 0 else min(60 * (2**fails), 3600)
         await asyncio.sleep(delay)
@@ -352,6 +359,12 @@ async def _sweep_loop() -> None:
                 n = await timeout_sweep(session)
             if n:
                 log.info("Timeout sweep: declined %s requests", n)
+            if time.monotonic() - last_purge >= 86400:
+                async with async_session_factory() as session:
+                    purged = await purge_old_modlogs(session, settings.modlog_retention_days)
+                last_purge = time.monotonic()
+                if purged:
+                    log.info("mod_logs retention: %s rows purged", purged)
             fails = 0
             last_key = None
         except Exception as e:

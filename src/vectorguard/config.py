@@ -74,6 +74,15 @@ class Settings(BaseSettings):
     # log_json=False → rangli console (dev); True → JSON qatorlar (prod, parse oson).
     log_level: str = "INFO"
     log_json: bool = False
+    # Bo'sh emas → loglar shu faylga ham yoziladi (rotatsiya: log_file_max_mb × backups).
+    log_file: str = ""
+    log_file_max_mb: int = 20
+    log_file_backups: int = 5
+
+    # mod_logs saqlash muddati (kun). 0 = abadiy. Kuniga bir marta tozalanadi.
+    modlog_retention_days: int = 365
+    # Bot join so'rovlarga tayinlanmagan guruh egasiga ogohlantirish oralig'i (soat).
+    guard_alert_hours: int = 24
 
     # Custom emoji (TgAndroidIcons pack) — faqat bot egasi Telegram Premium
     # bo'lsa ishlaydi (Bot API 9.4). False bo'lsa oddiy emoji fallback.

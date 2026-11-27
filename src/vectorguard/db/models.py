@@ -5,6 +5,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -51,7 +52,7 @@ class Group(Base):
     lock_action: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # Blocklist standart harakati (None = delete). W3. /blocklistmode.
     blocklist_action: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    # W4. Captcha turi (None = slider). slider|button|math. /captchamode.
+    # W4. Captcha turi (None = math). slider|button|math. /captchamode.
     captcha_mode: Mapped[str | None] = mapped_column(String(12), nullable=True)
     # W4. Antiraid avtomatik aniqlash (ko'p qo'shilish → yangilarni rad et). /autoantiraid.
     antiraid_auto: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
@@ -99,6 +100,10 @@ class Group(Base):
     tier: Mapped[str] = mapped_column(String(12), default="free", server_default="free")
     tier_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     verify_timeout_min: Mapped[int] = mapped_column(Integer, default=5)
+    # Owner'ga oxirgi "botni join so'rovlarni tekshiruvchi qilib tayinlang" xabari vaqti.
+    guard_alert_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Botni guruhga qo'shgan admin — shaxsiy paneldagi guruhlar ro'yxati uchun
     owner_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
     # Guruh uchun majburiy til (None = foydalanuvchi language_code bo'yicha avtomatik)
@@ -113,6 +118,7 @@ class Group(Base):
 
 class JoinRequest(Base):
     __tablename__ = "join_requests"
+    __table_args__ = (Index("ix_join_requests_status_created", "status", "created_at"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     group_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("groups.id"))
@@ -121,14 +127,21 @@ class JoinRequest(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, index=True)
     username: Mapped[str | None] = mapped_column(String(64), nullable=True)
     full_name: Mapped[str] = mapped_column(String(255))
-    query_id: Mapped[str] = mapped_column(String(64), unique=True)
+    # None = DM fallback (bot join so'rovlarni qayta ishlashga tayinlanmagan guruh).
+    query_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    # query = guard-bot Mini App (Bot API 10.1), dm = user_chat_id orqali shaxsiy xabar.
+    source: Mapped[str] = mapped_column(String(8), default="query", server_default="query")
 
     # Bir martalik token — WebApp URL'da beriladi, verify'da tekshiriladi.
     # query_id 10s da o'ladi, shuning uchun alohida uzoq-muddatli nonce.
     nonce: Mapped[str] = mapped_column(String(43), unique=True, index=True)
 
-    # pending | approved | declined | timeout
+    # pending | approved | declined | timeout | queued (adminlar qo'lda hal qiladi)
     status: Mapped[str] = mapped_column(String(16), default="pending")
+    # declined uchun sabab: antiraid | fedban
+    decline_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # Foydalanuvchi WebApp'ni ochgan vaqt — "ochmadi" va "ochib tashlab ketdi"ni ajratadi.
+    opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Milliseconds user spent dragging — anti-cheat
     slide_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -221,6 +234,7 @@ class ModLog(Base):
     """Moderatsiya harakatlari jurnali (DB — alohida kanal EMAS). /modlog ko'radi."""
 
     __tablename__ = "mod_logs"
+    __table_args__ = (Index("ix_mod_logs_group_created", "group_id", "created_at"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     group_id: Mapped[int] = mapped_column(BigInteger, index=True)

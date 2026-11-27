@@ -6,6 +6,8 @@ Exception'lar to'liq traceback bilan — crash sababini aniq ko'rsatadi.
 """
 
 import logging
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 import structlog
 
@@ -51,8 +53,19 @@ def setup_logging() -> None:
 
     handler = logging.StreamHandler()
     handler.setFormatter(formatter)
+    handlers: list[logging.Handler] = [handler]
+    if settings.log_file:
+        Path(settings.log_file).parent.mkdir(parents=True, exist_ok=True)
+        file_handler = RotatingFileHandler(
+            settings.log_file,
+            maxBytes=settings.log_file_max_mb * 1024 * 1024,
+            backupCount=settings.log_file_backups,
+            encoding="utf-8",
+        )
+        file_handler.setFormatter(formatter)
+        handlers.append(file_handler)
     root = logging.getLogger()
-    root.handlers[:] = [handler]
+    root.handlers[:] = handlers
     root.setLevel(level)
 
     # Shovqinni kamaytirish
