@@ -1969,6 +1969,27 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "{warning} Reminder: the bot isn't fully set up in <b>{title}</b> — the group may be "
               "left unprotected.",
     },
+    # ── Guruh ichidagi captcha (G2-A) ───────────────────────────────────────────
+    "oc_challenge": {
+        "uz": "{shield} {user}, guruhga xush kelibsiz! Bot emasligingizni tasdiqlang:\n\n"
+              "<b>{q} = ?</b>\n\n{timer} {min} daqiqa ichida to'g'ri javobni bosing.",
+        "ru": "{shield} {user}, добро пожаловать! Подтвердите, что вы не бот:\n\n"
+              "<b>{q} = ?</b>\n\n{timer} Нажмите правильный ответ в течение {min} мин.",
+        "en": "{shield} {user}, welcome! Please confirm you are not a bot:\n\n"
+              "<b>{q} = ?</b>\n\n{timer} Tap the correct answer within {min} min.",
+    },
+    "oc_not_you": {"uz": "Bu tekshiruv siz uchun emas.", "ru": "Эта проверка не для вас.",
+                   "en": "This check isn't for you."},
+    "oc_expired": {"uz": "Bu tekshiruv tugagan.", "ru": "Эта проверка уже завершена.",
+                   "en": "This check has ended."},
+    "oc_passed": {"uz": "Tasdiqlandi — endi yozishingiz mumkin.",
+                  "ru": "Подтверждено — теперь вы можете писать.",
+                  "en": "Verified — you can now send messages."},
+    "oc_wrong": {"uz": "Noto'g'ri javob. Yangi savol berildi ({left} ta urinish qoldi).",
+                 "ru": "Неверно. Задан новый вопрос (осталось попыток: {left}).",
+                 "en": "Wrong answer. A new question was set ({left} attempts left)."},
+    "oc_failed": {"uz": "Urinishlar tugadi.", "ru": "Попытки закончились.",
+                  "en": "No attempts left."},
     # ── Guest mode: "Bu reklamami?" (G6) ────────────────────────────────────────
     "guest_title": {"uz": "Bu reklamami?", "ru": "Это реклама?", "en": "Is this an ad?"},
     "guest_usage": {

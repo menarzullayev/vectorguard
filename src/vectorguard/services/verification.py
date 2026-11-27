@@ -580,6 +580,13 @@ async def timeout_sweep(session: AsyncSession) -> int:
         # mumkin → kick. DM oqimida foydalanuvchi guruhga kirmagan, kick kerak emas.
         if req.source != "dm":
             await kick_member(req.bot_id, req.group_id, req.user_id)
+        if req.source == "open" and req.captcha_msg_id:
+            b = get_bot(req.bot_id)
+            if b is not None:
+                try:
+                    await b.delete_message(req.group_id, req.captcha_msg_id)
+                except Exception:  # noqa: BLE001 — allaqachon o'chirilgan bo'lishi mumkin
+                    pass
         req.status = "timeout"
         req.resolved_at = datetime.now(UTC)
         kicked += 1

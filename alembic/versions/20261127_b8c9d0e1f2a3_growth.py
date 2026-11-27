@@ -1,4 +1,4 @@
-"""growth: source_ref, referal, branding, open captcha, member_count, setup reminder
+"""growth: source_ref, referal, branding, open captcha (+captcha_msg_id), member_count, reminder
 
 Revision ID: b8c9d0e1f2a3
 Revises: a7b8c9d0e1f2
@@ -33,9 +33,13 @@ def upgrade() -> None:
     with op.batch_alter_table("users") as batch:
         batch.add_column(sa.Column("premium_credit_days", sa.Integer(), server_default="0",
                                    nullable=False))
+    with op.batch_alter_table("join_requests") as batch:
+        batch.add_column(sa.Column("captcha_msg_id", sa.Integer(), nullable=True))
 
 
 def downgrade() -> None:
+    with op.batch_alter_table("join_requests") as batch:
+        batch.drop_column("captcha_msg_id")
     with op.batch_alter_table("users") as batch:
         batch.drop_column("premium_credit_days")
     op.drop_index("ix_groups_referred_by", table_name="groups")

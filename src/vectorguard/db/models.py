@@ -158,6 +158,8 @@ class JoinRequest(Base):
     status: Mapped[str] = mapped_column(String(16), default="pending")
     # declined uchun sabab: antiraid | fedban
     decline_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # source=open: guruh ichidagi captcha xabari (o'tgach/timeout'da o'chiriladi).
+    captcha_msg_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Foydalanuvchi WebApp'ni ochgan vaqt — "ochmadi" va "ochib tashlab ketdi"ni ajratadi.
     opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
