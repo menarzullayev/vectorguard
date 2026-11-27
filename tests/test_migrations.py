@@ -52,3 +52,27 @@ def test_join_instrumentation_upgrade_downgrade(tmp_path: pathlib.Path):
 
     _alembic(db, "upgrade", "head")
     assert "source" in _cols(db, "join_requests")
+
+
+async def test_startup_migration_keeps_app_logging(tmp_path: pathlib.Path, monkeypatch):  # type: ignore[no-untyped-def]
+    """Startup migratsiyasi ilova log handler'larini almashtirmasligi va logger'larni
+    o'chirmasligi kerak (avval alembic fileConfig migratsiyadan keyingi loglarni yo'qotardi)."""
+    import logging
+
+    from vectorguard.config import settings
+    from vectorguard.db.migrate import upgrade_to_head
+
+    monkeypatch.setattr(settings, "database_url", f"sqlite+aiosqlite:///{(tmp_path / 'a.db').as_posix()}")
+    import alembic.config  # noqa: F401  (env.py settings'ni import vaqtida o'qiydi)
+
+    monkeypatch.setenv("DATABASE_URL", settings.database_url)
+    marker = logging.StreamHandler()
+    root = logging.getLogger()
+    root.addHandler(marker)
+    app_log = logging.getLogger("vectorguard.test_marker")
+    try:
+        await upgrade_to_head()
+        assert marker in root.handlers
+        assert app_log.disabled is False
+    finally:
+        root.removeHandler(marker)
