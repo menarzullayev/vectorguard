@@ -27,3 +27,6 @@ logs/
 scratchpad/
 .AGENTS-pointer
 backups/
+
+# ── Deploy signallari (host-cron watchdog o'qiydi) ─────────────────────────
+deploy/.force-restart*
