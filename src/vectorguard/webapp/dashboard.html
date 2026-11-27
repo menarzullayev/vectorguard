@@ -91,15 +91,26 @@ async function api(path, extra){
   return res.json();
 }
 
+function addToGroup(){
+  const u = window.__addUrl;
+  if (!u) return;
+  try { tg.openTelegramLink(u); } catch(_) { location.href = u; }
+}
+
 async function loadGroups(){
   app.innerHTML = `<h1>🛡 VectorGuard</h1><p class="hint">Guruhlaringiz</p><div id="gl"><p class="hint">…</p></div>`;
   try {
-    const { groups } = await api("/api/dashboard/groups");
+    const { groups, add_url } = await api("/api/dashboard/groups");
     const gl = document.getElementById("gl");
-    if (!groups.length){ gl.innerHTML = `<p class="hint">Siz admin bo'lgan guruh topilmadi. Botni guruhga admin qiling.</p>`; return; }
+    // G5: guruhga qo'shish (admin huquqlari oldindan belgilangan, ref=app)
+    const addBtn = (add_url && add_url.startsWith("https://t.me/"))
+      ? `<button class="save" style="width:100%;margin-top:12px" onclick="addToGroup()">➕ ${groups.length ? "Boshqa guruhga qo'shish" : "Guruhimga qo'shish"}</button>`
+      : "";
+    window.__addUrl = add_url;
+    if (!groups.length){ gl.innerHTML = `<p class="hint">Siz admin bo'lgan guruh topilmadi. Botni guruhingizga admin qilib qo'shing — himoya darhol ishlaydi.</p>${addBtn}`; return; }
     gl.innerHTML = groups.map(g =>
       `<div class="card group" onclick="loadGroup(${g.id})"><span>${esc(g.title)}</span><span class="chev">›</span></div>`
-    ).join("");
+    ).join("") + addBtn;
   } catch(e){ app.innerHTML = `<p class="hint">Xatolik: ${esc(e.message)}</p>`; }
 }
 
