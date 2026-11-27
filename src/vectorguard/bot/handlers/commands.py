@@ -1,11 +1,19 @@
 import html
 import logging
 import pathlib
+import urllib.parse
 
 from aiogram import Bot, Router
 from aiogram.exceptions import TelegramAPIError
-from aiogram.filters import Command
-from aiogram.types import CallbackQuery, FSInputFile, InputRichMessage, Message
+from aiogram.filters import Command, CommandObject
+from aiogram.types import (
+    CallbackQuery,
+    FSInputFile,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    InputRichMessage,
+    Message,
+)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,7 +22,7 @@ from vectorguard.bot.rich import esc, reply_rich, table
 from vectorguard.config import settings
 from vectorguard.db.models import Group
 from vectorguard.i18n import t
-from vectorguard.services import activity
+from vectorguard.services import activity, growth
 from vectorguard.services.analytics import extended_stats
 from vectorguard.services.user_lang import resolve_lang, set_user_lang
 
@@ -36,7 +44,18 @@ async def _is_admin(msg: Message) -> bool:
 
 
 @router.message(Command("start"))
-async def cmd_start(msg: Message, bot: Bot, session: AsyncSession) -> None:
+async def cmd_start(
+    msg: Message, bot: Bot, session: AsyncSession, command: CommandObject | None = None
+) -> None:
+    if msg.chat.type in ("group", "supergroup") and command is not None and command.args:
+        # Bot `?startgroup=<ref>` orqali qo'shildi — manba/referrer yoziladi, guruhga shovqin yo'q
+        # (sozlash xabari egaga my_chat_member'da boradi).
+        group = await session.get(Group, msg.chat.id)
+        if group is not None:
+            await growth.record_source(
+                session, group, command.args, msg.from_user.id if msg.from_user else None
+            )
+        return
     me = await bot.me()
     lang = await _lang(msg, session)
     await msg.answer(
@@ -207,8 +226,15 @@ async def cmd_mau(msg: Message, bot: Bot, session: AsyncSession) -> None:
     top = table(head, [
         (esc(titles.get(gid, gid)), esc(n)) for gid, n in await activity.top_groups(session)
     ])
+    # Asosiy metrika (G1): manba bo'yicha ushlab qolingan begona guruhlar.
+    cohorts = await growth.cohort_report(session, exclude_owners=settings.root_admins)
+    cohort_tbl = table(t("mau_cohort_head", lang).split("|"), [
+        (esc(c.ref), esc(c.added), esc(c.present), esc(c.eligible), f"<b>{esc(c.retained)}</b>")
+        for c in cohorts
+    ])
     rich = (
         f"<h3>{t('mau_title', lang)}</h3>{main}"
+        f"<h4>{t('mau_cohorts', lang)}</h4>{cohort_tbl}"
         f"<h4>{t('mau_by_kind', lang)}</h4>{by_kind}"
         f"<h4>{t('mau_top_groups', lang)}</h4>{top}"
         f"<p><i>{t('mau_note', lang)}</i></p>"
@@ -218,6 +244,34 @@ async def cmd_mau(msg: Message, bot: Bot, session: AsyncSession) -> None:
         f"reach {a['reach_30d']} · total {a['total_ever']}"
     )
     await reply_rich(msg, rich, fallback, private=False)
+
+
+@router.message(Command("referral"))
+async def cmd_referral(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    """Egalar referali (G4b): shaxsiy "guruhga qo'shish" havolasi + statistika."""
+    if msg.chat.type != "private" or msg.from_user is None:
+        return
+    lang = await _lang(msg, session)
+    me = await bot.me()
+    link = growth.add_to_group_url(me.username or "", growth.referral_ref(msg.from_user.id))
+    total, rewarded = await growth.referral_count(session, msg.from_user.id)
+    share = (
+        "https://t.me/share/url?url="
+        + urllib.parse.quote(link, safe="")
+        + "&text="
+        + urllib.parse.quote(t("referral_share_text", lang), safe="")
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text=t("btn_referral_share", lang), url=share)
+    ]])
+    await msg.answer(
+        t(
+            "referral_info", lang, link=html.escape(link), min=growth.REFERRAL_MIN_MEMBERS,
+            days=growth.RETAIN_DAYS, reward=growth.REFERRAL_REWARD_DAYS,
+            total=total, rewarded=rewarded,
+        ),
+        reply_markup=kb,
+    )
 
 
 @router.message(Command("setwelcome"))

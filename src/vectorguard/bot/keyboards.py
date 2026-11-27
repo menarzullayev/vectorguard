@@ -333,7 +333,9 @@ def _lang_row(current: str | None) -> list[InlineKeyboardButton]:
 
 
 def start_keyboard(bot_username: str, language_code: str | None) -> InlineKeyboardMarkup:
-    add_url = f"https://t.me/{bot_username}?startgroup=true&admin={ADMIN_RIGHTS}"
+    from vectorguard.services.growth import add_to_group_url
+
+    add_url = add_to_group_url(bot_username, "start")
     rows = [
         [
             InlineKeyboardButton(
