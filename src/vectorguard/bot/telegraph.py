@@ -14,7 +14,7 @@ import json
 import logging
 import re
 
-import httpx
+import aiohttp
 
 from vectorguard.bot import privacy_content as pc
 
@@ -92,23 +92,27 @@ def build_content(lang: str) -> list:
     return content
 
 
-async def _call(client: httpx.AsyncClient, method: str, data: dict) -> dict:
-    r = await client.post(f"{_API}/{method}", data=data)
-    r.raise_for_status()
-    j = r.json()
+async def _call(client: aiohttp.ClientSession, method: str, data: dict) -> dict:
+    async with client.post(f"{_API}/{method}", data=data, allow_redirects=False) as r:
+        if not 200 <= r.status < 300:
+            raise RuntimeError(f"telegraph {method} failed: HTTP {r.status}")
+        body = await r.read()
+    j = json.loads(body)
     if not j.get("ok"):
         raise RuntimeError(f"telegraph {method} failed: {j.get('error')}")
     return j["result"]
 
 
-async def create_account(client: httpx.AsyncClient) -> str:
+async def create_account(client: aiohttp.ClientSession) -> str:
     res = await _call(client, "createAccount", {
         "short_name": _AUTHOR, "author_name": _AUTHOR, "author_url": _AUTHOR_URL,
     })
     return res["access_token"]
 
 
-async def create_page(client: httpx.AsyncClient, token: str, title: str, content: list) -> dict:
+async def create_page(
+    client: aiohttp.ClientSession, token: str, title: str, content: list
+) -> dict:
     return await _call(client, "createPage", {
         "access_token": token, "title": title[:256],
         "author_name": _AUTHOR, "author_url": _AUTHOR_URL,
@@ -117,7 +121,7 @@ async def create_page(client: httpx.AsyncClient, token: str, title: str, content
 
 
 async def edit_page(
-    client: httpx.AsyncClient, token: str, path: str, title: str, content: list
+    client: aiohttp.ClientSession, token: str, path: str, title: str, content: list
 ) -> dict:
     return await _call(client, "editPage", {
         "access_token": token, "path": path, "title": title[:256],
@@ -133,7 +137,8 @@ async def publish_pages(token: str | None, existing: dict | None = None) -> dict
     existing = {lang: {"path","url"}} — berilsa editPage bilan yangilanadi (URL barqaror).
     """
     existing = existing or {}
-    async with httpx.AsyncClient(timeout=20.0) as client:
+    timeout = aiohttp.ClientTimeout(total=None, connect=20.0, sock_read=20.0)
+    async with aiohttp.ClientSession(timeout=timeout, trust_env=True) as client:
         if not token:
             token = await create_account(client)
         pages: dict = {}
