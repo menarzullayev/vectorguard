@@ -2,7 +2,7 @@
 name = "vectorguard"
 version = "1.4.1"
 description = "Professional Telegram group join verification bot with WebApp slider"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
     "aiogram>=3.34.0,<4",
     "sqlalchemy[asyncio]>=2.1.9",
@@ -39,7 +39,7 @@ packages = ["src/vectorguard"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
@@ -48,7 +48,7 @@ select = ["E", "F", "I", "UP"]
 ignore = ["E501"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 strict = true
 ignore_missing_imports = true
 

@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  UV_PYTHON: "3.12"  # prod bilan parite (server 3.12)
+  UV_PYTHON: "3.14"  # decision 0006: every bot on 3.14
 
 jobs:
   test:
