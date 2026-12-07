@@ -131,7 +131,7 @@ class Group(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    join_requests: Mapped[list["JoinRequest"]] = relationship(back_populates="group")
+    join_requests: Mapped[list[JoinRequest]] = relationship(back_populates="group")
 
 
 class JoinRequest(Base):
@@ -173,7 +173,7 @@ class JoinRequest(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    group: Mapped["Group"] = relationship(back_populates="join_requests")
+    group: Mapped[Group] = relationship(back_populates="join_requests")
 
 
 class Warn(Base):

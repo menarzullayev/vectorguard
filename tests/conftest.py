@@ -20,7 +20,7 @@ TEST_BOT_TOKEN = f"{TEST_BOT_ID}:AAtest-token-for-hmac-checks-only"
 
 
 @pytest_asyncio.fixture
-async def session() -> AsyncGenerator[AsyncSession, None]:
+async def session() -> AsyncGenerator[AsyncSession]:
     """Har test uchun toza in-memory SQLite sessiyasi."""
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     async with engine.begin() as conn:
