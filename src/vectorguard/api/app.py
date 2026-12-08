@@ -52,6 +52,7 @@ from vectorguard.core import registry
 from vectorguard.core.cache import close_cache
 from vectorguard.core.context_aiogram import HandlerLogContext, UpdateLogContext
 from vectorguard.core.context_asgi import RequestLogContext
+from vectorguard.core.limiter import TelegramSendLimiter
 from vectorguard.core.logging import configure_logging
 from vectorguard.core.metrics import active_groups, reach_users_30d
 from vectorguard.core.metrics import active_users as active_users_g
@@ -72,6 +73,9 @@ WEBAPP_DIR = pathlib.Path(__file__).parent.parent / "webapp"
 # Bo'sh bytes = "rasm yo'q" (qayta-qayta get_chat qilmaslik uchun negativ kesh ham).
 _gphoto_cache: dict[int, tuple[float, bytes]] = {}
 _GPHOTO_TTL = 3600.0
+
+# Broadcast chastota chegarasi (0008.82), announce loop uchun.
+_send_limiter = TelegramSendLimiter()
 
 # Webhook path: /webhook/{bot_id} — bot_id URL'da, secret token header'da
 WEBHOOK_PATH_TMPL = "/webhook/{bot_id}"
@@ -566,8 +570,10 @@ async def _announce_loop() -> None:
                 for a in due:
                     for bot in all_bots():
                         try:
-                            # parse_mode=None: e lon xom admin matni, HTML parse buzmasin
-                            await bot.send_message(a.group_id, a.text, parse_mode=None)
+                            # 0008.82: guruhga yuborish chastotasi Telegram limitidan oshmasin
+                            async with _send_limiter.slot(a.group_id):
+                                # parse_mode=None: e lon xom admin matni, HTML parse buzmasin
+                                await bot.send_message(a.group_id, a.text, parse_mode=None)
                             break
                         except Exception:
                             continue

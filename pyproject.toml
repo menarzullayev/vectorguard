@@ -15,6 +15,9 @@ dependencies = [
     "structlog>=26.1.0",
     "cryptography>=51.0.1,<52",
     "prometheus-client>=0.26.0",
+    "aiolimiter==1.3.0",
+    "pydantic==2.14.4",
+    "starlette==1.10.0",
 ]
 
 [project.optional-dependencies]
@@ -125,3 +128,12 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[tool.deptry]
+known_first_party = ["vectorguard"]
+# marketing/ holds local render scripts (PIL, websockets), not shipped in the package
+exclude = [".git", ".mypy_cache", ".ruff_cache", ".tox", ".venv", "build", "dist", "node_modules", "venv", "marketing"]
+
+[tool.deptry.per_rule_ignores]
+# loaded by name from DATABASE_URL (0008.43), never imported
+DEP002 = ["asyncpg", "asyncmy", "aiosqlite"]
