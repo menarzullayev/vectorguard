@@ -26,6 +26,7 @@ GID = -1002000
 
 # ── Sof funksiyalar ───────────────────────────────────────────────────────────
 
+
 def test_parse_duration():
     assert parse_duration("30m").total_seconds() == 1800
     assert parse_duration("2h").total_seconds() == 7200
@@ -49,6 +50,7 @@ def test_mention_escapes():
 
 # ── Ban / Unban (mock bot) ────────────────────────────────────────────────────
 
+
 async def test_ban_member(mock_bot: AsyncMock):
     assert await ban_member(TEST_BOT_ID, GID, 555) is True
     mock_bot.ban_chat_member.assert_awaited_once()
@@ -67,6 +69,7 @@ async def test_unban_only_if_banned(mock_bot: AsyncMock):
 
 # ── Warn hisobi ───────────────────────────────────────────────────────────────
 
+
 async def test_active_warns_counts_only_active(session: AsyncSession):
     for _ in range(3):
         session.add(Warn(group_id=GID, user_id=5, admin_id=1, reason=None, active=True))
@@ -79,6 +82,7 @@ async def test_active_warns_counts_only_active(session: AsyncSession):
 
 # ── Target resolve ────────────────────────────────────────────────────────────
 
+
 def _msg(text: str, reply_uid: int | None = None) -> Message:
     d = datetime.now(UTC)
     chat = Chat(id=GID, type="supergroup")
@@ -86,7 +90,9 @@ def _msg(text: str, reply_uid: int | None = None) -> Message:
     reply = None
     if reply_uid is not None:
         reply = Message.model_construct(
-            message_id=1, date=d, chat=chat,
+            message_id=1,
+            date=d,
+            chat=chat,
             from_user=TgUser(id=reply_uid, is_bot=False, first_name="Target"),
         )
     return Message.model_construct(
@@ -115,6 +121,7 @@ async def test_resolve_no_target(mock_bot: AsyncMock):
 
 # ── Reaksiya moderatsiyasi (Bot API 10.0) ─────────────────────────────────────
 
+
 def _grp(text, reply_uid=None, reply_msg_id=50):
     reply = None
     if reply_uid is not None:
@@ -125,7 +132,9 @@ def _grp(text, reply_uid=None, reply_msg_id=50):
     return SimpleNamespace(
         chat=SimpleNamespace(id=GID, type="supergroup"),
         from_user=SimpleNamespace(id=1, language_code="en"),
-        text=text, reply_to_message=reply, answer=AsyncMock(),
+        text=text,
+        reply_to_message=reply,
+        answer=AsyncMock(),
     )
 
 
@@ -149,21 +158,23 @@ async def test_delreaction_needs_reply(session: AsyncSession, mock_bot: AsyncMoc
     mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))
     mock_bot.delete_message_reaction = AsyncMock()
     await cmd_delreaction(_grp("/delreaction", reply_uid=None), mock_bot, session)
-    mock_bot.delete_message_reaction.assert_not_awaited()   # reply yo'q → o'chirmaydi
+    mock_bot.delete_message_reaction.assert_not_awaited()  # reply yo'q → o'chirmaydi
 
 
 async def test_purgereactions_non_admin_blocked(session: AsyncSession, mock_bot: AsyncMock):
     mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="member"))
     mock_bot.delete_all_message_reactions = AsyncMock()
     await cmd_purgereactions(_grp("/purgereactions", reply_uid=999), mock_bot, session)
-    mock_bot.delete_all_message_reactions.assert_not_awaited()   # admin emas
+    mock_bot.delete_all_message_reactions.assert_not_awaited()  # admin emas
 
 
 # ── Log kanal (Faza 2) ────────────────────────────────────────────────────────
 
+
 async def test_setlog_stores_channel(session: AsyncSession, mock_bot: AsyncMock):
     from vectorguard.bot.handlers.moderation import cmd_setlog
     from vectorguard.db.models import Group
+
     mock_bot.id = TEST_BOT_ID
     mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))
     mock_bot.send_message = AsyncMock()
@@ -172,10 +183,12 @@ async def test_setlog_stores_channel(session: AsyncSession, mock_bot: AsyncMock)
     msg = SimpleNamespace(
         chat=SimpleNamespace(id=GID, type="supergroup", title="G"),
         from_user=SimpleNamespace(id=1, language_code="en"),
-        text="/setlog -1009999", reply_to_message=None, answer=AsyncMock(),
+        text="/setlog -1009999",
+        reply_to_message=None,
+        answer=AsyncMock(),
     )
     await cmd_setlog(msg, mock_bot, session)
-    mock_bot.send_message.assert_awaited()          # kanalga test xabar
+    mock_bot.send_message.assert_awaited()  # kanalga test xabar
     g = await session.get(Group, GID)
     assert g.log_chat_id == -1009999 and g.log_bot_id == TEST_BOT_ID
 
@@ -183,21 +196,23 @@ async def test_setlog_stores_channel(session: AsyncSession, mock_bot: AsyncMock)
 async def test_log_mirrors_to_channel(session: AsyncSession, mock_bot: AsyncMock, monkeypatch):
     from vectorguard.bot.handlers import moderation
     from vectorguard.db.models import Group
+
     monkeypatch.setattr(moderation.registry, "get_bot", lambda _bid: mock_bot)
     mock_bot.send_message = AsyncMock()
     session.add(Group(id=GID, title="G", log_chat_id=-100777, log_bot_id=TEST_BOT_ID))
     await session.commit()
     await moderation._log(session, GID, 1, 222, "ban", "spam")
-    mock_bot.send_message.assert_awaited_once()      # log kanalga mirror
+    mock_bot.send_message.assert_awaited_once()  # log kanalga mirror
     assert mock_bot.send_message.await_args.args[0] == -100777
 
 
 async def test_log_no_mirror_when_off(session: AsyncSession, mock_bot: AsyncMock, monkeypatch):
     from vectorguard.bot.handlers import moderation
     from vectorguard.db.models import Group
+
     monkeypatch.setattr(moderation.registry, "get_bot", lambda _bid: mock_bot)
     mock_bot.send_message = AsyncMock()
-    session.add(Group(id=GID, title="G"))            # log_chat_id yo'q
+    session.add(Group(id=GID, title="G"))  # log_chat_id yo'q
     await session.commit()
     await moderation._log(session, GID, 1, 222, "ban", None)
     mock_bot.send_message.assert_not_awaited()
@@ -205,19 +220,22 @@ async def test_log_no_mirror_when_off(session: AsyncSession, mock_bot: AsyncMock
 
 # ── Clean Commands (Faza 3) ───────────────────────────────────────────────────
 
+
 async def test_cleancommands_toggle(session: AsyncSession, mock_bot: AsyncMock):
     from vectorguard.bot.handlers.moderation import cmd_cleancommands
     from vectorguard.db.models import Group
+
     mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))
     session.add(Group(id=GID, title="G"))
     await session.commit()
     msg = SimpleNamespace(
         chat=SimpleNamespace(id=GID, type="supergroup", title="G"),
         from_user=SimpleNamespace(id=1, language_code="en"),
-        text="/cleancommands", answer=AsyncMock(),
+        text="/cleancommands",
+        answer=AsyncMock(),
     )
     await cmd_cleancommands(msg, mock_bot, session)
-    assert (await session.get(Group, GID)).clean_commands is True   # yoqildi
+    assert (await session.get(Group, GID)).clean_commands is True  # yoqildi
     await cmd_cleancommands(msg, mock_bot, session)
     assert (await session.get(Group, GID)).clean_commands is False  # o'chirildi
 
@@ -225,14 +243,17 @@ async def test_cleancommands_toggle(session: AsyncSession, mock_bot: AsyncMock):
 async def test_clean_command_middleware(session: AsyncSession, mock_bot: AsyncMock):
     from vectorguard.bot.cleancmd import CleanCommandMiddleware, clean_cmd_cache
     from vectorguard.db.models import Group
+
     mw = CleanCommandMiddleware()
 
     async def handler(event, data):
         return "ok"
 
     ev = Message.model_construct(
-        message_id=77, chat=Chat.model_construct(id=GID, type="supergroup"),
-        text="/ban", caption=None,
+        message_id=77,
+        chat=Chat.model_construct(id=GID, type="supergroup"),
+        text="/ban",
+        caption=None,
     )
     # ON → buyruq xabari o'chiriladi
     session.add(Group(id=GID, title="G", clean_commands=True))

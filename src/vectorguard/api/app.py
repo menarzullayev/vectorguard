@@ -123,6 +123,7 @@ def create_app() -> FastAPI:
         # Emoji registry — katalog + slotlarni seed qiladi va DB'dan yuklaydi (custom emoji)
         try:
             from vectorguard.bot.emoji import seed_emoji
+
             async with async_session_factory() as s:
                 await seed_emoji(s)
         except Exception:
@@ -135,6 +136,7 @@ def create_app() -> FastAPI:
         # White-label klon botlarni registry'ga yuklash (webhook quyidagi tsiklda)
         try:
             from vectorguard.services.clone import load_clones
+
             async with async_session_factory() as s:
                 await load_clones(s)
         except Exception:
@@ -153,7 +155,9 @@ def create_app() -> FastAPI:
             try:
                 await bot.set_my_settings(supports_join_request_queries=True)
             except Exception:
-                log.warning("set_my_settings failed bot_id=%s (non-critical)", bot.id, exc_info=True)
+                log.warning(
+                    "set_my_settings failed bot_id=%s (non-critical)", bot.id, exc_info=True
+                )
 
         # NON-CRITICAL: webhook o'rnatish. Tarmoq/tunnel tayyor bo'lmasa yoki Telegram
         # sekin bo'lsa (request_timeout=10) — log qilib davom etamiz, keyingi startda qayta.
@@ -173,7 +177,8 @@ def create_app() -> FastAPI:
                 except Exception:
                     log.error(
                         "webhook.setup failed bot_id=%s — keyingi startda qayta urinadi",
-                        bot_id, exc_info=True,
+                        bot_id,
+                        exc_info=True,
                     )
         else:
             log.info("WEBHOOK_BASE_URL bo'sh — webhook o'rnatilmadi (API-only rejim)")
@@ -246,6 +251,7 @@ def create_app() -> FastAPI:
         # Bot API 10.4 widget_query — aiogram qamramaydi, aiogram'dan oldin ushlaymiz.
         if "widget_query" in data:
             from vectorguard.services.widgets import handle_widget_query
+
             async with async_session_factory() as s:
                 try:
                     await handle_widget_query(bot, data["widget_query"], s)
@@ -261,7 +267,9 @@ def create_app() -> FastAPI:
             # bitta update yo'qolgani abadiy qayta urinishdan yaxshiroq.
             log.exception(
                 "webhook feed_update failed bot_id=%s update_id=%s type=%s",
-                bot_id, update.update_id, type(update.event).__name__,
+                bot_id,
+                update.update_id,
+                type(update.event).__name__,
             )
             await alert_admin(
                 f"Webhook handler xato (bot={bot_id}, type={type(update.event).__name__})",
@@ -408,14 +416,18 @@ async def _referral_job() -> None:
 
     async with async_session_factory() as session:
         pending = (
-            await session.execute(
-                select(Group).where(
-                    Group.referred_by.is_not(None),
-                    Group.referral_rewarded.is_(False),
-                    Group.bot_present.is_(True),
+            (
+                await session.execute(
+                    select(Group).where(
+                        Group.referred_by.is_not(None),
+                        Group.referral_rewarded.is_(False),
+                        Group.bot_present.is_(True),
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         for g in pending:  # a'zolar sonini yangilash (≥20 sharti)
             for bot in all_bots():
                 with contextlib.suppress(Exception):
@@ -431,10 +443,16 @@ async def _referral_job() -> None:
             user = await session.get(User, referrer)
             lang = (user.language if user is not None else None) or "en"
             key = "referral_reward_applied" if applied else "referral_reward_saved"
-            await _send_to_owner(referrer, t(
-                key, lang, title=html.escape(g.title or ""), days=growth.RETAIN_DAYS,
-                reward=growth.REFERRAL_REWARD_DAYS,
-            ))
+            await _send_to_owner(
+                referrer,
+                t(
+                    key,
+                    lang,
+                    title=html.escape(g.title or ""),
+                    days=growth.RETAIN_DAYS,
+                    reward=growth.REFERRAL_REWARD_DAYS,
+                ),
+            )
             log.info("referral reward referrer=%s group=%s applied=%s", referrer, g.id, applied)
 
 
@@ -449,14 +467,18 @@ async def _setup_reminder_job() -> None:
     now = datetime.now(UTC)
     async with async_session_factory() as session:
         groups = (
-            await session.execute(
-                select(Group).where(
-                    Group.bot_present.is_(True),
-                    Group.owner_user_id.is_not(None),
-                    Group.created_at >= now - timedelta(days=14),
+            (
+                await session.execute(
+                    select(Group).where(
+                        Group.bot_present.is_(True),
+                        Group.owner_user_id.is_not(None),
+                        Group.created_at >= now - timedelta(days=14),
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         for g in groups:
             last = as_utc(g.setup_reminded_at)
             if last is not None and now - last < timedelta(hours=72):
@@ -464,7 +486,7 @@ async def _setup_reminder_job() -> None:
             for bot in all_bots():
                 try:
                     checks = await check_group(bot, g.id)
-                except Exception:  # noqa: BLE001 — bu bot shu guruhda yo'q
+                except Exception:
                     continue
                 if has_critical(checks):
                     me = await bot.me()
@@ -472,7 +494,9 @@ async def _setup_reminder_job() -> None:
                     text = (
                         t("setup_reminder", lang, title=html.escape(g.title or ""))
                         + "\n\n"
-                        + render(checks, lang, g.title or "", add_to_group_url(me.username or "", "fix"))
+                        + render(
+                            checks, lang, g.title or "", add_to_group_url(me.username or "", "fix")
+                        )
                     )
                     await _send_to_owner(g.owner_user_id, text)  # type: ignore[arg-type]
                     g.setup_reminded_at = now
@@ -499,12 +523,16 @@ async def _digest_loop() -> None:
         try:
             async with async_session_factory() as session:
                 groups = (
-                    await session.execute(
-                        select(Group).where(
-                            Group.bot_present.is_(True), Group.owner_user_id.is_not(None)
+                    (
+                        await session.execute(
+                            select(Group).where(
+                                Group.bot_present.is_(True), Group.owner_user_id.is_not(None)
+                            )
                         )
                     )
-                ).scalars().all()
+                    .scalars()
+                    .all()
+                )
                 for g in groups:
                     lang = g.language or "en"
                     stats = await extended_stats(session, g.id)

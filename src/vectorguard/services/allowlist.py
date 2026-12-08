@@ -26,7 +26,8 @@ class AllowedChannelCache:
         if entry is not None and entry[1] > now:
             return entry[0]
         ids = frozenset(
-            cid for (cid,) in (
+            cid
+            for (cid,) in (
                 await session.execute(
                     select(AllowedChannel.chat_id).where(AllowedChannel.group_id == chat_id)
                 )

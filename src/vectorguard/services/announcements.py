@@ -32,9 +32,7 @@ async def list_announcements(session: AsyncSession, group_id: int) -> list[Annou
 async def count_announcements(session: AsyncSession, group_id: int) -> int:
     return int(
         await session.scalar(
-            select(func.count()).select_from(Announcement).where(
-                Announcement.group_id == group_id
-            )
+            select(func.count()).select_from(Announcement).where(Announcement.group_id == group_id)
         )
         or 0
     )
@@ -87,9 +85,7 @@ async def due_announcements(
 ) -> list[Announcement]:
     now = now or datetime.now(UTC)
     rows = await session.execute(
-        select(Announcement).where(
-            Announcement.enabled.is_(True), Announcement.next_run_at <= now
-        )
+        select(Announcement).where(Announcement.enabled.is_(True), Announcement.next_run_at <= now)
     )
     return list(rows.scalars().all())
 

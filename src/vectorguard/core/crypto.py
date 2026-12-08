@@ -5,6 +5,7 @@ Kalit `webhook_secret`dan olinadi (yangi env kerak emas). Shunday qilib DB zaxir
 ham kerak (`.env` zaxiraga kiritilmaydi, audit E06). `enc:` prefiks eski plaintext
 qiymatlarni shaffof o'qishga imkon beradi (migratsiyadan oldin ham ishlaydi).
 """
+
 import base64
 import hashlib
 from functools import lru_cache
@@ -32,7 +33,7 @@ def decrypt_secret(value: str) -> str:
     if not value.startswith(_PREFIX):
         return value
     try:
-        return _fernet().decrypt(value[len(_PREFIX):].encode()).decode()
+        return _fernet().decrypt(value[len(_PREFIX) :].encode()).decode()
     except InvalidToken as e:
         raise ValueError("secret decrypt failed (webhook_secret changed?)") from e
 

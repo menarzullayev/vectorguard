@@ -202,11 +202,7 @@ def panel_keyboard(
                     callback_data=f"p:ann:{group_id}",
                 ),
             ],
-            [
-                InlineKeyboardButton(
-                    text=t("btn_groups", language_code), callback_data="g:home"
-                )
-            ],
+            [InlineKeyboardButton(text=t("btn_groups", language_code), callback_data="g:home")],
         ]
     )
 
@@ -223,9 +219,7 @@ def locks_keyboard(
     pair: list[InlineKeyboardButton] = []
     for lt in PANEL_LOCKS:
         mark = "🔒" if lt in active else "🔓"
-        pair.append(
-            InlineKeyboardButton(text=f"{mark} {lt}", callback_data=f"lk:{group_id}:{lt}")
-        )
+        pair.append(InlineKeyboardButton(text=f"{mark} {lt}", callback_data=f"lk:{group_id}:{lt}"))
         if len(pair) == 2:
             rows.append(pair)
             pair = []
@@ -326,7 +320,7 @@ def _lang_row(current: str | None) -> list[InlineKeyboardButton]:
         InlineKeyboardButton(
             text=f"{label} ✓" if code == cur else label,
             callback_data=f"ul:{code}",
-            icon_custom_emoji_id=_icon(slot),   # animatsion flag (custom emoji)
+            icon_custom_emoji_id=_icon(slot),  # animatsion flag (custom emoji)
         )
         for code, label, slot in _LANG_FLAGS
     ]
@@ -354,7 +348,7 @@ def start_keyboard(bot_username: str, language_code: str | None) -> InlineKeyboa
                 InlineKeyboardButton(
                     text=t("btn_dashboard", language_code),
                     web_app=WebAppInfo(url=dash_url),
-                    style=ButtonStyle.PRIMARY,   # 🔵 asosiy amal
+                    style=ButtonStyle.PRIMARY,  # 🔵 asosiy amal
                     icon_custom_emoji_id=_icon("stats"),
                 )
             ]
@@ -366,13 +360,13 @@ def start_keyboard(bot_username: str, language_code: str | None) -> InlineKeyboa
             InlineKeyboardButton(
                 text=t("btn_premium", language_code),
                 callback_data="start:premium",
-                style=ButtonStyle.SUCCESS,   # 🟢 monetizatsiya
-                icon_custom_emoji_id=_icon("star"),   # animatsion (⭐ matn o'rniga)
+                style=ButtonStyle.SUCCESS,  # 🟢 monetizatsiya
+                icon_custom_emoji_id=_icon("star"),  # animatsion (⭐ matn o'rniga)
             ),
             InlineKeyboardButton(
                 text=t("btn_clone", language_code),
                 callback_data="start:clone",
-                style=ButtonStyle.SUCCESS,   # 🟢 monetizatsiya
+                style=ButtonStyle.SUCCESS,  # 🟢 monetizatsiya
                 icon_custom_emoji_id=_icon("robot"),
             ),
         ]
@@ -389,7 +383,7 @@ def start_keyboard(bot_username: str, language_code: str | None) -> InlineKeyboa
             InlineKeyboardButton(
                 text=t("btn_help", language_code),
                 callback_data="start:help",
-                style=ButtonStyle.PRIMARY,   # 🔵
+                style=ButtonStyle.PRIMARY,  # 🔵
                 icon_custom_emoji_id=_icon("help"),
             ),
         ]
@@ -401,7 +395,7 @@ def start_keyboard(bot_username: str, language_code: str | None) -> InlineKeyboa
             InlineKeyboardButton(
                 text=t("btn_news", language_code),
                 url=settings.news_channel_url,
-                style=ButtonStyle.SUCCESS,   # 🟢
+                style=ButtonStyle.SUCCESS,  # 🟢
                 icon_custom_emoji_id=_icon("news"),
             )
         )
@@ -409,7 +403,7 @@ def start_keyboard(bot_username: str, language_code: str | None) -> InlineKeyboa
         InlineKeyboardButton(
             text=t("btn_privacy", language_code),
             callback_data="start:privacy",
-            style=ButtonStyle.DANGER,   # 🔴 nozik/ishonch signali
+            style=ButtonStyle.DANGER,  # 🔴 nozik/ishonch signali
             icon_custom_emoji_id=_icon("lock"),
         )
     )
@@ -536,37 +530,47 @@ def vtag_keyboard(group_id: int, language_code: str | None) -> InlineKeyboardMar
 def member_pick_keyboard(language_code: str | None) -> ReplyKeyboardMarkup:
     """Native a'zo tanlovchi (request_users) — reply klaviatura."""
     return ReplyKeyboardMarkup(
-        keyboard=[[
-            KeyboardButton(
-                text=t("member_pick_btn", language_code),
-                request_users=KeyboardButtonRequestUsers(
-                    request_id=1, user_is_bot=False, max_quantity=1,
-                    request_name=True, request_username=True,
-                ),
-            )
-        ]],
-        resize_keyboard=True, one_time_keyboard=True,
+        keyboard=[
+            [
+                KeyboardButton(
+                    text=t("member_pick_btn", language_code),
+                    request_users=KeyboardButtonRequestUsers(
+                        request_id=1,
+                        user_is_bot=False,
+                        max_quantity=1,
+                        request_name=True,
+                        request_username=True,
+                    ),
+                )
+            ]
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True,
     )
 
 
-def ma_actions_keyboard(group_id: int, user_id: int, language_code: str | None) -> InlineKeyboardMarkup:
+def ma_actions_keyboard(
+    group_id: int, user_id: int, language_code: str | None
+) -> InlineKeyboardMarkup:
     """Tanlangan a'zoga amal: teg / ban / unban."""
     return InlineKeyboardMarkup(
-        inline_keyboard=[[
-            InlineKeyboardButton(
-                text=t("btn_ma_tag", language_code),
-                callback_data=f"ma:tag:{group_id}:{user_id}",
-                icon_custom_emoji_id=_icon("tag"),
-            ),
-            InlineKeyboardButton(
-                text=t("btn_ma_ban", language_code),
-                callback_data=f"ma:ban:{group_id}:{user_id}",
-            ),
-            InlineKeyboardButton(
-                text=t("btn_ma_unban", language_code),
-                callback_data=f"ma:unban:{group_id}:{user_id}",
-            ),
-        ]]
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_ma_tag", language_code),
+                    callback_data=f"ma:tag:{group_id}:{user_id}",
+                    icon_custom_emoji_id=_icon("tag"),
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_ma_ban", language_code),
+                    callback_data=f"ma:ban:{group_id}:{user_id}",
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_ma_unban", language_code),
+                    callback_data=f"ma:unban:{group_id}:{user_id}",
+                ),
+            ]
+        ]
     )
 
 
@@ -576,17 +580,21 @@ def announcements_keyboard(group_id, anns, language_code):  # type: ignore[no-un
     for a in anns:
         st = "✅" if a.enabled else "⚪"
         snip = (a.text or "").replace("\n", " ")[:18]
-        rows.append([
-            InlineKeyboardButton(
-                text=f"{st} {a.interval_hours}h: {snip}",
-                callback_data=f"ant:{group_id}:{a.id}",
-            ),
-            InlineKeyboardButton(text="🗑", callback_data=f"anr:{group_id}:{a.id}"),
-        ])
-    rows.append([
-        InlineKeyboardButton(
-            text=t("btn_ann_add", language_code), callback_data=f"ana:{group_id}"
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=f"{st} {a.interval_hours}h: {snip}",
+                    callback_data=f"ant:{group_id}:{a.id}",
+                ),
+                InlineKeyboardButton(text="🗑", callback_data=f"anr:{group_id}:{a.id}"),
+            ]
         )
-    ])
+    rows.append(
+        [
+            InlineKeyboardButton(
+                text=t("btn_ann_add", language_code), callback_data=f"ana:{group_id}"
+            )
+        ]
+    )
     rows.append(_back_row(group_id, language_code))
     return InlineKeyboardMarkup(inline_keyboard=rows)

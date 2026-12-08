@@ -65,10 +65,13 @@ async def _send_ephemeral(
     if reply_to is not None:
         try:
             return await bot.send_message(
-                chat_id, text, reply_parameters=ReplyParameters(message_id=reply_to),
-                ephemeral_message_parameters=params, **kwargs,
+                chat_id,
+                text,
+                reply_parameters=ReplyParameters(message_id=reply_to),
+                ephemeral_message_parameters=params,
+                **kwargs,
             )
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             log.debug("ephemeral reply rejected chat=%s: %s", chat_id, e)
     return await bot.send_message(chat_id, text, ephemeral_message_parameters=params, **kwargs)
 
@@ -89,12 +92,10 @@ async def send_notice(
             bot, chat_id, receiver_id, text, reply_to, reply_markup=reply_markup
         )
         return Notice(bot, msg, receiver_id)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log.info("ephemeral send failed chat=%s → public: %s", chat_id, e)
     reply = ReplyParameters(message_id=reply_to) if reply_to is not None else None
-    msg = await bot.send_message(
-        chat_id, text, reply_parameters=reply, reply_markup=public_markup
-    )
+    msg = await bot.send_message(chat_id, text, reply_parameters=reply, reply_markup=public_markup)
     return Notice(bot, msg, None)
 
 

@@ -32,30 +32,30 @@ class Settings(BaseSettings):
     rate_limit_window_sec: int = 60
 
     # Telegram API chidamliligi: retry (transient xatolar) + circuit breaker.
-    tg_retry_max_attempts: int = 3       # transient xatoda qo'shimcha urinishlar soni
-    tg_retry_base_delay: float = 0.3     # network/server backoff bazasi (0.3→0.6→1.2s)
-    tg_retry_after_cap: float = 3.0      # RetryAfter shundan uzoq bo'lsa kutmaymiz (latency)
-    cb_fail_threshold: int = 5           # ketma-ket transient xato → circuit ochiladi
-    cb_reset_timeout: float = 30.0       # ochiq circuit cooldown (keyin half-open test)
+    tg_retry_max_attempts: int = 3  # transient xatoda qo'shimcha urinishlar soni
+    tg_retry_base_delay: float = 0.3  # network/server backoff bazasi (0.3→0.6→1.2s)
+    tg_retry_after_cap: float = 3.0  # RetryAfter shundan uzoq bo'lsa kutmaymiz (latency)
+    cb_fail_threshold: int = 5  # ketma-ket transient xato → circuit ochiladi
+    cb_reset_timeout: float = 30.0  # ochiq circuit cooldown (keyin half-open test)
 
     # Anti-flood: X xabar / Y soniya → avtomatik mute. Global (kill-switch bilan).
     flood_enabled: bool = True
-    flood_max_messages: int = 12         # oynada shundan ko'p xabar → flood
-    flood_window_sec: int = 6            # oyna (soniya)
-    flood_mute_min: int = 30             # flood mute davomiyligi (daqiqa)
-    flood_action: str = "mute"           # flood harakati: mute | ban | kick
-    flood_notify: bool = True            # mute haqida guruhga qisqa xabar
+    flood_max_messages: int = 12  # oynada shundan ko'p xabar → flood
+    flood_window_sec: int = 6  # oyna (soniya)
+    flood_mute_min: int = 30  # flood mute davomiyligi (daqiqa)
+    flood_action: str = "mute"  # flood harakati: mute | ban | kick
+    flood_notify: bool = True  # mute haqida guruhga qisqa xabar
 
     # Antiraid: qisqa oynada ko'p qo'shilish so'rovi → yangilarni avtomatik rad et.
-    antiraid_threshold: int = 8          # oynada shundan ko'p join → raid
-    antiraid_window_sec: int = 20        # aniqlash oynasi (soniya)
-    antiraid_cooldown_min: int = 10      # raid aniqlangach yangilarni rad etish davomiyligi
+    antiraid_threshold: int = 8  # oynada shundan ko'p join → raid
+    antiraid_window_sec: int = 20  # aniqlash oynasi (soniya)
+    antiraid_cooldown_min: int = 10  # raid aniqlangach yangilarni rad etish davomiyligi
 
     # Moderatsiya: warn (ogohlantirish) eskalatsiyasi.
-    warn_limit: int = 3                  # shuncha faol warn → avtomatik jazo
-    warn_action: str = "mute"            # limitga yetganda: mute | ban | kick
-    warn_action_min: int = 60            # mute/ban action davomiyligi (daqiqa, 0=doimiy)
-    purge_max: int = 1000                # /purge bir marta o'chira oladigan maksimal oraliq
+    warn_limit: int = 3  # shuncha faol warn → avtomatik jazo
+    warn_action: str = "mute"  # limitga yetganda: mute | ban | kick
+    warn_action_min: int = 60  # mute/ban action davomiyligi (daqiqa, 0=doimiy)
+    purge_max: int = 1000  # /purge bir marta o'chira oladigan maksimal oraliq
 
     # Analytics: haftalik digest (guruh egasiga avtomatik hisobot).
     digest_enabled: bool = True

@@ -8,6 +8,7 @@ OTHER_TOKEN = "999888777:AAother-bot-token-completely-different"
 
 # ── HMAC (validate_init_data) ────────────────────────────────────────────────
 
+
 def test_valid_init_data_passes():
     init = make_init_data(TEST_BOT_TOKEN)
     assert validate_init_data(init, bot_token=TEST_BOT_TOKEN) is True
@@ -29,6 +30,7 @@ def test_missing_hash_fails():
 
 
 # ── auth_date yangiligi (replay himoyasi) ────────────────────────────────────
+
 
 def test_stale_auth_date_fails():
     # To'g'ri HMAC, lekin auth_date juda eski (2023) → replay sifatida rad etiladi.
@@ -53,6 +55,7 @@ def test_empty_init_data_fails():
 
 # ── Nonce ─────────────────────────────────────────────────────────────────────
 
+
 def test_nonce_length():
     assert len(new_nonce()) == 43  # secrets.token_urlsafe(32)
 
@@ -63,6 +66,7 @@ def test_nonce_unique():
 
 
 # ── Rate limit (async — in-memory yoki Redis abstraksiya) ────────────────────
+
 
 async def test_rate_limit_allows_five():
     uid = 424242  # noyob user — boshqa testlarga ta'sir qilmasin

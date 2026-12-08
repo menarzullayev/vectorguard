@@ -12,6 +12,7 @@ from vectorguard.services.antiraid import AntiRaid
 
 # ── Antiraid service ──────────────────────────────────────────────────────────
 
+
 def test_record_join_threshold():
     ar = AntiRaid()
     for _ in range(settings.antiraid_threshold - 1):
@@ -44,6 +45,7 @@ def test_activate_zero_minutes_expired():
 
 
 # ── Per-guruh antiflood config ────────────────────────────────────────────────
+
 
 async def test_flood_config_per_group_override(session: AsyncSession):
     session.add(Group(id=-5001, title="T", flood_max=20, flood_action="ban"))
@@ -80,6 +82,7 @@ async def test_flood_action_ban(session: AsyncSession, mock_bot: AsyncMock, monk
     monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim())
     monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm())
     from vectorguard.bot.antiflood import flood_config
+
     flood_config.invalidate(-5002)
 
     ev = types.SimpleNamespace(
@@ -92,6 +95,7 @@ async def test_flood_action_ban(session: AsyncSession, mock_bot: AsyncMock, monk
 
 
 # ── Verify regressiyalari (W4) ────────────────────────────────────────────────
+
 
 async def test_flood_config_failopen_on_db_error(mock_bot: AsyncMock, monkeypatch):
     """MED regressiya: DB xato bersa ham OUTER middleware bloklamaydi (global default)."""
@@ -127,6 +131,7 @@ async def test_limiter_sweep_evicts_stale():
     import time
 
     from vectorguard.core.cache import InMemoryRateLimiter
+
     lim = InMemoryRateLimiter(5, 6)
     for i in range(1000):
         await lim.hit(f"k{i}")

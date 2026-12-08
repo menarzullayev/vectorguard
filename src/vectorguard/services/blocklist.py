@@ -23,22 +23,64 @@ from dataclasses import dataclass, field
 from aiogram.types import Message
 
 MODES = (
-    "word", "substring", "glob", "prefix", "exact",
-    "lookalike", "file", "name", "username",
+    "word",
+    "substring",
+    "glob",
+    "prefix",
+    "exact",
+    "lookalike",
+    "file",
+    "name",
+    "username",
 )
 # Faqat xabar MATNI bo'yicha ishlaydigan rejimlar (keyword filter shulardan foydalanadi).
 TEXT_MODES = ("word", "substring", "glob", "prefix", "exact", "lookalike")
 ACTIONS = ("delete", "warn", "mute", "ban", "kick")
 
 # Homoglyph → lotin (lookalike rejim uchun).
-_CONFUSABLES = str.maketrans({
-    "а": "a", "в": "b", "е": "e", "к": "k", "м": "m", "н": "h", "о": "o", "р": "p",
-    "с": "c", "т": "t", "у": "y", "х": "x", "і": "i", "ѕ": "s", "ј": "j", "ԁ": "d",
-    "ԛ": "q", "ԝ": "w", "ё": "e", "г": "r", "п": "n",
-    "α": "a", "β": "b", "ε": "e", "ι": "i", "κ": "k", "ο": "o", "ρ": "p", "τ": "t",
-    "υ": "u", "χ": "x", "ν": "v",
-    "0": "o", "1": "l", "3": "e", "4": "a", "5": "s", "7": "t", "＠": "@",
-})
+_CONFUSABLES = str.maketrans(
+    {
+        "а": "a",
+        "в": "b",
+        "е": "e",
+        "к": "k",
+        "м": "m",
+        "н": "h",
+        "о": "o",
+        "р": "p",
+        "с": "c",
+        "т": "t",
+        "у": "y",
+        "х": "x",
+        "і": "i",
+        "ѕ": "s",
+        "ј": "j",
+        "ԁ": "d",
+        "ԛ": "q",
+        "ԝ": "w",
+        "ё": "e",
+        "г": "r",
+        "п": "n",
+        "α": "a",
+        "β": "b",
+        "ε": "e",
+        "ι": "i",
+        "κ": "k",
+        "ο": "o",
+        "ρ": "p",
+        "τ": "t",
+        "υ": "u",
+        "χ": "x",
+        "ν": "v",
+        "0": "o",
+        "1": "l",
+        "3": "e",
+        "4": "a",
+        "5": "s",
+        "7": "t",
+        "＠": "@",
+    }
+)
 
 
 def normalize_lookalike(s: str) -> str:
@@ -141,10 +183,7 @@ def match(msg: Message, items: list[BlockItem]) -> BlockItem | None:
     """Birinchi mos BlockItem yoki None."""
     text = (msg.text or msg.caption or "").lower()
     look: str | None = None
-    fname = (
-        msg.document.file_name.lower()
-        if msg.document and msg.document.file_name else ""
-    )
+    fname = msg.document.file_name.lower() if msg.document and msg.document.file_name else ""
     uname = (msg.from_user.username or "").lower() if msg.from_user else ""
     full = (msg.from_user.full_name or "").lower() if msg.from_user else ""
     for it in items:
@@ -160,9 +199,8 @@ def match(msg: Message, items: list[BlockItem]) -> BlockItem | None:
         elif m == "name":
             if _target_hit(it, full):
                 return it
-        elif m == "username":
-            if _target_hit(it, uname):
-                return it
+        elif m == "username" and _target_hit(it, uname):
+            return it
     return None
 
 
@@ -185,7 +223,7 @@ def parse_add(arg: str) -> tuple[str, str, str | None, str | None] | None:
         spec_tokens, reason = toks, None
     else:
         spec_tokens = toks[:action_idx]
-        reason = " ".join(toks[action_idx + 1:]).strip() or None
+        reason = " ".join(toks[action_idx + 1 :]).strip() or None
     if not spec_tokens:
         return None
     spec = " ".join(spec_tokens)

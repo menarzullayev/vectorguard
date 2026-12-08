@@ -19,7 +19,7 @@ __all__ = [
     "Note",
     "User",
     "Warn",
-    "engine",
     "async_session_factory",
+    "engine",
     "get_session",
 ]

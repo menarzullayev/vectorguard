@@ -65,15 +65,18 @@ CLEAN = [
 
 
 def _m(**kw) -> Message:  # type: ignore[no-untyped-def]
-    base = dict(
-        message_id=1, date=datetime.now(UTC), chat=Chat(id=-1, type="supergroup"),
-        from_user=TgUser(id=5, is_bot=False, first_name="U"),
-    )
+    base = {
+        "message_id": 1,
+        "date": datetime.now(UTC),
+        "chat": Chat(id=-1, type="supergroup"),
+        "from_user": TgUser(id=5, is_bot=False, first_name="U"),
+    }
     base.update(kw)
     return Message.model_construct(**base)
 
 
 # ── 1. Skoring dvigateli (sof funksiyalar) ───────────────────────────────────
+
 
 def test_real_ads_score_above_threshold():
     for ad in (AD_SERVICE, AD_SUBS):
@@ -119,9 +122,11 @@ def test_sale_ad_with_trailing_dollar_is_caught():
     Telegram sotuvlarida eng ko'p uchraydigan shakl; (b) "sotiladi" CTA ro'yxatida
     yo'q edi. Endi narx + sotuv fe'li birikmasi kuchli signal beradi.
     """
-    ad = ("S tars avto bot kodi sotiladi 😋 py + php da qilingan stars bot 🎭 "
-          "Narx : 89$ Premium emoji bilan UI qilingan hamma narsa ishlaydi "
-          "avto to'lov bor stars, premium olish imkoniyati bor 👤")
+    ad = (
+        "S tars avto bot kodi sotiladi 😋 py + php da qilingan stars bot 🎭 "
+        "Narx : 89$ Premium emoji bilan UI qilingan hamma narsa ishlaydi "
+        "avto to'lov bor stars, premium olish imkoniyati bor 👤"
+    )
     v = engine.evaluate(ad, engine.Meta())
     assert v.score >= 55, f"{v.score}: {v.reasons}"
     assert "sotuv e'loni" in v.reasons
@@ -129,8 +134,17 @@ def test_sale_ad_with_trailing_dollar_is_caught():
 
 def test_price_patterns():
     """Valyuta raqamdan oldin ham, keyin ham; o'zbek qo'shimchalari ham."""
-    for good in ("120,000 so'm", "1,500,000 so'mdan", "690,000 so'mlik",
-                 "50000 sum", "$20", "89$", "20 usd", "1 000 руб", "€50"):
+    for good in (
+        "120,000 so'm",
+        "1,500,000 so'mdan",
+        "690,000 so'mlik",
+        "50000 sum",
+        "$20",
+        "89$",
+        "20 usd",
+        "1 000 руб",
+        "€50",
+    ):
         assert engine._PRICE_RE.search(good), good
     # "ming" VALYUTA EMAS — miqdor birligi, oddiy matnda ko'p uchraydi.
     # (Uni valyuta deb qo'shganda forward qilingan yangilik reklama deb belgilangan edi.)
@@ -167,13 +181,14 @@ def test_reasons_are_explained():
 
 def test_score_capped_at_100():
     v = engine.evaluate(
-        AD_SUBS, engine.Meta(links=9, mentions=9, forwarded=True,
-                             has_keyboard=True, is_new_member=True)
+        AD_SUBS,
+        engine.Meta(links=9, mentions=9, forwarded=True, has_keyboard=True, is_new_member=True),
     )
     assert v.score == 100
 
 
 # ── 2. O'rganuvchi model ─────────────────────────────────────────────────────
+
 
 def test_train_returns_none_when_too_few_samples():
     assert engine.train([(AD_SERVICE, True), (CLEAN[0], False)]) is None
@@ -181,7 +196,8 @@ def test_train_returns_none_when_too_few_samples():
 
 def _trained() -> engine.AdModel:
     samples: list[tuple[str, bool]] = [
-        (AD_SERVICE, True), (AD_SUBS, True),
+        (AD_SERVICE, True),
+        (AD_SUBS, True),
         (AD_SERVICE.replace("sayt", "veb"), True),
         (AD_SUBS.replace("Gemini", "Claude"), True),
         ("🔥 Chegirma! Kurslarga yozilish ochiq, narxi 500,000 so'm, yozing!", True),
@@ -217,6 +233,7 @@ def test_model_does_not_break_clean_messages():
 
 # ── 3. "Xabar hali turibdimi?" probe'si ──────────────────────────────────────
 
+
 def _bad_request(msg: str) -> TelegramBadRequest:
     return TelegramBadRequest(method=AsyncMock(), message=msg)
 
@@ -232,9 +249,7 @@ async def test_probe_deleted_message_returns_false():
 async def test_probe_existing_message_returns_true():
     """Mavjud xabarda Telegram REACTION_EMPTY beradi — ya'ni xabar BOR."""
     bot = AsyncMock()
-    bot.set_message_reaction = AsyncMock(
-        side_effect=_bad_request("Bad Request: REACTION_EMPTY")
-    )
+    bot.set_message_reaction = AsyncMock(side_effect=_bad_request("Bad Request: REACTION_EMPTY"))
     assert await _message_exists(bot, -1, 1) is True
 
 
@@ -255,12 +270,13 @@ async def test_probe_network_error_returns_none():
 
 # ── 4. Skaner ────────────────────────────────────────────────────────────────
 
+
 @pytest.fixture(autouse=True)
 def _clear_caches():
     antiad_cache._cache.clear()
     admin_cache._cache.clear()
-    _pending.clear()          # testlar orasida oqmasin (grace kutayotgan xabarlar)
-    _ad_ctx.clear()           # tugma konteksti ham
+    _pending.clear()  # testlar orasida oqmasin (grace kutayotgan xabarlar)
+    _ad_ctx.clear()  # tugma konteksti ham
     yield
     antiad_cache._cache.clear()
     admin_cache._cache.clear()
@@ -284,8 +300,8 @@ async def test_scan_skips_when_disabled(session: AsyncSession):
 
 def _bot(admin_ids: list[int] | None = None) -> AsyncMock:
     """Loyihada IKKI xil admin tekshiruvi bor — ikkalasini ham soxtalashtiramiz:
-      * admin_cache.is_admin  → bot.get_chat_administrators()   (skaner, /spam nishoni)
-      * moderation._is_admin  → bot.get_chat_member()           (_guard, buyruqlar)
+    * admin_cache.is_admin  → bot.get_chat_administrators()   (skaner, /spam nishoni)
+    * moderation._is_admin  → bot.get_chat_member()           (_guard, buyruqlar)
     """
     ids = set(admin_ids or [])
     bot = AsyncMock()
@@ -349,9 +365,7 @@ async def test_scan_warns_on_ad(session: AsyncSession, monkeypatch: pytest.Monke
         tasks.append(task)
         return task
 
-    monkeypatch.setattr(
-        "vectorguard.bot.handlers.antiad.asyncio.create_task", _fake_create_task
-    )
+    monkeypatch.setattr("vectorguard.bot.handlers.antiad.asyncio.create_task", _fake_create_task)
     msg = _m(text=AD_SERVICE)
     bot.send_message = AsyncMock(return_value=_m(message_id=0, ephemeral_message_id=9))
 
@@ -377,9 +391,7 @@ async def test_scan_falls_back_to_public_warning(session: AsyncSession, monkeypa
         task.add_done_callback = lambda cb: None
         return task
 
-    monkeypatch.setattr(
-        "vectorguard.bot.handlers.antiad.asyncio.create_task", _fake_create_task
-    )
+    monkeypatch.setattr("vectorguard.bot.handlers.antiad.asyncio.create_task", _fake_create_task)
     bot.send_message = AsyncMock(
         side_effect=[Exception("no ephemeral"), Exception("no ephemeral"), _m(message_id=2)]
     )
@@ -409,6 +421,7 @@ async def test_scan_enforces_when_reply_fails(session: AsyncSession):
 
 
 # ── 4b. Tijorat darvozasi (noto'g'ri pozitivning asosiy himoyasi) ────────────
+
 
 def test_pure_formatting_never_flagged():
     """Emoji + bullet ro'yxat + link, LEKIN narx/CTA/mention/tugma YO'Q →
@@ -461,6 +474,7 @@ def test_new_member_alone_does_not_punish():
 
 # ── 5. Grace oqimi ───────────────────────────────────────────────────────────
 
+
 async def test_grace_forgives_when_user_deleted(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
     """Foydalanuvchi o'zi o'chirgan → jazo YO'Q, warn yozilmaydi."""
     await _enable(session)
@@ -492,9 +506,7 @@ async def test_grace_enforces_when_message_stays(session: AsyncSession, monkeypa
     )
     bot = AsyncMock()
     bot.id = 111222333
-    bot.set_message_reaction = AsyncMock(
-        side_effect=_bad_request("Bad Request: REACTION_EMPTY")
-    )
+    bot.set_message_reaction = AsyncMock(side_effect=_bad_request("Bad Request: REACTION_EMPTY"))
     msg = _m(text=AD_SERVICE)
 
     await _grace_task(msg, bot, AsyncMock(), "uz", "warn", 0, "ad:test")
@@ -559,22 +571,37 @@ class _ctx:
 
 # ── 6. Yangi a'zo signali ────────────────────────────────────────────────────
 
+
 async def test_new_member_detected(session: AsyncSession):
     session.add(Group(id=-1, title="T"))
-    session.add(JoinRequest(
-        group_id=-1, bot_id=1, user_id=5, full_name="U", query_id="q1", nonce="n1",
-        created_at=datetime.now(UTC) - timedelta(hours=2),
-    ))
+    session.add(
+        JoinRequest(
+            group_id=-1,
+            bot_id=1,
+            user_id=5,
+            full_name="U",
+            query_id="q1",
+            nonce="n1",
+            created_at=datetime.now(UTC) - timedelta(hours=2),
+        )
+    )
     await session.commit()
     assert await _is_new_member(session, -1, 5) is True
 
 
 async def test_old_member_not_new(session: AsyncSession):
     session.add(Group(id=-1, title="T"))
-    session.add(JoinRequest(
-        group_id=-1, bot_id=1, user_id=5, full_name="U", query_id="q2", nonce="n2",
-        created_at=datetime.now(UTC) - timedelta(days=30),
-    ))
+    session.add(
+        JoinRequest(
+            group_id=-1,
+            bot_id=1,
+            user_id=5,
+            full_name="U",
+            query_id="q2",
+            nonce="n2",
+            created_at=datetime.now(UTC) - timedelta(days=30),
+        )
+    )
     await session.commit()
     assert await _is_new_member(session, -1, 5) is False
 
@@ -587,11 +614,15 @@ async def test_unknown_user_not_new(session: AsyncSession):
 
 # ── 7. Kesh modelni namunalardan quradi ──────────────────────────────────────
 
+
 async def test_cache_builds_model_from_samples(session: AsyncSession):
     await _enable(session)
     for txt, sp in [
-        (AD_SERVICE, True), (AD_SUBS, True), (AD_SERVICE + " x", True),
-        (AD_SUBS + " y", True), (AD_SERVICE + " z", True),
+        (AD_SERVICE, True),
+        (AD_SUBS, True),
+        (AD_SERVICE + " x", True),
+        (AD_SUBS + " y", True),
+        (AD_SERVICE + " z", True),
         *[(c, False) for c in CLEAN],
     ]:
         session.add(SpamSample(group_id=-1, text=txt, is_spam=sp, added_by=1))
@@ -610,6 +641,7 @@ async def test_cache_no_model_without_samples(session: AsyncSession):
 
 
 # ── 7b. Inline tugmalar (faqat adminlar) ─────────────────────────────────────
+
 
 def _query(data: str, user_id: int = 5, chat_id: int = -1) -> AsyncMock:
     """CallbackQuery mock — query.message guruhdagi bot ogohlantirishi."""
@@ -751,6 +783,7 @@ async def test_cb_expired_context(session: AsyncSession):
 
 
 # ── 8. /spam admin-nishon himoyasi ───────────────────────────────────────────
+
 
 async def test_spam_refuses_admin_target(session: AsyncSession):
     """Admin BOSHQA adminning xabarini reklama deb belgilay olmasin (jimgina

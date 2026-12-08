@@ -34,9 +34,7 @@ def _preview(emoji_id: str, base: str) -> str:
 async def cmd_emoji(msg: Message, session: AsyncSession) -> None:
     if not _is_root(msg):
         return
-    rows = (
-        await session.execute(select(EmojiSlot).order_by(EmojiSlot.slot))
-    ).scalars().all()
+    rows = (await session.execute(select(EmojiSlot).order_by(EmojiSlot.slot))).scalars().all()
     if not rows:
         await msg.answer("Slotlar bo'sh (seed hali ishlamagan?).")
         return
@@ -94,10 +92,10 @@ async def cmd_emojifind(msg: Message, session: AsyncSession) -> None:
         return
     base = parts[1].strip()
     rows = (
-        await session.execute(
-            select(EmojiPackItem).where(EmojiPackItem.base == base).limit(20)
-        )
-    ).scalars().all()
+        (await session.execute(select(EmojiPackItem).where(EmojiPackItem.base == base).limit(20)))
+        .scalars()
+        .all()
+    )
     if not rows:
         await msg.answer(f"'{html.escape(base)}' bo'yicha katalogda topilmadi.")
         return
@@ -116,9 +114,7 @@ async def cmd_emojipacks(msg: Message, session: AsyncSession) -> None:
     if not _is_root(msg):
         return
     rows = (
-        await session.execute(
-            select(EmojiPackItem.pack, func.count()).group_by(EmojiPackItem.pack)
-        )
+        await session.execute(select(EmojiPackItem.pack, func.count()).group_by(EmojiPackItem.pack))
     ).all()
     total = sum(c for _, c in rows)
     lines = [f"📦 <b>Emoji katalogi</b> — jami {total}:"]

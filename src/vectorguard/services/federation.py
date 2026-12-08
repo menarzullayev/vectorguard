@@ -28,19 +28,27 @@ async def is_fed_admin(session: AsyncSession, fed_id: str, user_id: int) -> bool
     if fed is not None and fed.owner_user_id == user_id:
         return True
     r = (
-        await session.execute(
-            select(FedAdmin).where(FedAdmin.fed_id == fed_id, FedAdmin.user_id == user_id)
+        (
+            await session.execute(
+                select(FedAdmin).where(FedAdmin.fed_id == fed_id, FedAdmin.user_id == user_id)
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     return r is not None
 
 
 async def _fban_row(session: AsyncSession, fed_id: str, user_id: int) -> FedBan | None:
     return (
-        await session.execute(
-            select(FedBan).where(FedBan.fed_id == fed_id, FedBan.user_id == user_id)
+        (
+            await session.execute(
+                select(FedBan).where(FedBan.fed_id == fed_id, FedBan.user_id == user_id)
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
 
 
 async def enforce_check(
@@ -52,8 +60,10 @@ async def enforce_check(
         return None
     feds = [fed_id]
     subs = (
-        await session.execute(select(FedSub.target_fed_id).where(FedSub.fed_id == fed_id))
-    ).scalars().all()
+        (await session.execute(select(FedSub.target_fed_id).where(FedSub.fed_id == fed_id)))
+        .scalars()
+        .all()
+    )
     feds += list(subs)[:MAX_SUBS]
     for fid in feds:
         row = await _fban_row(session, fid, user_id)

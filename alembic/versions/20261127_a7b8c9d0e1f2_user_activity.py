@@ -7,9 +7,11 @@ Revises: f6a7b8c9d0e1
 Create Date: 2026-11-27
 
 """
+
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "a7b8c9d0e1f2"
@@ -37,8 +39,13 @@ def upgrade() -> None:
     backfill = [
         (_day("created_at"), "'join'", "group_id", "join_requests", "1=1"),
         (_day("opened_at"), "'webapp'", "group_id", "join_requests", "opened_at IS NOT NULL"),
-        (_day("resolved_at"), "'verified'", "group_id", "join_requests",
-         "status = 'approved' AND resolved_at IS NOT NULL"),
+        (
+            _day("resolved_at"),
+            "'verified'",
+            "group_id",
+            "join_requests",
+            "status = 'approved' AND resolved_at IS NOT NULL",
+        ),
         (_day("created_at"), "'private'", "0", "users", "1=1"),
     ]
     for day, kind, gid, table, where in backfill:

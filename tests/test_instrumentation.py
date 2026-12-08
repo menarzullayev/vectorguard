@@ -21,18 +21,29 @@ from vectorguard.services.verification import (
 
 
 async def _pending(
-    session: AsyncSession, gid: int, nonce: str, minutes_ago: int, source: str = "query",
+    session: AsyncSession,
+    gid: int,
+    nonce: str,
+    minutes_ago: int,
+    source: str = "query",
     timeout: int | None = None,
 ) -> JoinRequest:
     if await session.get(Group, gid) is None:
         session.add(Group(id=gid, title="G", verify_timeout_min=timeout or 5))
     req = await store_join_request(
-        session, group_id=gid, bot_id=TEST_BOT_ID, user_id=abs(hash(nonce)) % 10**6,
-        username=None, full_name="U", query_id=None if source == "dm" else nonce,
-        nonce=nonce, source=source,
+        session,
+        group_id=gid,
+        bot_id=TEST_BOT_ID,
+        user_id=abs(hash(nonce)) % 10**6,
+        username=None,
+        full_name="U",
+        query_id=None if source == "dm" else nonce,
+        nonce=nonce,
+        source=source,
     )
     await session.execute(
-        update(JoinRequest).where(JoinRequest.id == req.id)
+        update(JoinRequest)
+        .where(JoinRequest.id == req.id)
         .values(created_at=datetime.now(UTC) - timedelta(minutes=minutes_ago))
     )
     await session.commit()
@@ -53,7 +64,7 @@ async def test_sweep_respects_per_group_timeout(session: AsyncSession, mock_bot:
     await session.refresh(long_req)
     await session.refresh(short_req)
     assert kicked == 1
-    assert long_req.status == "pending"   # 15 daqiqali guruhda hali vaqt bor
+    assert long_req.status == "pending"  # 15 daqiqali guruhda hali vaqt bor
     assert short_req.status == "timeout"
 
 
@@ -102,24 +113,35 @@ async def test_verify_opened_endpoint(
     req = await _pending(session, -2006, "op2", minutes_ago=0)
     _patch_factory(monkeypatch, "vectorguard.api.verify.async_session_factory", session)
 
-    bad = client.post("/verify/opened", json={"init_data": "x=1&hash=00", "bot_id": TEST_BOT_ID,
-                                               "nonce": "op2"})
+    bad = client.post(
+        "/verify/opened", json={"init_data": "x=1&hash=00", "bot_id": TEST_BOT_ID, "nonce": "op2"}
+    )
     assert bad.status_code == 401
-    ok = client.post("/verify/opened", json={
-        "init_data": make_init_data(TEST_BOT_TOKEN, user_id=req.user_id),
-        "bot_id": TEST_BOT_ID, "nonce": "op2",
-    })
+    ok = client.post(
+        "/verify/opened",
+        json={
+            "init_data": make_init_data(TEST_BOT_TOKEN, user_id=req.user_id),
+            "bot_id": TEST_BOT_ID,
+            "nonce": "op2",
+        },
+    )
     assert ok.status_code == 200
     await session.refresh(req)
     assert req.opened_at is not None
 
 
 async def test_purge_old_modlogs(session: AsyncSession):
-    session.add_all([
-        ModLog(group_id=1, actor_id=0, action="warn",
-               created_at=datetime.now(UTC) - timedelta(days=400)),
-        ModLog(group_id=1, actor_id=0, action="warn"),
-    ])
+    session.add_all(
+        [
+            ModLog(
+                group_id=1,
+                actor_id=0,
+                action="warn",
+                created_at=datetime.now(UTC) - timedelta(days=400),
+            ),
+            ModLog(group_id=1, actor_id=0, action="warn"),
+        ]
+    )
     await session.commit()
 
     assert await purge_old_modlogs(session, 0) == 0  # 0 = abadiy saqlash

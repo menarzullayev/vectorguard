@@ -79,9 +79,8 @@ class AnnFSM(StatesGroup):
 
 # ── Helper'lar ────────────────────────────────────────────────────────────────
 
-async def _admin_groups(
-    session: AsyncSession, bot: Bot, user_id: int
-) -> list[tuple[int, str]]:
+
+async def _admin_groups(session: AsyncSession, bot: Bot, user_id: int) -> list[tuple[int, str]]:
     """Foydalanuvchi admin/creator bo'lgan, bot hozir mavjud guruhlar."""
     result = await session.execute(select(Group).where(Group.bot_present.is_(True)))
     out: list[tuple[int, str]] = []
@@ -107,7 +106,25 @@ async def _is_group_admin(bot: Bot, group_id: int, user_id: int) -> bool:
 # (aks holda demote qilingan/eski panel tugmasini ushlab turgan foydalanuvchi guruh
 # sozlamalarini o'zgartira olardi — authz teshigi).
 _PANEL_PREFIXES = (
-    "wiz:", "pre:", "p:", "ts:", "ls:", "lk:", "wc:", "wp:", "rc:", "vtc:", "ana:", "ant:", "anr:", "cs:", "fl:", "ae:", "aa:", "ad:", "g:"
+    "wiz:",
+    "pre:",
+    "p:",
+    "ts:",
+    "ls:",
+    "lk:",
+    "wc:",
+    "wp:",
+    "rc:",
+    "vtc:",
+    "ana:",
+    "ant:",
+    "anr:",
+    "cs:",
+    "fl:",
+    "ae:",
+    "aa:",
+    "ad:",
+    "g:",
 )
 
 
@@ -115,7 +132,7 @@ def _panel_group_id(data: str) -> int | None:
     """Panel callback_data'sidan guruh id'ini ajratadi (turli formatlar)."""
     if data == "g:home":
         return None
-    if data.startswith("p:"):          # p:sub:GID
+    if data.startswith("p:"):  # p:sub:GID
         tail = data.rsplit(":", 1)[1]
     elif data.startswith(_PANEL_PREFIXES):  # ts:GID:x, ls:GID:x, lk:GID:x, wc:GID, cs:GID, g:GID
         parts = data.split(":")
@@ -140,8 +157,10 @@ class PanelAuthMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
-        if isinstance(event, CallbackQuery) and event.data and event.data.startswith(
-            _PANEL_PREFIXES
+        if (
+            isinstance(event, CallbackQuery)
+            and event.data
+            and event.data.startswith(_PANEL_PREFIXES)
         ):
             # `g:home` guruhsiz (o'z guruhlar ro'yxati) — authz shart emas.
             if event.data != "g:home":
@@ -153,8 +172,10 @@ class PanelAuthMiddleware(BaseMiddleware):
                 if gid is None:
                     await event.answer("⛔", show_alert=False)
                     return None
-                if bot is not None and event.from_user is not None and (
-                    not await _is_group_admin(bot, gid, event.from_user.id)
+                if (
+                    bot is not None
+                    and event.from_user is not None
+                    and (not await _is_group_admin(bot, gid, event.from_user.id))
                 ):
                     await event.answer("⛔", show_alert=False)
                     return None  # STOP — handler'ga o'tkazmaymiz
@@ -166,6 +187,7 @@ async def _lang(obj: Message | CallbackQuery, session: AsyncSession) -> str:
 
 
 # ── /panel ────────────────────────────────────────────────────────────────────
+
 
 @router.message(Command("panel"))
 async def cmd_panel(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -181,6 +203,7 @@ async def cmd_panel(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 
 # ── Guruhlar ro'yxati / panel ───────────────────────────────────────────────
+
 
 @router.callback_query(F.data == "g:home")
 async def cb_home(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
@@ -215,7 +238,8 @@ async def cb_group(query: CallbackQuery, bot: Bot, session: AsyncSession) -> Non
 
 def _panel_kb(group_id: int, lang: str, group: Group | None):  # type: ignore[no-untyped-def]
     return panel_keyboard(
-        group_id, lang,
+        group_id,
+        lang,
         group.clean_service if group else False,
         group.filter_links if group else False,
         group.admin_error if group else True,
@@ -242,7 +266,9 @@ async def cb_wizard(query: CallbackQuery, bot: Bot, session: AsyncSession) -> No
     msg = query.message
     if action == "start":
         if isinstance(msg, Message):
-            await msg.edit_text(t("wiz_step_lang", lang), reply_markup=wizard_lang_keyboard(group_id))
+            await msg.edit_text(
+                t("wiz_step_lang", lang), reply_markup=wizard_lang_keyboard(group_id)
+            )
     elif action == "lang":
         if value in SUPPORTED:
             group.language = value
@@ -316,7 +342,10 @@ async def cb_antiad(query: CallbackQuery, bot: Bot, session: AsyncSession) -> No
         await session.commit()
         antiad_cache.invalidate(group_id)
         await audit_admin(
-            session, group_id, query.from_user.id, "cfg_antiad",
+            session,
+            group_id,
+            query.from_user.id,
+            "cfg_antiad",
             reason="on" if group.antiad_enabled else "off",
         )
     title = html.escape(group.title if group else str(group_id))
@@ -413,9 +442,11 @@ async def cb_anonadmin(query: CallbackQuery, bot: Bot, session: AsyncSession) ->
 
 # ── Locks (qulflar sub-menyu) ─────────────────────────────────────────────────
 
+
 async def _active_locks(session: AsyncSession, group_id: int) -> set[str]:
     return {
-        lt for (lt,) in (
+        lt
+        for (lt,) in (
             await session.execute(select(Lock.lock_type).where(Lock.group_id == group_id))
         ).all()
     }
@@ -447,10 +478,10 @@ async def cb_lock_toggle(query: CallbackQuery, bot: Bot, session: AsyncSession) 
         await query.answer("⛔", show_alert=False)
         return
     rows = (
-        await session.execute(
-            select(Lock).where(Lock.group_id == group_id, Lock.lock_type == lt)
-        )
-    ).scalars().all()
+        (await session.execute(select(Lock).where(Lock.group_id == group_id, Lock.lock_type == lt)))
+        .scalars()
+        .all()
+    )
     if rows:
         for r in rows:  # ehtimoliy dublikatlarni ham to'liq o'chirish (toggle tiqilib qolmasin)
             await session.delete(r)
@@ -460,13 +491,12 @@ async def cb_lock_toggle(query: CallbackQuery, bot: Bot, session: AsyncSession) 
     lock_cache.invalidate(group_id)
     active = await _active_locks(session, group_id)
     if isinstance(query.message, Message):
-        await query.message.edit_reply_markup(
-            reply_markup=locks_keyboard(group_id, lang, active)
-        )
+        await query.message.edit_reply_markup(reply_markup=locks_keyboard(group_id, lang, active))
     await query.answer()
 
 
 # ── Statistika ────────────────────────────────────────────────────────────────
+
 
 @router.callback_query(F.data.startswith("p:widget:"))
 async def cb_widget(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
@@ -499,16 +529,15 @@ async def cb_member_start(
     await state.set_state(MemberFSM.picking)
     await state.update_data(ma_group=group_id)
     await bot.send_message(
-        query.from_user.id, t("member_pick_prompt", lang),
+        query.from_user.id,
+        t("member_pick_prompt", lang),
         reply_markup=member_pick_keyboard(lang),
     )
     await query.answer()
 
 
 @router.message(StateFilter(MemberFSM.picking), F.users_shared)
-async def on_users_shared(
-    msg: Message, state: FSMContext, session: AsyncSession, bot: Bot
-) -> None:
+async def on_users_shared(msg: Message, state: FSMContext, session: AsyncSession, bot: Bot) -> None:
     from aiogram.types import ReplyKeyboardRemove
 
     data = await state.get_data()
@@ -682,15 +711,14 @@ async def cb_stats(query: CallbackQuery, session: AsyncSession) -> None:
 
 # ── Welcome (FSM) ─────────────────────────────────────────────────────────────
 
+
 @router.callback_query(F.data.startswith("p:vtag:"))
 async def cb_vtag(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
     group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
     lang = await _lang(query, session)
     group = await session.get(Group, group_id)
     current = (
-        html.escape(group.verified_tag)
-        if group and group.verified_tag
-        else t("vtag_none", lang)
+        html.escape(group.verified_tag) if group and group.verified_tag else t("vtag_none", lang)
     )
     await state.set_state(VTagFSM.waiting)
     await state.update_data(group_id=group_id)
@@ -703,9 +731,7 @@ async def cb_vtag(query: CallbackQuery, state: FSMContext, session: AsyncSession
 
 
 @router.message(StateFilter(VTagFSM.waiting), F.text, ~F.text.startswith("/"))
-async def vtag_received(
-    msg: Message, state: FSMContext, session: AsyncSession, bot: Bot
-) -> None:
+async def vtag_received(msg: Message, state: FSMContext, session: AsyncSession, bot: Bot) -> None:
     data = await state.get_data()
     group_id = data.get("group_id")
     await state.clear()
@@ -824,8 +850,11 @@ async def cb_welcome_preview(query: CallbackQuery, bot: Bot, session: AsyncSessi
         return
     u = query.from_user
     ctx = build_context(
-        first=u.first_name or "", last=u.last_name, username=u.username,
-        user_id=u.id, chat_title=group.title or "",
+        first=u.first_name or "",
+        last=u.last_name,
+        username=u.username,
+        user_id=u.id,
+        chat_title=group.title or "",
     )
     raw = group.welcome_message or ""
     caption = apply_fillings(raw, ctx) if raw else ""
@@ -868,16 +897,13 @@ async def cb_welcome_clear(query: CallbackQuery, state: FSMContext, session: Asy
 
 # ── Rules (FSM) ───────────────────────────────────────────────────────────────
 
+
 @router.callback_query(F.data.startswith("p:rules:"))
 async def cb_rules(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
     group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
     lang = await _lang(query, session)
     group = await session.get(Group, group_id)
-    current = (
-        html.escape(group.rules_text)
-        if group and group.rules_text
-        else t("rules_none", lang)
-    )
+    current = html.escape(group.rules_text) if group and group.rules_text else t("rules_none", lang)
     await state.set_state(RulesFSM.waiting)
     await state.update_data(group_id=group_id)
     if isinstance(query.message, Message):
@@ -889,9 +915,7 @@ async def cb_rules(query: CallbackQuery, state: FSMContext, session: AsyncSessio
 
 
 @router.message(StateFilter(RulesFSM.waiting), F.text, ~F.text.startswith("/"))
-async def rules_received(
-    msg: Message, state: FSMContext, session: AsyncSession, bot: Bot
-) -> None:
+async def rules_received(msg: Message, state: FSMContext, session: AsyncSession, bot: Bot) -> None:
     data = await state.get_data()
     group_id = data.get("group_id")
     await state.clear()
@@ -924,6 +948,7 @@ async def cb_rules_clear(query: CallbackQuery, state: FSMContext, session: Async
 
 # ── Timeout ───────────────────────────────────────────────────────────────────
 
+
 @router.callback_query(F.data.startswith("p:timeout:"))
 async def cb_timeout(query: CallbackQuery, session: AsyncSession) -> None:
     group_id = int(query.data.rsplit(":", 1)[1])  # type: ignore[union-attr]
@@ -954,6 +979,7 @@ async def cb_timeout_set(query: CallbackQuery, session: AsyncSession) -> None:
 
 
 # ── Til ───────────────────────────────────────────────────────────────────────
+
 
 @router.callback_query(F.data.startswith("p:lang:"))
 async def cb_lang(query: CallbackQuery, session: AsyncSession) -> None:

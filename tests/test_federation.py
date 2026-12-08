@@ -18,14 +18,15 @@ from vectorguard.services.federation import (
 
 # ── enforce_check ─────────────────────────────────────────────────────────────
 
+
 async def test_enforce_own_fed_ban(session: AsyncSession):
     session.add(Federation(id="f1", name="F", owner_user_id=1))
     session.add(FedChat(chat_id=-100, fed_id="f1"))
     session.add(FedBan(fed_id="f1", user_id=42, reason="spam", banned_by=1))
     await session.commit()
     assert await enforce_check(session, -100, 42) == ("F", "spam")
-    assert await enforce_check(session, -100, 99) is None   # banlanmagan
-    assert await enforce_check(session, -999, 42) is None   # chat fedda emas
+    assert await enforce_check(session, -100, 99) is None  # banlanmagan
+    assert await enforce_check(session, -999, 42) is None  # chat fedda emas
 
 
 async def test_enforce_subscribed_fed(session: AsyncSession):
@@ -41,12 +42,13 @@ async def test_enforce_subscribed_fed(session: AsyncSession):
 
 # ── is_fed_admin / stats ──────────────────────────────────────────────────────
 
+
 async def test_is_fed_admin(session: AsyncSession):
     session.add(Federation(id="f1", name="F", owner_user_id=1))
     session.add(FedAdmin(fed_id="f1", user_id=5))
     await session.commit()
-    assert await is_fed_admin(session, "f1", 1) is True   # ega
-    assert await is_fed_admin(session, "f1", 5) is True   # admin
+    assert await is_fed_admin(session, "f1", 1) is True  # ega
+    assert await is_fed_admin(session, "f1", 5) is True  # admin
     assert await is_fed_admin(session, "f1", 9) is False
 
 
@@ -61,11 +63,15 @@ async def test_fed_stats(session: AsyncSession):
 
 # ── command flows ─────────────────────────────────────────────────────────────
 
+
 def _msg(cid, text, uid=1, ctype="supergroup"):  # type: ignore[no-untyped-def]
     return SimpleNamespace(
         chat=SimpleNamespace(id=cid, type=ctype, title="G"),
         from_user=SimpleNamespace(id=uid, language_code="en", full_name="U"),
-        text=text, reply_to_message=None, answer=AsyncMock(), message_id=1,
+        text=text,
+        reply_to_message=None,
+        answer=AsyncMock(),
+        message_id=1,
     )
 
 
@@ -83,9 +89,7 @@ async def test_cmd_fban_flow(session: AsyncSession, mock_bot: AsyncMock):
     mock_bot.id = TEST_BOT_ID
     msg = _msg(-100, "/fban 42 spammer", uid=1)  # caller=owner (fed admin)
     await cmd_fban(msg, mock_bot, session)
-    row = (
-        await session.execute(select(FedBan).where(FedBan.fed_id == "f1"))
-    ).scalars().first()
+    row = (await session.execute(select(FedBan).where(FedBan.fed_id == "f1"))).scalars().first()
     assert row is not None and row.user_id == 42 and row.reason == "spammer"
     mock_bot.ban_chat_member.assert_awaited_once()
     # endi u chat fedida enforce bo'ladi

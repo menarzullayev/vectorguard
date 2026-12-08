@@ -19,9 +19,9 @@ from vectorguard.i18n import t
 
 # Kritik huquqlar: ularsiz asosiy himoya ishlamaydi.
 _RIGHTS = (
-    ("can_restrict_members", "chk_restrict"),   # captcha davomida mute, flood
-    ("can_delete_messages", "chk_delete"),      # antiad, filtrlar, locks
-    ("can_invite_users", "chk_invite"),         # join so'rovlarni approve/decline
+    ("can_restrict_members", "chk_restrict"),  # captcha davomida mute, flood
+    ("can_delete_messages", "chk_delete"),  # antiad, filtrlar, locks
+    ("can_invite_users", "chk_invite"),  # join so'rovlarni approve/decline
 )
 
 
@@ -42,7 +42,9 @@ async def check_group(bot: Bot, chat_id: int, session: AsyncSession | None = Non
         # Guard tayinlanmagan: so'rovlar query_id'siz (DM fallback) kelyapti — tavsiya, kritik emas.
         since = datetime.now(UTC) - timedelta(days=7)
         dm = await session.scalar(
-            select(func.count()).select_from(JoinRequest).where(
+            select(func.count())
+            .select_from(JoinRequest)
+            .where(
                 JoinRequest.group_id == chat_id,
                 JoinRequest.source == "dm",
                 JoinRequest.created_at >= since,

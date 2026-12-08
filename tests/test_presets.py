@@ -1,4 +1,5 @@
 """A2 himoya presetlari — apply_preset birligi."""
+
 import pytest
 
 from vectorguard.db.models import Group
@@ -80,18 +81,12 @@ def test_keyboards_expose_preset_callbacks():
     from vectorguard.bot.keyboards import panel_keyboard, setup_dm_keyboard
 
     gid = -1001234567890
-    cbs = {
-        btn.callback_data
-        for row in panel_keyboard(gid, "uz").inline_keyboard
-        for btn in row
-    }
+    cbs = {btn.callback_data for row in panel_keyboard(gid, "uz").inline_keyboard for btn in row}
     for lvl in ("soft", "medium", "strict"):
         assert f"pre:{gid}:{lvl}" in cbs
 
     dm_cbs = {
-        btn.callback_data
-        for row in setup_dm_keyboard(gid, "uz").inline_keyboard
-        for btn in row
+        btn.callback_data for row in setup_dm_keyboard(gid, "uz").inline_keyboard for btn in row
     }
     assert f"pre:{gid}:medium" in dm_cbs
     assert f"g:{gid}" in dm_cbs

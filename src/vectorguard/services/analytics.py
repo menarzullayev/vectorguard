@@ -28,7 +28,9 @@ async def extended_stats(session: AsyncSession, group_id: int) -> dict[str, int]
     )
     cutoff = datetime.now(UTC) - timedelta(days=7)
     joins_7d = await session.scalar(
-        select(func.count()).select_from(JoinRequest).where(
+        select(func.count())
+        .select_from(JoinRequest)
+        .where(
             JoinRequest.group_id == group_id,
             JoinRequest.status == "approved",
             JoinRequest.created_at >= cutoff,
@@ -37,14 +39,14 @@ async def extended_stats(session: AsyncSession, group_id: int) -> dict[str, int]
 
     # Voronka: WebApp'ni ochganlar (opened_at) va DM fallback orqali kelganlar.
     opened = await session.scalar(
-        select(func.count()).select_from(JoinRequest).where(
-            JoinRequest.group_id == group_id, JoinRequest.opened_at.is_not(None)
-        )
+        select(func.count())
+        .select_from(JoinRequest)
+        .where(JoinRequest.group_id == group_id, JoinRequest.opened_at.is_not(None))
     )
     via_dm = await session.scalar(
-        select(func.count()).select_from(JoinRequest).where(
-            JoinRequest.group_id == group_id, JoinRequest.source == "dm"
-        )
+        select(func.count())
+        .select_from(JoinRequest)
+        .where(JoinRequest.group_id == group_id, JoinRequest.source == "dm")
     )
 
     mod: dict[str, int] = {}

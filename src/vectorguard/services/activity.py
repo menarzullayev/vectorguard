@@ -23,7 +23,15 @@ from vectorguard.db.models import UserActivity
 log = logging.getLogger(__name__)
 
 ACTIVE_KINDS = (
-    "join", "webapp", "verified", "command", "button", "private", "inline", "setup", "guest",
+    "join",
+    "webapp",
+    "verified",
+    "command",
+    "button",
+    "private",
+    "inline",
+    "setup",
+    "guest",
 )
 REACH_KIND = "seen"
 
@@ -57,7 +65,7 @@ async def record(user_id: int, kind: str, group_id: int = 0) -> None:
                 await s.commit()
             except IntegrityError:
                 await s.rollback()  # bugun allaqachon yozilgan (restartdan keyin kesh bo'sh)
-    except Exception:  # noqa: BLE001
+    except Exception:
         _cache.discard(key)
         log.warning("activity record failed kind=%s", kind, exc_info=True)
 

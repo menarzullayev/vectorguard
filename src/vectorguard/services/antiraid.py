@@ -13,15 +13,16 @@ from vectorguard.config import settings
 
 class AntiRaid:
     def __init__(self) -> None:
-        self._joins: dict[int, list[float]] = {}      # chat_id → join timestamplari
-        self._active_until: dict[int, float] = {}     # chat_id → monotonic deadline
+        self._joins: dict[int, list[float]] = {}  # chat_id → join timestamplari
+        self._active_until: dict[int, float] = {}  # chat_id → monotonic deadline
         self._calls = 0
 
     def _sweep(self, now: float) -> None:
         # Uzoq vaqt join bo'lmagan chat kalitlari abadiy qolmasin (memory leak).
         cutoff = now - settings.antiraid_window_sec
         stale = [
-            c for c, b in self._joins.items()
+            c
+            for c, b in self._joins.items()
             if (not b or b[-1] <= cutoff) and not self.is_active(c)
         ]
         for c in stale:

@@ -44,33 +44,66 @@ ACTIONS = ("delete", "warn", "mute", "ban", "kick")
 # Emoji (keng diapazon: piktogrammalar, belgilar, bayroqlar, dingbatlar).
 _EMOJI_RE = re.compile(
     "["
-    "\U0001f000-\U0001faff"   # piktogrammalar, emotikonlar, transport, ob'ektlar
-    "\U00002600-\U000027bf"   # turli belgilar + dingbatlar (✅ ⚡ ✨ ❌)
-    "\U00002b00-\U00002bff"   # strelkalar/yulduzlar (⭐)
-    "\U0001f1e6-\U0001f1ff"   # bayroqlar
-    "\U00002190-\U000021ff"   # strelkalar
+    "\U0001f000-\U0001faff"  # piktogrammalar, emotikonlar, transport, ob'ektlar
+    "\U00002600-\U000027bf"  # turli belgilar + dingbatlar (✅ ⚡ ✨ ❌)
+    "\U00002b00-\U00002bff"  # strelkalar/yulduzlar (⭐)
+    "\U0001f1e6-\U0001f1ff"  # bayroqlar
+    "\U00002190-\U000021ff"  # strelkalar
     "]"
 )
 
 # Havola (entity bo'lmasa ham — oddiy matnda yozilgan domen).
-_URL_RE = re.compile(r"(?i)\b(?:https?://|www\.|t\.me/|telegra\.ph/)\S+|\b[\w-]+\.(?:uz|com|net|org|ru|io|app|me|dev)\b")
+_URL_RE = re.compile(
+    r"(?i)\b(?:https?://|www\.|t\.me/|telegra\.ph/)\S+|\b[\w-]+\.(?:uz|com|net|org|ru|io|app|me|dev)\b"
+)
 _MENTION_RE = re.compile(r"@[A-Za-z][\w]{3,}")
 
 # Dasturchilar guruhida normal ulashiladigan hostlar — bular "reklama linki" EMAS.
 # (GitHub loyihasini ulashish reklamaga o'xshab ketardi — eng ko'p noto'g'ri pozitiv.)
 _DEV_HOSTS = (
-    "github.com", "gitlab.com", "bitbucket.org", "stackoverflow.com", "stackexchange.com",
-    "developer.mozilla.org", "docs.python.org", "pypi.org", "npmjs.com", "arxiv.org",
-    "wikipedia.org", "kaggle.com", "huggingface.co", "codepen.io", "replit.com",
-    "core.telegram.org", "docs.aiogram.dev", "youtube.com/watch", "youtu.be",
+    "github.com",
+    "gitlab.com",
+    "bitbucket.org",
+    "stackoverflow.com",
+    "stackexchange.com",
+    "developer.mozilla.org",
+    "docs.python.org",
+    "pypi.org",
+    "npmjs.com",
+    "arxiv.org",
+    "wikipedia.org",
+    "kaggle.com",
+    "huggingface.co",
+    "codepen.io",
+    "replit.com",
+    "core.telegram.org",
+    "docs.aiogram.dev",
+    "youtube.com/watch",
+    "youtu.be",
 )
 
 # Tadbir/jamoat e'lonlari — hackathon, meetup, konferensiya. Ularda ham narx (sovrin),
 # ham CTA (ro'yxatdan o'ting), ham emoji-ro'yxat bo'ladi, lekin bu REKLAMA EMAS.
 _EVENT_WORDS = (
-    "hackathon", "xakaton", "meetup", "митап", "konferensiya", "конференци", "conference",
-    "seminar", "семинар", "webinar", "вебинар", "pycon", "devfest", "sovrin fondi",
-    "sovrin jamg'armasi", "призовой фонд", "prize pool", "ochiq dars", "tadbir",
+    "hackathon",
+    "xakaton",
+    "meetup",
+    "митап",
+    "konferensiya",
+    "конференци",
+    "conference",
+    "seminar",
+    "семинар",
+    "webinar",
+    "вебинар",
+    "pycon",
+    "devfest",
+    "sovrin fondi",
+    "sovrin jamg'armasi",
+    "призовой фонд",
+    "prize pool",
+    "ochiq dars",
+    "tadbir",
 )
 
 # Tijorat signali — bularsiz xabar shunchaki "chiroyli formatlangan" bo'ladi
@@ -94,9 +127,9 @@ _CUR = (
 )
 _PRICE_RE = re.compile(
     r"(?i)(?:"
-    r"[$€₽₴¥]\s?\d[\d\s.,]*"        # $20, €50, ¥100
-    r"|\d[\d\s.,]*\s?[$€₽₴¥]"       # 89$, 1 500 €, 100¥
-    rf"|\d[\d\s.,]*\s*(?:{_CUR})"   # 120,000 so'mdan / 20 usd / 10元 / 0.5 usdt
+    r"[$€₽₴¥]\s?\d[\d\s.,]*"  # $20, €50, ¥100
+    r"|\d[\d\s.,]*\s?[$€₽₴¥]"  # 89$, 1 500 €, 100¥
+    rf"|\d[\d\s.,]*\s*(?:{_CUR})"  # 120,000 so'mdan / 20 usd / 10元 / 0.5 usdt
     r")"
 )
 
@@ -110,31 +143,96 @@ def too_short(text: str) -> bool:
     4+ CJK belgili qisqa xabar QISQA hisoblanmaydi (spam fermalari qisqa yozadi)."""
     return len(text) < MIN_TEXT_LEN and len(_CJK_RE.findall(text)) < 4
 
+
 # Sotuv fe'llari — "men buni SOTAMAN". Savol beruvchi ("narxi qancha?") bunday yozmaydi.
 _SALE_WORDS = (
-    "sotiladi", "sotaman", "sotuvda", "sotib olaman", "sotmoqchiman", "sotamiz",
-    "продам", "продается", "продаётся", "продаю", "for sale", "selling",
+    "sotiladi",
+    "sotaman",
+    "sotuvda",
+    "sotib olaman",
+    "sotmoqchiman",
+    "sotamiz",
+    "продам",
+    "продается",
+    "продаётся",
+    "продаю",
+    "for sale",
+    "selling",
     # xitoy sotuv/akkaunt-ferma atamalari
-    "出售", "代售", "售卖", "收号", "账号", "帐号", "tdata",
+    "出售",
+    "代售",
+    "售卖",
+    "收号",
+    "账号",
+    "帐号",
+    "tdata",
 )
 
 # CTA — harakatga chaqiruv (reklama deyarli doim biror harakatga chaqiradi).
 _CTA_WORDS = (
     # uz
-    "buyurtma", "chegirma", "aksiya", "obuna", "sotib ol", "xarid qil", "yozing",
-    "murojaat", "bog'lan", "boglan", "maslahat uchun", "taklif qilaman", "kafolat",
-    "ro'yxatdan o't", "royxatdan ot", "hoziroq", "arzon narx", "narxlar",
-    "xizmat ko'rsat", "xizmat korsat", "shaxsiy xabarga",
+    "buyurtma",
+    "chegirma",
+    "aksiya",
+    "obuna",
+    "sotib ol",
+    "xarid qil",
+    "yozing",
+    "murojaat",
+    "bog'lan",
+    "boglan",
+    "maslahat uchun",
+    "taklif qilaman",
+    "kafolat",
+    "ro'yxatdan o't",
+    "royxatdan ot",
+    "hoziroq",
+    "arzon narx",
+    "narxlar",
+    "xizmat ko'rsat",
+    "xizmat korsat",
+    "shaxsiy xabarga",
     *_SALE_WORDS,
     # ru
-    "скидк", "подписк", "заказ", "купить", "услуг", "бесплатн", "гарант",
-    "акци", "пишите", "напишите", "успей",
+    "скидк",
+    "подписк",
+    "заказ",
+    "купить",
+    "услуг",
+    "бесплатн",
+    "гарант",
+    "акци",
+    "пишите",
+    "напишите",
+    "успей",
     # en
-    "subscribe", "discount", "order now", "buy now", "special offer", "limited",
-    "contact us", "dm me", "sign up", "guarantee",
+    "subscribe",
+    "discount",
+    "order now",
+    "buy now",
+    "special offer",
+    "limited",
+    "contact us",
+    "dm me",
+    "sign up",
+    "guarantee",
     # xitoy CTA + kripto/spam signaturalari
-    "联系", "咨询", "私聊", "购买", "优惠", "自助", "主页", "营业",
-    "频道", "代理", "承接", "业务", "全球", "usdt", "trx", "泰达币",
+    "联系",
+    "咨询",
+    "私聊",
+    "购买",
+    "优惠",
+    "自助",
+    "主页",
+    "营业",
+    "频道",
+    "代理",
+    "承接",
+    "业务",
+    "全球",
+    "usdt",
+    "trx",
+    "泰达币",
 )
 
 
@@ -161,6 +259,7 @@ class Verdict:
 
 # ── Tokenizatsiya ────────────────────────────────────────────────────────────
 
+
 def tokenize(text: str) -> list[str]:
     """Kichik harf + 3+ belgili so'zlar (raqamlar ham — narx signal beradi)."""
     return [w for w in re.findall(r"\w+", text.lower(), re.UNICODE) if len(w) >= 3]
@@ -184,6 +283,7 @@ def _caps_ratio(text: str) -> float:
 
 
 # ── 1-qatlam: evristika ──────────────────────────────────────────────────────
+
 
 def _count_links(text: str, meta_links: int) -> int:
     """Reklama linklari — dev-hostlar (github, stackoverflow…) hisobga olinmaydi."""
@@ -320,13 +420,18 @@ def heuristic_score(text: str, meta: Meta | None = None) -> Verdict:
 
 # ── 2-qatlam: o'rganuvchi model (Bayes + o'xshashlik) ────────────────────────
 
+
 class AdModel:
     """Namunalardan o'rgangan model. `train()` bilan quriladi; yetarli namuna
     bo'lmasa `None` qaytadi va faqat evristika ishlaydi."""
 
     def __init__(
-        self, spam_counts: Counter[str], ham_counts: Counter[str],
-        spam_docs: int, ham_docs: int, spam_token_sets: list[frozenset[str]],
+        self,
+        spam_counts: Counter[str],
+        ham_counts: Counter[str],
+        spam_docs: int,
+        ham_docs: int,
+        spam_token_sets: list[frozenset[str]],
     ) -> None:
         self._spam = spam_counts
         self._ham = ham_counts
@@ -346,12 +451,8 @@ class AdModel:
         lp_s = math.log(self._spam_docs / docs)
         lp_h = math.log(self._ham_docs / docs)
         for tok in toks:
-            lp_s += math.log(
-                (self._spam[tok] + 1) / (self._spam_total + self._vocab)
-            )
-            lp_h += math.log(
-                (self._ham[tok] + 1) / (self._ham_total + self._vocab)
-            )
+            lp_s += math.log((self._spam[tok] + 1) / (self._spam_total + self._vocab))
+            lp_h += math.log((self._ham[tok] + 1) / (self._ham_total + self._vocab))
         # log → ehtimollik (barqaror: maksimalni ayiramiz)
         m = max(lp_s, lp_h)
         es, eh = math.exp(lp_s - m), math.exp(lp_h - m)
@@ -394,6 +495,7 @@ def train(samples: list[tuple[str, bool]]) -> AdModel | None:
 
 
 # ── Yakuniy baho ─────────────────────────────────────────────────────────────
+
 
 def evaluate(text: str, meta: Meta | None = None, model: AdModel | None = None) -> Verdict:
     """Evristika + (bo'lsa) o'rgangan model. 0..100.

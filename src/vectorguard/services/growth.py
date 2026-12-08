@@ -52,7 +52,7 @@ def referral_ref(user_id: int) -> str:
 
 
 def branding_enabled(group: Group | None) -> bool:
-    """"@bot himoyasida" yozuvi: faqat amaldagi Premium o'chira oladi (muddati tugasa qaytadi)."""
+    """ "@bot himoyasida" yozuvi: faqat amaldagi Premium o'chira oladi (muddati tugasa qaytadi)."""
     from vectorguard.services.tiers import effective_tier
 
     if group is None or group.show_branding:
@@ -106,11 +106,13 @@ class Cohort:
     ref: str
     added: int = 0
     present: int = 0
-    eligible: int = 0      # ≥14 kun oldin qo'shilgan
-    retained: int = 0      # eligible + hali guruhda + oxirgi 7 kunda faol
+    eligible: int = 0  # ≥14 kun oldin qo'shilgan
+    retained: int = 0  # eligible + hali guruhda + oxirgi 7 kunda faol
 
 
-async def cohort_report(session: AsyncSession, exclude_owners: set[int] | None = None) -> list[Cohort]:
+async def cohort_report(
+    session: AsyncSession, exclude_owners: set[int] | None = None
+) -> list[Cohort]:
     """Manba (ref) bo'yicha: qo'shilgan / hali bor / ushlab qolingan guruhlar."""
     now = datetime.now(UTC)
     active = await _active_groups(session, now - timedelta(days=ACTIVE_WINDOW_DAYS))
@@ -144,10 +146,14 @@ async def grant_referral_reward(session: AsyncSession, referrer_id: int, days: i
     Qaytaradi: nechta guruhga qo'llandi (0 = kredit sifatida saqlandi).
     """
     groups = (
-        await session.execute(
-            select(Group).where(Group.owner_user_id == referrer_id, Group.bot_present.is_(True))
+        (
+            await session.execute(
+                select(Group).where(Group.owner_user_id == referrer_id, Group.bot_present.is_(True))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for g in groups:
         _grant_premium(g, days)
     if not groups:
@@ -177,14 +183,18 @@ async def due_referrals(session: AsyncSession) -> list[Group]:
     now = datetime.now(UTC)
     active = await _active_groups(session, now - timedelta(days=ACTIVE_WINDOW_DAYS))
     rows = (
-        await session.execute(
-            select(Group).where(
-                Group.referred_by.is_not(None),
-                Group.referral_rewarded.is_(False),
-                Group.bot_present.is_(True),
+        (
+            await session.execute(
+                select(Group).where(
+                    Group.referred_by.is_not(None),
+                    Group.referral_rewarded.is_(False),
+                    Group.bot_present.is_(True),
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     due = []
     for g in rows:
         created = as_utc(g.created_at)
@@ -204,8 +214,8 @@ async def referral_count(session: AsyncSession, referrer_id: int) -> tuple[int, 
         select(func.count()).select_from(Group).where(Group.referred_by == referrer_id)
     )
     rewarded = await session.scalar(
-        select(func.count()).select_from(Group).where(
-            Group.referred_by == referrer_id, Group.referral_rewarded.is_(True)
-        )
+        select(func.count())
+        .select_from(Group)
+        .where(Group.referred_by == referrer_id, Group.referral_rewarded.is_(True))
     )
     return int(total or 0), int(rewarded or 0)

@@ -150,7 +150,7 @@ async def test_dm_failure_hands_off_to_group_captcha(session: AsyncSession, mock
     await handle_join_request(_event(-1006, query_id=None), bot, session)
 
     mock_bot.approve_chat_join_request.assert_awaited_once()
-    mock_bot.restrict_chat_member.assert_awaited()               # mute
+    mock_bot.restrict_chat_member.assert_awaited()  # mute
     mock_bot.decline_chat_join_request.assert_not_awaited()
     rows = {r.source: r for r in await _rows(session, -1006)}
     assert rows["dm"].status == "handoff"
@@ -214,7 +214,8 @@ def _entered(chat_id: int, user_id: int):  # type: ignore[no-untyped-def]
 
     u = TgUser(id=user_id, is_bot=False, first_name="U")
     return ChatMemberUpdated.model_construct(
-        chat=Chat(id=chat_id, type="supergroup", title="G"), from_user=u,
+        chat=Chat(id=chat_id, type="supergroup", title="G"),
+        from_user=u,
         date=datetime.now(UTC),
         old_chat_member=ChatMemberLeft.model_construct(status="left", user=u),
         new_chat_member=ChatMemberMember.model_construct(status="member", user=u),

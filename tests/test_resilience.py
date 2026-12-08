@@ -29,6 +29,7 @@ class _Method:
 
 # ── Circuit state mashinasi (birlik) ─────────────────────────────────────────
 
+
 def test_circuit_opens_after_threshold():
     cb = _CircuitState(1, threshold=3, reset_timeout=30)
     assert cb.allow() is True
@@ -50,9 +51,7 @@ def test_circuit_success_resets_fails():
 def test_circuit_half_open_then_close(monkeypatch: pytest.MonkeyPatch):
     # Soxta soat: real sleep Windows'da (monotonic ~15ms aniqlik) flaky edi.
     clock = {"now": 1000.0}
-    monkeypatch.setattr(
-        "vectorguard.core.telegram_resilience.time.monotonic", lambda: clock["now"]
-    )
+    monkeypatch.setattr("vectorguard.core.telegram_resilience.time.monotonic", lambda: clock["now"])
     cb = _CircuitState(1, threshold=2, reset_timeout=0.05)
     cb.on_failure()
     cb.on_failure()
@@ -64,6 +63,7 @@ def test_circuit_half_open_then_close(monkeypatch: pytest.MonkeyPatch):
 
 
 # ── Middleware: retry siyosati ───────────────────────────────────────────────
+
 
 async def test_transient_retried_then_success(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(settings, "tg_retry_base_delay", 0.0)  # sleep ~0
@@ -144,6 +144,7 @@ async def test_retry_after_over_cap_not_retried(monkeypatch: pytest.MonkeyPatch)
 
 
 # ── Middleware: circuit breaker integratsiyasi ───────────────────────────────
+
 
 async def test_circuit_opens_and_fast_fails(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(settings, "tg_retry_max_attempts", 0)  # retry yo'q → har call 1 fail

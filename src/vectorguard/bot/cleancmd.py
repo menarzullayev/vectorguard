@@ -33,9 +33,7 @@ class CleanCommandCache:
         entry = self._cache.get(chat_id)
         if entry is not None and entry[1] > now:
             return entry[0]
-        val = bool(
-            await session.scalar(select(Group.clean_commands).where(Group.id == chat_id))
-        )
+        val = bool(await session.scalar(select(Group.clean_commands).where(Group.id == chat_id)))
         self._cache[chat_id] = (val, now + self._ttl)
         return val
 

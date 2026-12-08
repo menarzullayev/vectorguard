@@ -24,8 +24,14 @@ async def serve(monkeypatch):
 
         async def record(request):
             body = (await request.read()).decode()
-            seen.append({"method": request.method, "path": request.path, "type": request.content_type,
-                         "form": dict(parse_qsl(body, keep_blank_values=True))})
+            seen.append(
+                {
+                    "method": request.method,
+                    "path": request.path,
+                    "type": request.content_type,
+                    "form": dict(parse_qsl(body, keep_blank_values=True)),
+                }
+            )
             return await handler(request)
 
         app = web.Application()
@@ -57,11 +63,19 @@ async def test_creates_account_then_one_page_per_language(serve):
     out = await telegraph.publish_pages(None)
     assert out["access_token"] == "tok-1"
     assert list(out["pages"]) == ["uz", "ru", "en"]
-    assert [s["path"] for s in seen] == ["/createAccount", "/createPage", "/createPage", "/createPage"]
+    assert [s["path"] for s in seen] == [
+        "/createAccount",
+        "/createPage",
+        "/createPage",
+        "/createPage",
+    ]
     assert {s["method"] for s in seen} == {"POST"}
     assert {s["type"] for s in seen} == {"application/x-www-form-urlencoded"}
-    assert seen[0]["form"] == {"short_name": "VectorGuard", "author_name": "VectorGuard",
-                               "author_url": "https://t.me/BugVectorNews"}
+    assert seen[0]["form"] == {
+        "short_name": "VectorGuard",
+        "author_name": "VectorGuard",
+        "author_url": "https://t.me/BugVectorNews",
+    }
     page = seen[1]["form"]
     assert page["access_token"] == "tok-1" and page["author_name"] == "VectorGuard"
     assert json.loads(page["content"]) == telegraph.build_content("uz")
@@ -88,8 +102,11 @@ async def test_api_error_is_a_runtime_error(serve):
 @pytest.mark.parametrize("status", [302, 404, 500])
 async def test_non_success_status_raises_before_reading_the_envelope(serve, status):
     async def handler(_request):
-        return web.Response(status=status, headers={"Location": "/elsewhere"},
-                            text=json.dumps({"ok": True, "result": {"access_token": "x"}}))
+        return web.Response(
+            status=status,
+            headers={"Location": "/elsewhere"},
+            text=json.dumps({"ok": True, "result": {"access_token": "x"}}),
+        )
 
     seen = await serve(handler)
     with pytest.raises(Exception) as err:

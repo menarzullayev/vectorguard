@@ -40,7 +40,5 @@ async def tag_member(bot_id: int, chat_id: int, user_id: int, tag: str) -> bool:
         await bot.set_chat_member_tag(chat_id=chat_id, user_id=user_id, tag=tag)
         return True
     except Exception as e:  # CHAT_ADMIN_REQUIRED, user is admin, limit, ...
-        log.warning(
-            "tag_member failed chat=%s user=%s: %s", chat_id, user_id, type(e).__name__
-        )
+        log.warning("tag_member failed chat=%s user=%s: %s", chat_id, user_id, type(e).__name__)
         return False

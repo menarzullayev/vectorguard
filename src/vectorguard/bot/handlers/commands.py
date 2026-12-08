@@ -71,9 +71,7 @@ async def cb_guide(query: CallbackQuery, session: AsyncSession) -> None:
     lang = await resolve_lang(session, query.from_user)
     if isinstance(query.message, Message):
         if GUIDE_PHOTO.is_file():
-            await query.message.answer_photo(
-                FSInputFile(GUIDE_PHOTO), caption=t("guide", lang)
-            )
+            await query.message.answer_photo(FSInputFile(GUIDE_PHOTO), caption=t("guide", lang))
         else:
             await query.message.answer(t("guide", lang))
     await query.answer()
@@ -96,9 +94,11 @@ async def cb_user_lang(query: CallbackQuery, bot: Bot, session: AsyncSession) ->
 async def _send_help(target: Message, bot: Bot, lang: str) -> None:
     """/help — native rich (custom-emoji kategoriyalar) + kategoriya tugmalari (drill-down)."""
     from vectorguard.bot import help_content as hc
+
     try:
         await bot.send_rich_message(
-            chat_id=target.chat.id, rich_message=InputRichMessage(html=hc.help_html(lang)),
+            chat_id=target.chat.id,
+            rich_message=InputRichMessage(html=hc.help_html(lang)),
             reply_markup=hc.help_menu_kb(lang),
         )
     except TelegramAPIError:
@@ -134,6 +134,7 @@ async def cb_help_category(query: CallbackQuery, bot: Bot, session: AsyncSession
         await query.answer()
         return
     from vectorguard.bot import help_content as hc
+
     key = query.data.split(":", 2)[2]
     try:
         await bot.send_rich_message(
@@ -155,8 +156,7 @@ async def cb_start_premium(query: CallbackQuery, session: AsyncSession) -> None:
     lang = await resolve_lang(session, query.from_user)
     if isinstance(query.message, Message):
         await query.message.answer(
-            t("start_premium_info", lang,
-              core=STAR_PRICES["core"], premium=STAR_PRICES["premium"])
+            t("start_premium_info", lang, core=STAR_PRICES["core"], premium=STAR_PRICES["premium"])
         )
     await query.answer()
 
@@ -195,9 +195,11 @@ async def cmd_stats(msg: Message, session: AsyncSession) -> None:
         (t("st_joins_7d", lang), esc(s["joins_7d"])),
         (t("st_ads", lang), esc(s["ads"])),
         (t("st_floods", lang), esc(s["floods"])),
-        (t("st_mod", lang),
-         f"ban {esc(s['bans'])} · mute {esc(s['mutes'])} · kick {esc(s['kicks'])} · "
-         f"warn {esc(s['warns'])}"),
+        (
+            t("st_mod", lang),
+            f"ban {esc(s['bans'])} · mute {esc(s['mutes'])} · kick {esc(s['kicks'])} · "
+            f"warn {esc(s['warns'])}",
+        ),
     ]
     rich = f"<h3>{title}</h3>" + table([t("st_metric", lang), t("st_value", lang)], rows)
     await reply_rich(msg, rich, f"{title}\n\n{body}", private=False)
@@ -215,25 +217,31 @@ async def cmd_mau(msg: Message, bot: Bot, session: AsyncSession) -> None:
     lang = await _lang(msg, session)
     a = await activity.summary(session)
     head = [t("st_metric", lang), t("st_value", lang)]
-    main = table(head, [
-        (t("mau_dau", lang), esc(a["dau"])),
-        (t("mau_wau", lang), esc(a["wau"])),
-        (t("mau_mau", lang), f"<b>{esc(a['mau'])}</b>"),
-        (t("mau_reach", lang), esc(a["reach_30d"])),
-        (t("mau_total", lang), esc(a["total_ever"])),
-    ])
+    main = table(
+        head,
+        [
+            (t("mau_dau", lang), esc(a["dau"])),
+            (t("mau_wau", lang), esc(a["wau"])),
+            (t("mau_mau", lang), f"<b>{esc(a['mau'])}</b>"),
+            (t("mau_reach", lang), esc(a["reach_30d"])),
+            (t("mau_total", lang), esc(a["total_ever"])),
+        ],
+    )
     kinds: dict[str, int] = a["by_kind_30d"]
     by_kind = table(head, [(esc(k), esc(n)) for k, n in sorted(kinds.items(), key=lambda x: -x[1])])
     titles = dict((await session.execute(select(Group.id, Group.title))).tuples().all())
-    top = table(head, [
-        (esc(titles.get(gid, gid)), esc(n)) for gid, n in await activity.top_groups(session)
-    ])
+    top = table(
+        head, [(esc(titles.get(gid, gid)), esc(n)) for gid, n in await activity.top_groups(session)]
+    )
     # Asosiy metrika (G1): manba bo'yicha ushlab qolingan begona guruhlar.
     cohorts = await growth.cohort_report(session, exclude_owners=settings.root_admins)
-    cohort_tbl = table(t("mau_cohort_head", lang).split("|"), [
-        (esc(c.ref), esc(c.added), esc(c.present), esc(c.eligible), f"<b>{esc(c.retained)}</b>")
-        for c in cohorts
-    ])
+    cohort_tbl = table(
+        t("mau_cohort_head", lang).split("|"),
+        [
+            (esc(c.ref), esc(c.added), esc(c.present), esc(c.eligible), f"<b>{esc(c.retained)}</b>")
+            for c in cohorts
+        ],
+    )
     rich = (
         f"<h3>{t('mau_title', lang)}</h3>{main}"
         f"<h4>{t('mau_cohorts', lang)}</h4>{cohort_tbl}"
@@ -263,14 +271,19 @@ async def cmd_referral(msg: Message, bot: Bot, session: AsyncSession) -> None:
         + "&text="
         + urllib.parse.quote(t("referral_share_text", lang), safe="")
     )
-    kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text=t("btn_referral_share", lang), url=share)
-    ]])
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text=t("btn_referral_share", lang), url=share)]]
+    )
     await msg.answer(
         t(
-            "referral_info", lang, link=html.escape(link), min=growth.REFERRAL_MIN_MEMBERS,
-            days=growth.RETAIN_DAYS, reward=growth.REFERRAL_REWARD_DAYS,
-            total=total, rewarded=rewarded,
+            "referral_info",
+            lang,
+            link=html.escape(link),
+            min=growth.REFERRAL_MIN_MEMBERS,
+            days=growth.RETAIN_DAYS,
+            reward=growth.REFERRAL_REWARD_DAYS,
+            total=total,
+            rewarded=rewarded,
         ),
         reply_markup=kb,
     )

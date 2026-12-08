@@ -49,7 +49,7 @@ def _inline(text: str) -> list:
     pos = 0
     for m in _BOLD_RE.finditer(text):
         if m.start() > pos:
-            nodes.extend(_linkify(text[pos:m.start()]))
+            nodes.extend(_linkify(text[pos : m.start()]))
         nodes.append({"tag": "strong", "children": _linkify(m.group(1)) or [m.group(1)]})
         pos = m.end()
     if pos < len(text):
@@ -64,10 +64,12 @@ def _section_blocks(lang: str, key: str) -> list:
 
     def flush() -> None:
         if bullets:
-            blocks.append({
-                "tag": "ul",
-                "children": [{"tag": "li", "children": _inline(b)} for b in bullets],
-            })
+            blocks.append(
+                {
+                    "tag": "ul",
+                    "children": [{"tag": "li", "children": _inline(b)} for b in bullets],
+                }
+            )
             bullets.clear()
 
     for raw in pc.section(lang, key).split("\n"):
@@ -104,30 +106,47 @@ async def _call(client: aiohttp.ClientSession, method: str, data: dict) -> dict:
 
 
 async def create_account(client: aiohttp.ClientSession) -> str:
-    res = await _call(client, "createAccount", {
-        "short_name": _AUTHOR, "author_name": _AUTHOR, "author_url": _AUTHOR_URL,
-    })
+    res = await _call(
+        client,
+        "createAccount",
+        {
+            "short_name": _AUTHOR,
+            "author_name": _AUTHOR,
+            "author_url": _AUTHOR_URL,
+        },
+    )
     return res["access_token"]
 
 
-async def create_page(
-    client: aiohttp.ClientSession, token: str, title: str, content: list
-) -> dict:
-    return await _call(client, "createPage", {
-        "access_token": token, "title": title[:256],
-        "author_name": _AUTHOR, "author_url": _AUTHOR_URL,
-        "content": json.dumps(content, ensure_ascii=False),
-    })
+async def create_page(client: aiohttp.ClientSession, token: str, title: str, content: list) -> dict:
+    return await _call(
+        client,
+        "createPage",
+        {
+            "access_token": token,
+            "title": title[:256],
+            "author_name": _AUTHOR,
+            "author_url": _AUTHOR_URL,
+            "content": json.dumps(content, ensure_ascii=False),
+        },
+    )
 
 
 async def edit_page(
     client: aiohttp.ClientSession, token: str, path: str, title: str, content: list
 ) -> dict:
-    return await _call(client, "editPage", {
-        "access_token": token, "path": path, "title": title[:256],
-        "author_name": _AUTHOR, "author_url": _AUTHOR_URL,
-        "content": json.dumps(content, ensure_ascii=False),
-    })
+    return await _call(
+        client,
+        "editPage",
+        {
+            "access_token": token,
+            "path": path,
+            "title": title[:256],
+            "author_name": _AUTHOR,
+            "author_url": _AUTHOR_URL,
+            "content": json.dumps(content, ensure_ascii=False),
+        },
+    )
 
 
 async def publish_pages(token: str | None, existing: dict | None = None) -> dict:

@@ -19,33 +19,54 @@ GID = -1001234500000
 
 # ── /verify validatsiya qatlamlari (client fixture conftest'da) ──────────────
 
+
 def test_verify_unknown_bot_id(client: TestClient):
-    r = client.post("/verify", json={
-        "init_data": "x", "chat_id": 1, "bot_id": 999999999, "nonce": "n", "slide_ms": 500,
-    })
+    r = client.post(
+        "/verify",
+        json={
+            "init_data": "x",
+            "chat_id": 1,
+            "bot_id": 999999999,
+            "nonce": "n",
+            "slide_ms": 500,
+        },
+    )
     assert r.status_code == 400  # tanish bo'lmagan bot_id
 
 
 def test_verify_invalid_initdata(client: TestClient):
     real_bot_id = int(settings.bot_token.split(":", 1)[0])
-    r = client.post("/verify", json={
-        "init_data": "bad=data", "chat_id": 1, "bot_id": real_bot_id,
-        "nonce": "n", "slide_ms": 500,
-    })
+    r = client.post(
+        "/verify",
+        json={
+            "init_data": "bad=data",
+            "chat_id": 1,
+            "bot_id": real_bot_id,
+            "nonce": "n",
+            "slide_ms": 500,
+        },
+    )
     assert r.status_code == 401  # HMAC yaroqsiz
 
 
 def test_verify_too_fast(client: TestClient):
     real_bot_id = int(settings.bot_token.split(":", 1)[0])
     init = make_init_data(settings.bot_token)
-    r = client.post("/verify", json={
-        "init_data": init, "chat_id": 1, "bot_id": real_bot_id,
-        "nonce": "n", "slide_ms": 10,  # min_slide_ms dan tez → bot shubhasi
-    })
+    r = client.post(
+        "/verify",
+        json={
+            "init_data": init,
+            "chat_id": 1,
+            "bot_id": real_bot_id,
+            "nonce": "n",
+            "slide_ms": 10,  # min_slide_ms dan tez → bot shubhasi
+        },
+    )
     assert r.status_code == 429
 
 
 # ── Telegram amallar (mock bot orqali) ───────────────────────────────────────
+
 
 async def test_approve_join_calls_telegram(mock_bot: AsyncMock):
     ok = await approve_join(TEST_BOT_ID, GID, 555)
@@ -106,7 +127,8 @@ async def _seed_pending(nonce: str, answer: int | None):
     from vectorguard.db.models import Base, Group, JoinRequest
 
     engine = create_async_engine(
-        "sqlite+aiosqlite:///:memory:", poolclass=StaticPool,
+        "sqlite+aiosqlite:///:memory:",
+        poolclass=StaticPool,
         connect_args={"check_same_thread": False},
     )
     factory = async_sessionmaker(engine, expire_on_commit=False)
@@ -114,10 +136,18 @@ async def _seed_pending(nonce: str, answer: int | None):
         await conn.run_sync(Base.metadata.create_all)
     async with factory() as s:
         s.add(Group(id=GID, title="T"))
-        s.add(JoinRequest(
-            group_id=GID, bot_id=REAL_BOT, user_id=555, full_name="T",
-            query_id="q-" + nonce, nonce=nonce, status="pending", challenge_answer=answer,
-        ))
+        s.add(
+            JoinRequest(
+                group_id=GID,
+                bot_id=REAL_BOT,
+                user_id=555,
+                full_name="T",
+                query_id="q-" + nonce,
+                nonce=nonce,
+                status="pending",
+                challenge_answer=answer,
+            )
+        )
         await s.commit()
     return engine, factory
 
@@ -130,8 +160,12 @@ async def test_verify_wrong_answer_rejected(monkeypatch: pytest.MonkeyPatch):
     engine, factory = await _seed_pending("nn-wrong", 12)
     monkeypatch.setattr(vmod, "async_session_factory", factory)
     body = vmod.VerifyRequest(
-        init_data=make_init_data(settings.bot_token), chat_id=GID,
-        bot_id=REAL_BOT, nonce="nn-wrong", slide_ms=500, answer=99,  # noto'g'ri
+        init_data=make_init_data(settings.bot_token),
+        chat_id=GID,
+        bot_id=REAL_BOT,
+        nonce="nn-wrong",
+        slide_ms=500,
+        answer=99,  # noto'g'ri
     )
     with pytest.raises(HTTPException) as e:
         await vmod.verify(body)
@@ -147,8 +181,11 @@ async def test_verify_missing_answer_rejected(monkeypatch: pytest.MonkeyPatch):
     engine, factory = await _seed_pending("nn-missing", 12)
     monkeypatch.setattr(vmod, "async_session_factory", factory)
     body = vmod.VerifyRequest(
-        init_data=make_init_data(settings.bot_token), chat_id=GID,
-        bot_id=REAL_BOT, nonce="nn-missing", slide_ms=500,  # answer=None
+        init_data=make_init_data(settings.bot_token),
+        chat_id=GID,
+        bot_id=REAL_BOT,
+        nonce="nn-missing",
+        slide_ms=500,  # answer=None
     )
     with pytest.raises(HTTPException) as e:
         await vmod.verify(body)
@@ -176,7 +213,7 @@ async def test_join_request_generates_math_challenge(session, mock_bot):  # type
     row = (
         await session.execute(select(JoinRequest).where(JoinRequest.user_id == 777))
     ).scalar_one()
-    assert row.challenge_answer is not None   # math default → server challenge yaratildi
+    assert row.challenge_answer is not None  # math default → server challenge yaratildi
     assert row.status == "pending"
     event.send_webapp.assert_awaited_once()
     url = event.send_webapp.await_args.kwargs["web_app_url"]

@@ -50,7 +50,7 @@ class Group(Base):
     # Per-guruh warn sozlamalari (None = global settings'dan). W1.
     warn_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     warn_action: Mapped[str | None] = mapped_column(String(16), nullable=True)  # mute|ban|kick
-    warn_time_min: Mapped[int | None] = mapped_column(Integer, nullable=True)   # action davomiyligi
+    warn_time_min: Mapped[int | None] = mapped_column(Integer, nullable=True)  # action davomiyligi
     # Lock enforcement harakati (None = delete). delete|warn|mute|ban|kick. W2.
     lock_action: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # Blocklist standart harakati (None = delete). W3. /blocklistmode.
@@ -66,9 +66,7 @@ class Group(Base):
     flood_action: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # W5. Xayrlashuv xabari (a'zo chiqqanda) + eski welcome'ni tozalash.
     goodbye_text: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-    clean_welcome: Mapped[bool] = mapped_column(
-        Boolean, default=False, server_default=sa_false()
-    )
+    clean_welcome: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
     # W7. Forum topic — mod harakat/log xabarlari yuboriladigan topic (None = umumiy).
     action_topic_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Log kanal — mod harakatlar aks ettiriladi (None = o'chiq). log_bot_id = kanalda
@@ -76,24 +74,16 @@ class Group(Base):
     log_chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     log_bot_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # Clean commands — /buyruq xabarlarini qayta ishlangach avto-o'chirish (tozalik).
-    clean_commands: Mapped[bool] = mapped_column(
-        Boolean, default=False, server_default=sa_false()
-    )
+    clean_commands: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
     # Admin modul. admin_error: non-admin buyruq ishlatganda xato javob (default ON).
-    admin_error: Mapped[bool] = mapped_column(
-        Boolean, default=True, server_default=sa_true()
-    )
+    admin_error: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
     # anon_admin: anonim adminlarga (guruh nomidan yozuvchilar) ruxsat (default OFF — xavfsizlik).
-    anon_admin: Mapped[bool] = mapped_column(
-        Boolean, default=False, server_default=sa_false()
-    )
+    anon_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
     # Anti-reklama. antiad_enabled: skaner yoqilganmi (default OFF — ixtiyoriy).
     # antiad_action: chegaradan oshganda nima qilish (None = warn).
     # antiad_threshold: 0..100 ball chegarasi (None = antiad.DEFAULT_THRESHOLD).
     # antiad_grace_sec: foydalanuvchiga o'zi o'chirishga beriladigan vaqt (0 = darhol).
-    antiad_enabled: Mapped[bool] = mapped_column(
-        Boolean, default=False, server_default=sa_false()
-    )
+    antiad_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
     antiad_action: Mapped[str | None] = mapped_column(String(16), nullable=True)
     antiad_threshold: Mapped[int | None] = mapped_column(Integer, nullable=True)
     antiad_grace_sec: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -119,9 +109,7 @@ class Group(Base):
         DateTime(timezone=True), nullable=True
     )
     # Owner'ga oxirgi "botni join so'rovlarni tekshiruvchi qilib tayinlang" xabari vaqti.
-    guard_alert_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    guard_alert_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Botni guruhga qo'shgan admin — shaxsiy paneldagi guruhlar ro'yxati uchun
     owner_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
     # Guruh uchun majburiy til (None = foydalanuvchi language_code bo'yicha avtomatik)
@@ -246,8 +234,8 @@ class FedSub(Base):
     __table_args__ = (UniqueConstraint("fed_id", "target_fed_id", name="uq_fed_subs"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    fed_id: Mapped[str] = mapped_column(String(36), index=True)       # obuna bo'luvchi fed
-    target_fed_id: Mapped[str] = mapped_column(String(36))            # obuna bo'linadigan fed
+    fed_id: Mapped[str] = mapped_column(String(36), index=True)  # obuna bo'luvchi fed
+    target_fed_id: Mapped[str] = mapped_column(String(36))  # obuna bo'linadigan fed
 
 
 class ModLog(Base):
@@ -258,7 +246,7 @@ class ModLog(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     group_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    actor_id: Mapped[int] = mapped_column(BigInteger)   # harakatni qilgan admin (0=avtomatik)
+    actor_id: Mapped[int] = mapped_column(BigInteger)  # harakatni qilgan admin (0=avtomatik)
     target_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # ban|unban|mute|unmute|kick|warn|unwarn|purge|del|autowarn
     action: Mapped[str] = mapped_column(String(32))
@@ -275,7 +263,7 @@ class Note(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     group_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    trigger: Mapped[str] = mapped_column(String(64))       # # siz, kichik harf
+    trigger: Mapped[str] = mapped_column(String(64))  # # siz, kichik harf
     content: Mapped[str] = mapped_column(String(2000))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -290,7 +278,7 @@ class BlacklistWord(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     group_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    word: Mapped[str] = mapped_column(String(128))          # pattern (kichik harf)
+    word: Mapped[str] = mapped_column(String(128))  # pattern (kichik harf)
     # Moslik rejimi: word|substring|glob|prefix|exact|lookalike|file|name|username. W3.
     match_mode: Mapped[str] = mapped_column(String(16), default="word", server_default="word")
     # Per-item harakat (None = Group.blocklist_action). delete|warn|mute|ban|kick.
@@ -376,7 +364,7 @@ class KeywordFilter(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     group_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    keyword: Mapped[str] = mapped_column(String(128))       # kichik harf
+    keyword: Mapped[str] = mapped_column(String(128))  # kichik harf
     reply: Mapped[str] = mapped_column(String(2000))
     match_mode: Mapped[str] = mapped_column(String(16), default="word", server_default="word")
 
@@ -393,7 +381,7 @@ class EmojiPackItem(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     pack: Mapped[str] = mapped_column(String(48), index=True)
     emoji_id: Mapped[str] = mapped_column(String(24), index=True)
-    base: Mapped[str] = mapped_column(String(16))       # asosiy (fallback) emoji belgisi
+    base: Mapped[str] = mapped_column(String(16))  # asosiy (fallback) emoji belgisi
 
 
 class EmojiSlot(Base):
@@ -401,7 +389,7 @@ class EmojiSlot(Base):
 
     __tablename__ = "emoji_slots"
 
-    slot: Mapped[str] = mapped_column(String(32), primary_key=True)   # shield, lock, star...
+    slot: Mapped[str] = mapped_column(String(32), primary_key=True)  # shield, lock, star...
     emoji_id: Mapped[str] = mapped_column(String(24))
     fallback: Mapped[str] = mapped_column(String(16))
 
@@ -416,7 +404,7 @@ class Lock(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     group_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    lock_type: Mapped[str] = mapped_column(String(24))     # url|forward|media|sticker|...
+    lock_type: Mapped[str] = mapped_column(String(24))  # url|forward|media|sticker|...
 
 
 class Connection(Base):
@@ -431,9 +419,7 @@ class Connection(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     chat_id: Mapped[int] = mapped_column(BigInteger)
     title: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class CloneBot(Base):
@@ -450,9 +436,7 @@ class CloneBot(Base):
     username: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Shifrlangan ("enc:"+Fernet ~180 belgi) yoki eski plaintext (migratsiyagacha).
     token: Mapped[str] = mapped_column(String(255))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Payment(Base):
@@ -471,9 +455,7 @@ class Payment(Base):
     tier: Mapped[str] = mapped_column(String(12))
     amount_stars: Mapped[int] = mapped_column(Integer)
     refunded: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Announcement(Base):
@@ -488,9 +470,7 @@ class Announcement(Base):
     next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
     created_by: Mapped[int] = mapped_column(BigInteger)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class UserActivity(Base):

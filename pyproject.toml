@@ -5,29 +5,31 @@ description = "Professional Telegram group join verification bot with WebApp sli
 requires-python = ">=3.14"
 dependencies = [
     "aiogram>=3.34.0,<4",
-    "sqlalchemy[asyncio]>=2.1.9",
+    "sqlalchemy[asyncio]>=2.1.10,<2.2",
     "alembic>=1.20.1",
     "aiosqlite>=0.22.1",
-    "pydantic-settings>=2.16.3",
-    "fastapi>=0.165.0",
-    "uvicorn>=0.55.0",
+    "pydantic-settings>=2.16.4,<3",
+    "fastapi>=0.165.2,<0.166",
+    "uvicorn>=0.56.0,<0.57",
     "aiohttp>=3.14.5",
     "structlog>=26.1.0",
     "apscheduler>=3.11.3",
-    "cryptography>=50.0.2",
+    "cryptography>=51.0.1,<52",
     "prometheus-client>=0.26.0",
 ]
 
 [project.optional-dependencies]
 postgres = ["asyncpg>=0.32.0"]
 mysql = ["asyncmy>=0.2.18"]
-redis = ["redis>=8.2.0"]
+redis = ["redis>=5.3.1,<6"]  # 0008.47: arq needs redis<6
 dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "httpx2>=2.16.2",  # starlette.testclient (httpx'li TestClient deprecated)
     "ruff>=0.17.6",
     "mypy>=2.4.1",
+    "pytest-cov>=7.1.0,<8",
+    "diff-cover>=12.0.0,<13",
 ]
 
 [build-system]
@@ -43,14 +45,70 @@ target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
-# E501 (line-too-long) — o'zbekcha izoh/satrlar uzun; format majburlanmaydi, stilistik.
-# F/I/UP (haqiqiy buglar, importlar, eskirgan sintaksis) saqlanadi.
-ignore = ["E501"]
+# Uzbek apostrophes and modifier letters are intentional text, not confusables.
+allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
+
+[tool.ruff.lint.per-file-ignores]
+# shortcut: test asserts and fixtures use plain literals; PT018 composite asserts kept for readability, PR2 splits them, bound: test files only
+"tests/**" = ["S101", "S105", "S106", "PT018", "PT011", "B017", "RUF059", "S608", "S603", "S607", "N801", "T201"]
+# shortcut: Uzbek/Russian UI strings and word lists contain Cyrillic and long literals, intentional text; PR3 moves UI strings to Fluent .ftl, bound: i18n/word lists
+"src/vectorguard/i18n/__init__.py" = ["RUF001", "RUF002", "RUF003", "E501"]
+"src/vectorguard/services/blocklist.py" = ["RUF001", "RUF002", "RUF003"]
+"src/vectorguard/services/antiad.py" = ["RUF001", "RUF002", "RUF003"]
+"tests/test_antiad.py" = ["RUF001", "RUF002", "RUF003"]
+"tests/test_blocklist.py" = ["RUF001", "RUF002", "RUF003"]
+# shortcut: widget templates have long literal HTML/JSON lines and best-effort cleanup try/except, PR2 splits them, bound: services/widgets.py rewrite
+# shortcut: offline marketing render and preview scripts, not in the bot runtime, bound: PR2 moves them out of the package or types them
+"marketing/**" = ["S603", "S607", "ASYNC109", "ASYNC210", "ASYNC221", "ASYNC240", "ASYNC251", "T201", "E501", "S608"]
+# shortcut: deploy helper and old Alembic migration with a literal SQL, bound: PR2 rewrites them
+"deploy/**" = ["S110", "T201"]
+"alembic/versions/**" = ["S608"]
+# shortcut: public API names and fixed bind address kept for compatibility, bound: a breaking-change PR
+"src/vectorguard/core/telegram_resilience.py" = ["N818"]
+# shortcut: Cyrillic letters in Uzbek/Russian comments and docstrings, intentional text, bound: PR3 Fluent move and comment cleanup
+"src/vectorguard/bot/handlers/antiad.py" = ["RUF003"]
+"src/vectorguard/bot/emoji.py" = ["RUF001"]
+"src/vectorguard/bot/handlers/monetize.py" = ["RUF001"]
+"src/vectorguard/bot/help_content.py" = ["RUF001"]
+"src/vectorguard/config.py" = ["S104", "RUF003"]
+"src/vectorguard/db/models.py" = ["RUF003"]
+"src/vectorguard/services/announcements.py" = ["RUF002"]
+"src/vectorguard/services/widgets.py" = ["E501", "S112", "S110", "RUF001", "RUF002"]
+# shortcut: best-effort loops and nested ifs, behaviour pinned by tests, bound: PR2 characterization then rewrite of these handlers
+"src/vectorguard/api/app.py" = ["E501", "S112"]
+"src/vectorguard/api/dashboard.py" = ["S112"]
+"src/vectorguard/bot/activity.py" = ["S110"]
+"src/vectorguard/bot/handlers/panel.py" = ["S112", "SIM102"]
+"src/vectorguard/bot/handlers/filters.py" = ["SIM102"]
+"src/vectorguard/bot/rich.py" = ["E501"]
+# shortcut: fire-and-forget task kept as is, bound: PR2 keeps a strong reference to the task
+"src/vectorguard/api/verify.py" = ["RUF003", "RUF006"]
+"tests/test_instrumentation.py" = ["ASYNC109"]
 
 [tool.mypy]
 python_version = "3.14"
 strict = true
-ignore_missing_imports = true
+files = ["src"]
+
+# shortcut: PR1 tooling debt, 80 mypy --strict errors in these 14 modules; PR2 removes each module's entry when it is typed
+[[tool.mypy.overrides]]
+module = [
+    "vectorguard.bot.telegraph",
+    "vectorguard.bot.handlers.panel",
+    "vectorguard.services.widgets",
+    "vectorguard.bot.privacy_content",
+    "vectorguard.services.allowlist",
+    "vectorguard.core.cache",
+    "vectorguard.bot.help_content",
+    "vectorguard.bot.data_export",
+    "vectorguard.core.telegram_resilience",
+    "vectorguard.core.logging",
+    "vectorguard.bot.handlers.moderation",
+    "vectorguard.bot.handlers.antiad",
+    "vectorguard.bot.handlers.admin_ux",
+    "vectorguard.api.app",
+]
+disable_error_code = ["type-arg", "union-attr", "no-untyped-def", "unused-ignore", "arg-type", "no-any-return", "no-untyped-call", "import-not-found", "list-item", "misc", "return-value", "index", "assignment", "attr-defined"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

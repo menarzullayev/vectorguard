@@ -36,8 +36,8 @@ async def test_seed_populates_catalog_and_slots(session: AsyncSession):
     await seed_emoji(session)
     items = await session.scalar(select(func.count()).select_from(EmojiPackItem))
     slots = await session.scalar(select(func.count()).select_from(EmojiSlot))
-    assert items and items > 1500          # 4 pack ~1829
-    assert slots == len(DEFAULT_SLOTS)      # barcha default slotlar
+    assert items and items > 1500  # 4 pack ~1829
+    assert slots == len(DEFAULT_SLOTS)  # barcha default slotlar
     # takroriy seed dublikat qo'shmaydi
     await seed_emoji(session)
     items2 = await session.scalar(select(func.count()).select_from(EmojiPackItem))

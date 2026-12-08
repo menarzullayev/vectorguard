@@ -12,8 +12,9 @@ CASCADE bolalarni o'chirib yuboradi. Oddiy add_column (nullable / server_default
 from __future__ import annotations
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy import false as sa_false
+
+from alembic import op
 
 revision: str = "c7d8e9f0a1b2"
 down_revision: str | None = "a6b7c8d9e0f1"

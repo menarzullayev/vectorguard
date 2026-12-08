@@ -48,24 +48,36 @@ async def cmd_subscription(msg: Message, session: AsyncSession) -> None:
     if group and group.tier_until and tier != "free":
         until = group.tier_until.strftime("%Y-%m-%d")
     await msg.answer(
-        t("subscription", lang, tier=tier.upper(), until=until,
-          blocklist=lim["blocklist"], filters=lim["filters"], locks=lim["locks"])
+        t(
+            "subscription",
+            lang,
+            tier=tier.upper(),
+            until=until,
+            blocklist=lim["blocklist"],
+            filters=lim["filters"],
+            locks=lim["locks"],
+        )
     )
 
 
 def _upgrade_kb(lang: str) -> InlineKeyboardMarkup:
     from vectorguard.bot.emoji import icon
+
     rows = [
-        [InlineKeyboardButton(
-            text=f"Core — {STAR_PRICES['core']} Stars/oy",
-            callback_data="buy:core",
-            icon_custom_emoji_id=icon("star"),   # animatsion (⭐ matn o'rniga)
-        )],
-        [InlineKeyboardButton(
-            text=f"Premium — {STAR_PRICES['premium']} Stars/oy",
-            callback_data="buy:premium",
-            icon_custom_emoji_id=icon("gem"),
-        )],
+        [
+            InlineKeyboardButton(
+                text=f"Core — {STAR_PRICES['core']} Stars/oy",
+                callback_data="buy:core",
+                icon_custom_emoji_id=icon("star"),  # animatsion (⭐ matn o'rniga)
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text=f"Premium — {STAR_PRICES['premium']} Stars/oy",
+                callback_data="buy:premium",
+                icon_custom_emoji_id=icon("gem"),
+            )
+        ],
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -134,8 +146,11 @@ async def on_paid(msg: Message, session: AsyncSession) -> None:
             log.info("duplicate payment ignored charge=%s chat=%s", charge_id, chat_id)
             return
 
-    group = await _ensure_group(session, msg) if chat_id == msg.chat.id else \
-        await session.get(Group, chat_id)
+    group = (
+        await _ensure_group(session, msg)
+        if chat_id == msg.chat.id
+        else await session.get(Group, chat_id)
+    )
     if group is None:
         return
     # Muddatni uzaytiramiz (mavjud tier davom etsa qo'shiladi). SQLite naive → UTC-aware.
@@ -144,7 +159,8 @@ async def on_paid(msg: Message, session: AsyncSession) -> None:
     # Tier-downgrade himoyasi: FAOL yuqoriroq tarif (masalan premium) ustiga arzonroq
     # (core) to'lansa — tarifni PASAYTIRMAYMIZ, faqat muddatni uzaytiramiz.
     active_higher = (
-        until is not None and until > now
+        until is not None
+        and until > now
         and _TIER_RANK.get(group.tier, 0) > _TIER_RANK.get(tier, 0)
     )
     if not active_higher:
@@ -153,13 +169,23 @@ async def on_paid(msg: Message, session: AsyncSession) -> None:
     group.tier_until = base + timedelta(days=_SUB_DAYS)
     # Ledger yozuvi (refund + audit uchun)
     if charge_id and msg.from_user is not None:
-        session.add(Payment(
-            charge_id=charge_id, user_id=msg.from_user.id, group_id=chat_id,
-            tier=tier, amount_stars=sp.total_amount,
-        ))
+        session.add(
+            Payment(
+                charge_id=charge_id,
+                user_id=msg.from_user.id,
+                group_id=chat_id,
+                tier=tier,
+                amount_stars=sp.total_amount,
+            )
+        )
     await session.commit()
-    log.info("tier granted chat=%s tier=%s until=%s charge=%s",
-             chat_id, group.tier, group.tier_until, charge_id)
+    log.info(
+        "tier granted chat=%s tier=%s until=%s charge=%s",
+        chat_id,
+        group.tier,
+        group.tier_until,
+        charge_id,
+    )
     await msg.answer(
         t("paid_ok", lang, tier=tier.upper(), until=group.tier_until.strftime("%Y-%m-%d"))
     )
@@ -195,9 +221,7 @@ async def cmd_refundstar(msg: Message, bot: Bot, session: AsyncSession) -> None:
         await msg.answer("ℹ️ Bu to'lov allaqachon qaytarilgan.")
         return
     try:
-        await bot.refund_star_payment(
-            user_id=pay.user_id, telegram_payment_charge_id=charge_id
-        )
+        await bot.refund_star_payment(user_id=pay.user_id, telegram_payment_charge_id=charge_id)
     except TelegramAPIError as e:
         await msg.answer(f"❌ Refund xatosi: {type(e).__name__}")
         return
@@ -211,8 +235,8 @@ async def _can_clone(session: AsyncSession, user_id: int) -> bool:
     if user_id in settings.root_admins:
         return True
     groups = (
-        await session.execute(select(Group).where(Group.owner_user_id == user_id))
-    ).scalars().all()
+        (await session.execute(select(Group).where(Group.owner_user_id == user_id))).scalars().all()
+    )
     return any(effective_tier(g) == "premium" for g in groups)
 
 
@@ -237,12 +261,17 @@ async def cmd_clone(msg: Message, bot: Bot, session: AsyncSession) -> None:
         await msg.answer(t("clone_not_allowed", lang))
         return
     kb = ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(
-            text=t("btn_clone_request", lang),
-            request_managed_bot=KeyboardButtonRequestManagedBot(
-                request_id=1, suggested_name="VectorGuard",
-            ),
-        )]],
+        keyboard=[
+            [
+                KeyboardButton(
+                    text=t("btn_clone_request", lang),
+                    request_managed_bot=KeyboardButtonRequestManagedBot(
+                        request_id=1,
+                        suggested_name="VectorGuard",
+                    ),
+                )
+            ]
+        ],
         resize_keyboard=True,
         one_time_keyboard=True,
     )

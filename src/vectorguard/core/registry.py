@@ -17,8 +17,8 @@ ALLOWED_UPDATES: list[str] = [
     "my_chat_member",
     "chat_member",
     "pre_checkout_query",  # W8 — Stars to'lovi uchun majburiy
-    "widget_query",        # Bot API 10.4 — interaktiv widget dashboard (C1)
-    "guest_message",       # Bot API 10.0 — guest mode "Bu reklamami?" (G6)
+    "widget_query",  # Bot API 10.4 — interaktiv widget dashboard (C1)
+    "guest_message",  # Bot API 10.0 — guest mode "Bu reklamami?" (G6)
 ]
 
 

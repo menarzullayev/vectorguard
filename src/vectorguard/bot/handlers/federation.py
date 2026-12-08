@@ -38,6 +38,7 @@ async def _owns_fed(session: AsyncSession, fed_id: str, user_id: int) -> Federat
 
 # ── Fed CRUD ──────────────────────────────────────────────────────────────────
 
+
 @router.message(Command("newfed"))
 async def cmd_newfed(msg: Message, session: AsyncSession) -> None:
     lang = await _lang(msg, session)
@@ -71,9 +72,7 @@ async def cmd_delfed(msg: Message, session: AsyncSession) -> None:
         await session.execute(delete(tbl).where(tbl.fed_id == fed.id))
     # Bu fed'ning obunalari VA boshqa fedlarning UNGA obunasi (orphan) — ikkalasini tozalaymiz.
     await session.execute(
-        delete(FedSub).where(
-            (FedSub.fed_id == fed.id) | (FedSub.target_fed_id == fed.id)
-        )
+        delete(FedSub).where((FedSub.fed_id == fed.id) | (FedSub.target_fed_id == fed.id))
     )
     await session.delete(fed)
     await session.commit()
@@ -104,10 +103,14 @@ async def cmd_myfeds(msg: Message, session: AsyncSession) -> None:
     if msg.from_user is None:
         return
     feds = (
-        await session.execute(
-            select(Federation).where(Federation.owner_user_id == msg.from_user.id)
+        (
+            await session.execute(
+                select(Federation).where(Federation.owner_user_id == msg.from_user.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not feds:
         await msg.answer(t("myfeds_empty", lang))
         return
@@ -129,12 +132,21 @@ async def cmd_fedinfo(msg: Message, session: AsyncSession) -> None:
         return
     chats, bans, subs = await fed_stats(session, fed_id)
     await msg.answer(
-        t("fedinfo", lang, name=_esc(fed.name), fid=fed.id,
-          owner=fed.owner_user_id, chats=chats, bans=bans, subs=subs)
+        t(
+            "fedinfo",
+            lang,
+            name=_esc(fed.name),
+            fid=fed.id,
+            owner=fed.owner_user_id,
+            chats=chats,
+            bans=bans,
+            subs=subs,
+        )
     )
 
 
 # ── Chat ↔ Fed ────────────────────────────────────────────────────────────────
+
 
 async def _group_admin(msg: Message, bot: Bot, lang: str) -> bool:
     if msg.chat.type not in _GROUP:
@@ -193,9 +205,8 @@ async def cmd_chatfed(msg: Message, session: AsyncSession) -> None:
 
 # ── Fedban ────────────────────────────────────────────────────────────────────
 
-async def _fed_admin_ctx(
-    msg: Message, bot: Bot, session: AsyncSession, lang: str
-) -> str | None:
+
+async def _fed_admin_ctx(msg: Message, bot: Bot, session: AsyncSession, lang: str) -> str | None:
     """Guruh + chat fed'i + caller fed admin — OK bo'lsa fed_id qaytaradi."""
     if msg.chat.type not in _GROUP or msg.from_user is None:
         await msg.answer(t("only_group", lang))
@@ -225,20 +236,30 @@ async def cmd_fban(msg: Message, bot: Bot, session: AsyncSession) -> None:
         await msg.answer(t("fed_cant_admin", lang))
         return
     existing = (
-        await session.execute(
-            select(FedBan).where(FedBan.fed_id == fed_id, FedBan.user_id == uid)
+        (
+            await session.execute(
+                select(FedBan).where(FedBan.fed_id == fed_id, FedBan.user_id == uid)
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if existing is None:
         session.add(
-            FedBan(fed_id=fed_id, user_id=uid, reason=reason,
-                   banned_by=msg.from_user.id if msg.from_user else 0)
+            FedBan(
+                fed_id=fed_id,
+                user_id=uid,
+                reason=reason,
+                banned_by=msg.from_user.id if msg.from_user else 0,
+            )
         )
         await session.commit()
     # Retroaktiv: fed'ning BARCHA chatlarida ban (mavjud a'zolar ham) — nafaqat joriy chat.
     chat_ids = (
-        await session.execute(select(FedChat.chat_id).where(FedChat.fed_id == fed_id))
-    ).scalars().all()
+        (await session.execute(select(FedChat.chat_id).where(FedChat.fed_id == fed_id)))
+        .scalars()
+        .all()
+    )
     for cid in chat_ids:
         await ban_member(bot.id, cid, uid)
     await msg.answer(t("fban_done", lang, user=_mention(uid, name)))
@@ -255,9 +276,7 @@ async def cmd_unfban(msg: Message, bot: Bot, session: AsyncSession) -> None:
         await msg.answer(t("mod_no_target", lang))
         return
     uid, name, _ = tgt
-    await session.execute(
-        delete(FedBan).where(FedBan.fed_id == fed_id, FedBan.user_id == uid)
-    )
+    await session.execute(delete(FedBan).where(FedBan.fed_id == fed_id, FedBan.user_id == uid))
     await session.commit()
     await unban_member(bot.id, msg.chat.id, uid)
     await msg.answer(t("unfban_done", lang, user=_mention(uid, name)))
@@ -289,10 +308,14 @@ async def cmd_fbanstat(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     uid, name, _ = tgt
     row = (
-        await session.execute(
-            select(FedBan).where(FedBan.fed_id == fed_id, FedBan.user_id == uid)
+        (
+            await session.execute(
+                select(FedBan).where(FedBan.fed_id == fed_id, FedBan.user_id == uid)
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if row is None:
         await msg.answer(t("fbanstat_clean", lang, user=_mention(uid, name)))
     else:
@@ -301,6 +324,7 @@ async def cmd_fbanstat(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 
 # ── Subscriptions ─────────────────────────────────────────────────────────────
+
 
 @router.message(Command("subfed"))
 async def cmd_subfed(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -329,10 +353,14 @@ async def cmd_subfed(msg: Message, bot: Bot, session: AsyncSession) -> None:
         await msg.answer(t("subfed_max", lang, n=MAX_SUBS))
         return
     exists = (
-        await session.execute(
-            select(FedSub).where(FedSub.fed_id == fed_id, FedSub.target_fed_id == target)
+        (
+            await session.execute(
+                select(FedSub).where(FedSub.fed_id == fed_id, FedSub.target_fed_id == target)
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if exists is None:
         session.add(FedSub(fed_id=fed_id, target_fed_id=target))
         await session.commit()
@@ -345,8 +373,11 @@ async def cmd_unsubfed(msg: Message, bot: Bot, session: AsyncSession) -> None:
     if not await _group_admin(msg, bot, lang):
         return
     fed_id = await get_chat_fed(session, msg.chat.id)
-    if fed_id is None or msg.from_user is None or \
-            await _owns_fed(session, fed_id, msg.from_user.id) is None:
+    if (
+        fed_id is None
+        or msg.from_user is None
+        or await _owns_fed(session, fed_id, msg.from_user.id) is None
+    ):
         await msg.answer(t("fed_not_owner", lang))
         return
     parts = (msg.text or "").split()
@@ -368,8 +399,10 @@ async def cmd_fedsubs(msg: Message, session: AsyncSession) -> None:
         await msg.answer(t("chatfed_none", lang))
         return
     rows = (
-        await session.execute(select(FedSub.target_fed_id).where(FedSub.fed_id == fed_id))
-    ).scalars().all()
+        (await session.execute(select(FedSub.target_fed_id).where(FedSub.fed_id == fed_id)))
+        .scalars()
+        .all()
+    )
     if not rows:
         await msg.answer(t("fedsubs_empty", lang))
         return
@@ -379,14 +412,18 @@ async def cmd_fedsubs(msg: Message, session: AsyncSession) -> None:
 
 # ── Fed admin + log ───────────────────────────────────────────────────────────
 
+
 @router.message(Command("fedpromote"))
 async def cmd_fedpromote(msg: Message, bot: Bot, session: AsyncSession) -> None:
     lang = await _lang(msg, session)
     if not await _group_admin(msg, bot, lang):
         return
     fed_id = await get_chat_fed(session, msg.chat.id)
-    if fed_id is None or msg.from_user is None or \
-            await _owns_fed(session, fed_id, msg.from_user.id) is None:
+    if (
+        fed_id is None
+        or msg.from_user is None
+        or await _owns_fed(session, fed_id, msg.from_user.id) is None
+    ):
         await msg.answer(t("fed_not_owner", lang))
         return
     tgt = await _resolve(msg, bot)
@@ -395,10 +432,14 @@ async def cmd_fedpromote(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     uid, name, _ = tgt
     exists = (
-        await session.execute(
-            select(FedAdmin).where(FedAdmin.fed_id == fed_id, FedAdmin.user_id == uid)
+        (
+            await session.execute(
+                select(FedAdmin).where(FedAdmin.fed_id == fed_id, FedAdmin.user_id == uid)
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if exists is None:
         session.add(FedAdmin(fed_id=fed_id, user_id=uid))
         await session.commit()
@@ -411,8 +452,11 @@ async def cmd_feddemote(msg: Message, bot: Bot, session: AsyncSession) -> None:
     if not await _group_admin(msg, bot, lang):
         return
     fed_id = await get_chat_fed(session, msg.chat.id)
-    if fed_id is None or msg.from_user is None or \
-            await _owns_fed(session, fed_id, msg.from_user.id) is None:
+    if (
+        fed_id is None
+        or msg.from_user is None
+        or await _owns_fed(session, fed_id, msg.from_user.id) is None
+    ):
         await msg.answer(t("fed_not_owner", lang))
         return
     tgt = await _resolve(msg, bot)
@@ -437,8 +481,16 @@ async def cmd_fedstat(msg: Message, session: AsyncSession) -> None:
     fed = await session.get(Federation, fed_id)
     chats, bans, subs = await fed_stats(session, fed_id)
     await msg.answer(
-        t("fedinfo", lang, name=_esc(fed.name if fed else fed_id), fid=fed_id,
-          owner=fed.owner_user_id if fed else 0, chats=chats, bans=bans, subs=subs)
+        t(
+            "fedinfo",
+            lang,
+            name=_esc(fed.name if fed else fed_id),
+            fid=fed_id,
+            owner=fed.owner_user_id if fed else 0,
+            chats=chats,
+            bans=bans,
+            subs=subs,
+        )
     )
 
 
@@ -448,8 +500,11 @@ async def cmd_setfedlog(msg: Message, bot: Bot, session: AsyncSession) -> None:
     if not await _group_admin(msg, bot, lang):
         return
     fed_id = await get_chat_fed(session, msg.chat.id)
-    if fed_id is None or msg.from_user is None or \
-            await _owns_fed(session, fed_id, msg.from_user.id) is None:
+    if (
+        fed_id is None
+        or msg.from_user is None
+        or await _owns_fed(session, fed_id, msg.from_user.id) is None
+    ):
         await msg.answer(t("fed_not_owner", lang))
         return
     fed = await session.get(Federation, fed_id)
@@ -461,4 +516,5 @@ async def cmd_setfedlog(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 def _esc(s: str) -> str:
     import html
+
     return html.escape(s or "")

@@ -23,12 +23,17 @@ def _adm(uid: int, is_bot: bool = False) -> SimpleNamespace:
 
 def _msg(cid: int, text: str, uid: int, name: str = "U") -> SimpleNamespace:
     return SimpleNamespace(
-        text=text, caption=None, document=None, entities=None, caption_entities=None,
+        text=text,
+        caption=None,
+        document=None,
+        entities=None,
+        caption_entities=None,
         chat=SimpleNamespace(id=cid),
-        from_user=SimpleNamespace(
-            id=uid, full_name=name, language_code="en", username=None
-        ),
-        message_id=5, reply_to_message=None, reply=AsyncMock(), answer=AsyncMock(),
+        from_user=SimpleNamespace(id=uid, full_name=name, language_code="en", username=None),
+        message_id=5,
+        reply_to_message=None,
+        reply=AsyncMock(),
+        answer=AsyncMock(),
     )
 
 
@@ -45,8 +50,8 @@ async def test_blacklist_runs_before_report_no_bypass(session: AsyncSession, moc
     msg = _msg(cid, "@admins buy spam now", uid=1)
     await scan(msg, mock_bot, session)
 
-    mock_bot.delete_message.assert_awaited_once()   # blocklist o'chirdi (report'dan OLDIN)
-    msg.reply.assert_not_called()                   # report ishga tushmadi (bypass yopiq)
+    mock_bot.delete_message.assert_awaited_once()  # blocklist o'chirdi (report'dan OLDIN)
+    msg.reply.assert_not_called()  # report ishga tushmadi (bypass yopiq)
 
 
 async def test_clean_admin_tag_notifies(session: AsyncSession, mock_bot: AsyncMock):
@@ -63,9 +68,9 @@ async def test_clean_admin_tag_notifies(session: AsyncSession, mock_bot: AsyncMo
 
     msg.reply.assert_awaited_once()
     sent = msg.reply.await_args.args[0]
-    assert "Naughty &lt;b&gt;User" in sent      # escape qilingan
-    assert "<b>User" not in sent                # xom HTML yo'q
-    assert 'tg://user?id=100' in sent           # admin mention
+    assert "Naughty &lt;b&gt;User" in sent  # escape qilingan
+    assert "<b>User" not in sent  # xom HTML yo'q
+    assert "tg://user?id=100" in sent  # admin mention
 
 
 async def test_admin_tagging_does_not_report(session: AsyncSession, mock_bot: AsyncMock):

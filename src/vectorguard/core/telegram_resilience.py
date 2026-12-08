@@ -95,7 +95,9 @@ class _CircuitState:
         if self.state != "open":
             log.warning(
                 "circuit OCHILDI bot=%s (%d ketma-ket xato) — %.0fs cooldown",
-                self.bot_id, self.fails, self._reset_timeout,
+                self.bot_id,
+                self.fails,
+                self._reset_timeout,
             )
             circuit_opens_total.labels(bot_id=str(self.bot_id)).inc()
         self.state = "open"
@@ -151,8 +153,12 @@ class ResilientRequestMiddleware(BaseRequestMiddleware):
                 tg_retries_total.labels(method=type(method).__name__).inc()
                 log.warning(
                     "tg retry %d/%d %s (bot=%s) %.1fs: %s",
-                    attempt, settings.tg_retry_max_attempts, type(method).__name__,
-                    bot.id, delay, exc.__class__.__name__,
+                    attempt,
+                    settings.tg_retry_max_attempts,
+                    type(method).__name__,
+                    bot.id,
+                    delay,
+                    exc.__class__.__name__,
                 )
                 await asyncio.sleep(delay)
             except Exception:

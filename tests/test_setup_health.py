@@ -38,8 +38,11 @@ async def test_admin_missing_one_right_is_critical():
 
 async def test_guard_hint_is_not_critical(session: AsyncSession):
     session.add(Group(id=-1, title="g"))
-    session.add(JoinRequest(group_id=-1, bot_id=42, user_id=1, full_name="u", query_id=None,
-                            nonce="n", source="dm"))
+    session.add(
+        JoinRequest(
+            group_id=-1, bot_id=42, user_id=1, full_name="u", query_id=None, nonce="n", source="dm"
+        )
+    )
     await session.commit()
 
     checks = await setup_health.check_group(_bot(**ALL_RIGHTS), -1, session)
@@ -54,7 +57,9 @@ async def test_render_marks_and_fix_link():
     text = setup_health.render(checks, "uz", "<G>", "https://t.me/x?startgroup=fix")
     assert "❌" in text and "&lt;G&gt;" in text and "startgroup=fix" in text
     ok = await setup_health.check_group(_bot(**ALL_RIGHTS), -1)
-    assert "✅" in setup_health.render(ok, "uz", "G") and "❌" not in setup_health.render(ok, "uz", "G")
+    assert "✅" in setup_health.render(ok, "uz", "G") and "❌" not in setup_health.render(
+        ok, "uz", "G"
+    )
 
 
 async def test_onboarding_dm_contains_checklist():
@@ -95,8 +100,15 @@ async def test_setup_reminder_job_throttled(session: AsyncSession, monkeypatch: 
     monkeypatch.setattr(app_mod, "all_bots", lambda: [_bot("member")])
     monkeypatch.setattr(app_mod, "_send_to_owner", _send)
     session.add(Group(id=-5, title="new", owner_user_id=9, bot_present=True))
-    session.add(Group(id=-6, title="old", owner_user_id=9, bot_present=True,
-                      created_at=datetime.now(UTC) - timedelta(days=30)))
+    session.add(
+        Group(
+            id=-6,
+            title="old",
+            owner_user_id=9,
+            bot_present=True,
+            created_at=datetime.now(UTC) - timedelta(days=30),
+        )
+    )
     await session.commit()
 
     await app_mod._setup_reminder_job()

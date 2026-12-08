@@ -5,9 +5,11 @@ Revises: e9f0a1b2c3d4
 Create Date: 2026-11-13
 
 """
+
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "f1a2b3c4d5e6"
@@ -17,9 +19,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "groups", sa.Column("verified_tag", sa.String(length=16), nullable=True)
-    )
+    op.add_column("groups", sa.Column("verified_tag", sa.String(length=16), nullable=True))
 
 
 def downgrade() -> None:

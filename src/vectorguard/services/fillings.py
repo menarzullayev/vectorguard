@@ -61,7 +61,7 @@ def apply_fillings(template: str, ctx: dict[str, str]) -> str:
     out: list[str] = []
     last = 0
     for m in _TOKEN.finditer(template):
-        out.append(html.escape(template[last:m.start()]))
+        out.append(html.escape(template[last : m.start()]))
         key = m.group(1).lower()
         out.append(ctx[key] if key in ctx else html.escape(m.group(0)))
         last = m.end()

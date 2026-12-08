@@ -58,9 +58,13 @@ async def cmd_connect(msg: Message, bot: Bot, session: AsyncSession) -> None:
     group = await session.get(Group, gid)
     conn = await session.get(Connection, msg.from_user.id)
     if conn is None:
-        session.add(Connection(
-            user_id=msg.from_user.id, chat_id=gid, title=group.title if group else None,
-        ))
+        session.add(
+            Connection(
+                user_id=msg.from_user.id,
+                chat_id=gid,
+                title=group.title if group else None,
+            )
+        )
     else:
         conn.chat_id = gid
         conn.title = group.title if group else None

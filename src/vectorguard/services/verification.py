@@ -3,6 +3,7 @@
 Telegram API chaqiruvlari aiogram native metodlari orqali (registry'dagi Bot obyektlari).
 """
 
+import contextlib
 import hashlib
 import hmac
 import logging
@@ -23,6 +24,7 @@ log = logging.getLogger(__name__)
 
 
 # ── HMAC (Telegram initData validation) ──────────────────────────────────────
+
 
 def validate_init_data(init_data: str, bot_token: str | None = None) -> bool:
     """Verify Telegram WebApp initData signature.
@@ -53,7 +55,7 @@ def validate_init_data(init_data: str, bot_token: str | None = None) -> bool:
     if max_age > 0:
         try:
             auth_date = int(params.get("auth_date", "0"))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return False
         if auth_date <= 0 or datetime.now(UTC).timestamp() - auth_date > max_age:
             return False
@@ -67,6 +69,7 @@ def new_nonce() -> str:
 
 # ── Rate limiting — Redis-ready abstraksiya (core/cache) ──────────────────────
 
+
 async def rate_limit_ok(user_id: int) -> bool:
     """True — ruxsat. In-memory yoki Redis (REDIS_URL bo'lsa) orqali."""
     from vectorguard.core.cache import rate_limiter
@@ -75,6 +78,7 @@ async def rate_limit_ok(user_id: int) -> bool:
 
 
 # ── Telegram API (aiogram native) ─────────────────────────────────────────────
+
 
 async def send_webapp_to_join_requester(bot_id: int, query_id: str, webapp_url: str) -> bool:
     bot = get_bot(bot_id)
@@ -219,7 +223,9 @@ async def kick_member(bot_id: int, chat_id: int, user_id: int) -> bool:
     except Exception as e:
         log.error(
             "kick(unban) failed bot=%s user=%s: %s — BANNED qoldi (qo'lda unban kerak)",
-            bot_id, user_id, e.__class__.__name__,
+            bot_id,
+            user_id,
+            e.__class__.__name__,
         )
         return False
 
@@ -271,9 +277,14 @@ async def promote_member(bot_id: int, chat_id: int, user_id: int) -> bool:
         return False
     try:
         await bot.promote_chat_member(
-            chat_id=chat_id, user_id=user_id,
-            can_manage_chat=True, can_delete_messages=True, can_restrict_members=True,
-            can_pin_messages=True, can_invite_users=True, can_change_info=True,
+            chat_id=chat_id,
+            user_id=user_id,
+            can_manage_chat=True,
+            can_delete_messages=True,
+            can_restrict_members=True,
+            can_pin_messages=True,
+            can_invite_users=True,
+            can_change_info=True,
             can_manage_video_chats=True,
         )
         return True
@@ -292,10 +303,16 @@ async def demote_member(bot_id: int, chat_id: int, user_id: int) -> bool:
         return False
     try:
         await bot.promote_chat_member(
-            chat_id=chat_id, user_id=user_id,
-            can_manage_chat=False, can_delete_messages=False, can_restrict_members=False,
-            can_pin_messages=False, can_invite_users=False, can_change_info=False,
-            can_manage_video_chats=False, can_promote_members=False,
+            chat_id=chat_id,
+            user_id=user_id,
+            can_manage_chat=False,
+            can_delete_messages=False,
+            can_restrict_members=False,
+            can_pin_messages=False,
+            can_invite_users=False,
+            can_change_info=False,
+            can_manage_video_chats=False,
+            can_promote_members=False,
         )
         return True
     except TelegramAPIError as e:
@@ -385,6 +402,7 @@ async def send_welcome(
 
 
 # ── DB helpers ────────────────────────────────────────────────────────────────
+
 
 async def upsert_group(session: AsyncSession, chat_id: int, title: str) -> Group:
     group = await session.get(Group, chat_id)
@@ -518,6 +536,7 @@ async def resolve_request(
 
 # ── Statistics ────────────────────────────────────────────────────────────────
 
+
 async def get_group_stats(session: AsyncSession, group_id: int) -> dict[str, int]:
     result = await session.execute(
         select(JoinRequest.status, func.count().label("cnt"))
@@ -538,6 +557,7 @@ async def get_group_stats(session: AsyncSession, group_id: int) -> dict[str, int
 
 
 # ── Timeout sweep (scheduler har minutda) ─────────────────────────────────────
+
 
 async def timeout_sweep(session: AsyncSession) -> int:
     """Guruh timeout'idan (effective_timeout_min) oshgan pending so'rovlarni rad etadi."""
@@ -585,10 +605,8 @@ async def timeout_sweep(session: AsyncSession) -> int:
         if req.source == "open" and req.captcha_msg_id:
             b = get_bot(req.bot_id)
             if b is not None:
-                try:
+                with contextlib.suppress(Exception):
                     await b.delete_message(req.group_id, req.captcha_msg_id)
-                except Exception:  # noqa: BLE001 — allaqachon o'chirilgan bo'lishi mumkin
-                    pass
         req.status = "timeout"
         req.resolved_at = datetime.now(UTC)
         kicked += 1
