@@ -1,0 +1,1042 @@
+{
+ "antiad_keyboard": {
+  "None": [
+   [
+    [
+     "It's an ad",
+     "aw:s:7"
+    ],
+    [
+     "Not an ad",
+     "aw:h:7"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "Bu reklama",
+     "aw:s:7"
+    ],
+    [
+     "Reklama emas",
+     "aw:h:7"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "Это реклама",
+     "aw:s:7"
+    ],
+    [
+     "Не реклама",
+     "aw:h:7"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "It's an ad",
+     "aw:s:7"
+    ],
+    [
+     "Not an ad",
+     "aw:h:7"
+    ]
+   ]
+  ]
+ },
+ "antiad_undo_keyboard": {
+  "None": [
+   [
+    [
+     "That was wrong",
+     "aw:u:7"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "Xato edi",
+     "aw:u:7"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "Это была ошибка",
+     "aw:u:7"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "That was wrong",
+     "aw:u:7"
+    ]
+   ]
+  ]
+ },
+ "stats_keyboard": {
+  "None": [
+   [
+    [
+     "Live widget",
+     "p:widget:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "Jonli widget",
+     "p:widget:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Orqaga",
+     "g:-100"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "Живой виджет",
+     "p:widget:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Назад",
+     "g:-100"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "Live widget",
+     "p:widget:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ]
+ },
+ "welcome_keyboard": {
+  "None": [
+   [
+    [
+     "Preview",
+     "wp:-100"
+    ],
+    [
+     "Clear",
+     "wc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "Ko'rish",
+     "wp:-100"
+    ],
+    [
+     "O'chirish",
+     "wc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Orqaga",
+     "g:-100"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "Просмотр",
+     "wp:-100"
+    ],
+    [
+     "Удалить",
+     "wc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Назад",
+     "g:-100"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "Preview",
+     "wp:-100"
+    ],
+    [
+     "Clear",
+     "wc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ]
+ },
+ "rules_keyboard": {
+  "None": [
+   [
+    [
+     "Clear",
+     "rc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "O'chirish",
+     "rc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Orqaga",
+     "g:-100"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "Удалить",
+     "rc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Назад",
+     "g:-100"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "Clear",
+     "rc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ]
+ },
+ "timeout_keyboard": {
+  "None": [
+   [
+    [
+     "3 min",
+     "ts:-100:3"
+    ],
+    [
+     "5 min",
+     "ts:-100:5"
+    ],
+    [
+     "10 min",
+     "ts:-100:10"
+    ],
+    [
+     "15 min",
+     "ts:-100:15"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "3 min",
+     "ts:-100:3"
+    ],
+    [
+     "5 min",
+     "ts:-100:5"
+    ],
+    [
+     "10 min",
+     "ts:-100:10"
+    ],
+    [
+     "15 min",
+     "ts:-100:15"
+    ]
+   ],
+   [
+    [
+     "‹ Orqaga",
+     "g:-100"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "3 min",
+     "ts:-100:3"
+    ],
+    [
+     "5 min",
+     "ts:-100:5"
+    ],
+    [
+     "10 min",
+     "ts:-100:10"
+    ],
+    [
+     "15 min",
+     "ts:-100:15"
+    ]
+   ],
+   [
+    [
+     "‹ Назад",
+     "g:-100"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "3 min",
+     "ts:-100:3"
+    ],
+    [
+     "5 min",
+     "ts:-100:5"
+    ],
+    [
+     "10 min",
+     "ts:-100:10"
+    ],
+    [
+     "15 min",
+     "ts:-100:15"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ]
+ },
+ "lang_keyboard": {
+  "None": [
+   [
+    [
+     "🇺🇿 O'zbek",
+     "ls:-100:uz"
+    ],
+    [
+     "🇷🇺 Русский",
+     "ls:-100:ru"
+    ],
+    [
+     "🇬🇧 English",
+     "ls:-100:en"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "🇺🇿 O'zbek",
+     "ls:-100:uz"
+    ],
+    [
+     "🇷🇺 Русский",
+     "ls:-100:ru"
+    ],
+    [
+     "🇬🇧 English",
+     "ls:-100:en"
+    ]
+   ],
+   [
+    [
+     "‹ Orqaga",
+     "g:-100"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "🇺🇿 O'zbek",
+     "ls:-100:uz"
+    ],
+    [
+     "🇷🇺 Русский",
+     "ls:-100:ru"
+    ],
+    [
+     "🇬🇧 English",
+     "ls:-100:en"
+    ]
+   ],
+   [
+    [
+     "‹ Назад",
+     "g:-100"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "🇺🇿 O'zbek",
+     "ls:-100:uz"
+    ],
+    [
+     "🇷🇺 Русский",
+     "ls:-100:ru"
+    ],
+    [
+     "🇬🇧 English",
+     "ls:-100:en"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ]
+ },
+ "setup_dm_keyboard": {
+  "None": [
+   [
+    [
+     "🟢 Soft",
+     "pre:-100:soft"
+    ],
+    [
+     "🟡 Medium",
+     "pre:-100:medium"
+    ],
+    [
+     "🔴 Strict",
+     "pre:-100:strict"
+    ]
+   ],
+   [
+    [
+     "🧙 Setup wizard",
+     "wiz:-100:start"
+    ]
+   ],
+   [
+    [
+     "Live widget",
+     "p:widget:-100"
+    ]
+   ],
+   [
+    [
+     "⚙️ Full panel",
+     "g:-100"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "🟢 Yumshoq",
+     "pre:-100:soft"
+    ],
+    [
+     "🟡 O'rta",
+     "pre:-100:medium"
+    ],
+    [
+     "🔴 Qattiq",
+     "pre:-100:strict"
+    ]
+   ],
+   [
+    [
+     "🧙 Sozlash sehrgari",
+     "wiz:-100:start"
+    ]
+   ],
+   [
+    [
+     "Jonli widget",
+     "p:widget:-100"
+    ]
+   ],
+   [
+    [
+     "⚙️ To'liq panel",
+     "g:-100"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "🟢 Мягкий",
+     "pre:-100:soft"
+    ],
+    [
+     "🟡 Средний",
+     "pre:-100:medium"
+    ],
+    [
+     "🔴 Строгий",
+     "pre:-100:strict"
+    ]
+   ],
+   [
+    [
+     "🧙 Мастер настройки",
+     "wiz:-100:start"
+    ]
+   ],
+   [
+    [
+     "Живой виджет",
+     "p:widget:-100"
+    ]
+   ],
+   [
+    [
+     "⚙️ Полная панель",
+     "g:-100"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "🟢 Soft",
+     "pre:-100:soft"
+    ],
+    [
+     "🟡 Medium",
+     "pre:-100:medium"
+    ],
+    [
+     "🔴 Strict",
+     "pre:-100:strict"
+    ]
+   ],
+   [
+    [
+     "🧙 Setup wizard",
+     "wiz:-100:start"
+    ]
+   ],
+   [
+    [
+     "Live widget",
+     "p:widget:-100"
+    ]
+   ],
+   [
+    [
+     "⚙️ Full panel",
+     "g:-100"
+    ]
+   ]
+  ]
+ },
+ "wizard_preset_keyboard": {
+  "None": [
+   [
+    [
+     "Soft",
+     "wiz:-100:preset:soft"
+    ],
+    [
+     "Medium",
+     "wiz:-100:preset:medium"
+    ],
+    [
+     "Strict",
+     "wiz:-100:preset:strict"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "Yumshoq",
+     "wiz:-100:preset:soft"
+    ],
+    [
+     "O'rta",
+     "wiz:-100:preset:medium"
+    ],
+    [
+     "Qattiq",
+     "wiz:-100:preset:strict"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "Мягкий",
+     "wiz:-100:preset:soft"
+    ],
+    [
+     "Средний",
+     "wiz:-100:preset:medium"
+    ],
+    [
+     "Строгий",
+     "wiz:-100:preset:strict"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "Soft",
+     "wiz:-100:preset:soft"
+    ],
+    [
+     "Medium",
+     "wiz:-100:preset:medium"
+    ],
+    [
+     "Strict",
+     "wiz:-100:preset:strict"
+    ]
+   ]
+  ]
+ },
+ "wizard_done_keyboard": {
+  "None": [
+   [
+    [
+     "Welcome message",
+     "p:welcome:-100"
+    ]
+   ],
+   [
+    [
+     "⚙️ Full panel",
+     "g:-100"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "Welcome xabar",
+     "p:welcome:-100"
+    ]
+   ],
+   [
+    [
+     "⚙️ To'liq panel",
+     "g:-100"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "Приветствие",
+     "p:welcome:-100"
+    ]
+   ],
+   [
+    [
+     "⚙️ Полная панель",
+     "g:-100"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "Welcome message",
+     "p:welcome:-100"
+    ]
+   ],
+   [
+    [
+     "⚙️ Full panel",
+     "g:-100"
+    ]
+   ]
+  ]
+ },
+ "vtag_keyboard": {
+  "None": [
+   [
+    [
+     "Clear",
+     "vtc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "O'chirish",
+     "vtc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Orqaga",
+     "g:-100"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "Удалить",
+     "vtc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Назад",
+     "g:-100"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "Clear",
+     "vtc:-100"
+    ]
+   ],
+   [
+    [
+     "‹ Back",
+     "g:-100"
+    ]
+   ]
+  ]
+ },
+ "start_keyboard": {
+  "None": [
+   [
+    [
+     "Protect group",
+     "https://t.me/botname?startgroup=start&admin=change_info+delete_messages+invite_users+restrict_members+pin_messages+promote_members+manage_video_chats+manage_chat+manage_topics+post_stories+edit_stories+delete_stories+manage_tags"
+    ]
+   ],
+   [
+    [
+     "Dashboard",
+     ""
+    ]
+   ],
+   [
+    [
+     "Premium",
+     "start:premium"
+    ],
+    [
+     "Your own bot",
+     "start:clone"
+    ]
+   ],
+   [
+    [
+     "How it works",
+     "guide"
+    ],
+    [
+     "Help",
+     "start:help"
+    ]
+   ],
+   [
+    [
+     "News",
+     "https://t.me/BugVectorNews"
+    ],
+    [
+     "Privacy",
+     "start:privacy"
+    ]
+   ],
+   [
+    [
+     "UZ",
+     "ul:uz"
+    ],
+    [
+     "RU",
+     "ul:ru"
+    ],
+    [
+     "EN ✓",
+     "ul:en"
+    ]
+   ]
+  ],
+  "uz": [
+   [
+    [
+     "Guruhni himoyalash",
+     "https://t.me/botname?startgroup=start&admin=change_info+delete_messages+invite_users+restrict_members+pin_messages+promote_members+manage_video_chats+manage_chat+manage_topics+post_stories+edit_stories+delete_stories+manage_tags"
+    ]
+   ],
+   [
+    [
+     "Boshqaruv paneli",
+     ""
+    ]
+   ],
+   [
+    [
+     "Premium",
+     "start:premium"
+    ],
+    [
+     "O'z botingiz",
+     "start:clone"
+    ]
+   ],
+   [
+    [
+     "Qanday ishlaydi",
+     "guide"
+    ],
+    [
+     "Yordam",
+     "start:help"
+    ]
+   ],
+   [
+    [
+     "Yangiliklar",
+     "https://t.me/BugVectorNews"
+    ],
+    [
+     "Maxfiylik",
+     "start:privacy"
+    ]
+   ],
+   [
+    [
+     "UZ ✓",
+     "ul:uz"
+    ],
+    [
+     "RU",
+     "ul:ru"
+    ],
+    [
+     "EN",
+     "ul:en"
+    ]
+   ]
+  ],
+  "ru": [
+   [
+    [
+     "Защитить группу",
+     "https://t.me/botname?startgroup=start&admin=change_info+delete_messages+invite_users+restrict_members+pin_messages+promote_members+manage_video_chats+manage_chat+manage_topics+post_stories+edit_stories+delete_stories+manage_tags"
+    ]
+   ],
+   [
+    [
+     "Панель управления",
+     ""
+    ]
+   ],
+   [
+    [
+     "Premium",
+     "start:premium"
+    ],
+    [
+     "Свой бот",
+     "start:clone"
+    ]
+   ],
+   [
+    [
+     "Как это работает",
+     "guide"
+    ],
+    [
+     "Помощь",
+     "start:help"
+    ]
+   ],
+   [
+    [
+     "Новости",
+     "https://t.me/BugVectorNews"
+    ],
+    [
+     "Приватность",
+     "start:privacy"
+    ]
+   ],
+   [
+    [
+     "UZ",
+     "ul:uz"
+    ],
+    [
+     "RU ✓",
+     "ul:ru"
+    ],
+    [
+     "EN",
+     "ul:en"
+    ]
+   ]
+  ],
+  "en": [
+   [
+    [
+     "Protect group",
+     "https://t.me/botname?startgroup=start&admin=change_info+delete_messages+invite_users+restrict_members+pin_messages+promote_members+manage_video_chats+manage_chat+manage_topics+post_stories+edit_stories+delete_stories+manage_tags"
+    ]
+   ],
+   [
+    [
+     "Dashboard",
+     ""
+    ]
+   ],
+   [
+    [
+     "Premium",
+     "start:premium"
+    ],
+    [
+     "Your own bot",
+     "start:clone"
+    ]
+   ],
+   [
+    [
+     "How it works",
+     "guide"
+    ],
+    [
+     "Help",
+     "start:help"
+    ]
+   ],
+   [
+    [
+     "News",
+     "https://t.me/BugVectorNews"
+    ],
+    [
+     "Privacy",
+     "start:privacy"
+    ]
+   ],
+   [
+    [
+     "UZ",
+     "ul:uz"
+    ],
+    [
+     "RU",
+     "ul:ru"
+    ],
+    [
+     "EN ✓",
+     "ul:en"
+    ]
+   ]
+  ]
+ },
+ "wizard_lang_keyboard": [
+  [
+   [
+    "🇺🇿 O'zbek",
+    "wiz:-100:lang:uz"
+   ],
+   [
+    "🇷🇺 Русский",
+    "wiz:-100:lang:ru"
+   ],
+   [
+    "🇬🇧 English",
+    "wiz:-100:lang:en"
+   ]
+  ]
+ ]
+}
