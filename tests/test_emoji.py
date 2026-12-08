@@ -1,7 +1,9 @@
 """Custom emoji tizimi — ce()/registry, seed (katalog+slot), ROOT gate."""
 
+from collections.abc import Iterator
 from types import SimpleNamespace
 
+import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,6 +12,15 @@ from vectorguard.bot.emoji import DEFAULT_SLOTS, ce, icon, seed_emoji, set_slot
 from vectorguard.bot.handlers.emoji_admin import _is_root
 from vectorguard.config import settings
 from vectorguard.db.models import EmojiPackItem, EmojiSlot
+
+
+@pytest.fixture(autouse=True)
+def _isolate_registry() -> Iterator[None]:
+    # _REGISTRY is process-global; seed/set_slot leak into other tests (pytest-randomly exposed it).
+    saved = dict(emoji._REGISTRY)
+    yield
+    emoji._REGISTRY.clear()
+    emoji._REGISTRY.update(saved)
 
 
 def test_ce_produces_custom_entity():
