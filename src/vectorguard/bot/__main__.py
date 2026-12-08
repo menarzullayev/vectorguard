@@ -10,7 +10,8 @@ import structlog
 
 from vectorguard.api.app import _build_dispatcher
 from vectorguard.bot.menu import setup_commands
-from vectorguard.core.logging import setup_logging
+from vectorguard.config import settings
+from vectorguard.core.logging import configure_logging
 from vectorguard.core.registry import all_bots, build_bots
 from vectorguard.db.migrate import upgrade_to_head
 
@@ -18,7 +19,7 @@ log = structlog.get_logger()
 
 
 async def main() -> None:
-    setup_logging()  # structured logging
+    configure_logging(settings.log_level)  # structlog JSON
 
     await upgrade_to_head()  # alembic migratsiyalar
 
