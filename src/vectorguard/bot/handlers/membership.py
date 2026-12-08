@@ -57,7 +57,10 @@ async def on_my_chat_member(event: ChatMemberUpdated, bot: Bot, session: AsyncSe
         await apply_premium_credit(session, group.owner_user_id, group)
     log.info(
         "my_chat_member chat=%s status=%s present=%s owner=%s",
-        chat.id, new_status, present, group.owner_user_id,
+        chat.id,
+        new_status,
+        present,
+        group.owner_user_id,
     )
 
     # A1 - avto-setup: botni qoshgan/admin qilgan odamga shaxsiy sozlash xabari.
@@ -66,14 +69,22 @@ async def on_my_chat_member(event: ChatMemberUpdated, bot: Bot, session: AsyncSe
     just_added_member = old_status not in _PRESENT and new_status == "member"
     if event.from_user is not None and (became_admin or just_added_member):
         await _notify_setup(
-            bot, chat.id, chat.title or "", event.from_user.id,
-            event.from_user.language_code, admin=became_admin,
+            bot,
+            chat.id,
+            chat.title or "",
+            event.from_user.id,
+            event.from_user.language_code,
+            admin=became_admin,
         )
 
 
 async def _notify_setup(
-    bot: Bot, group_id: int, title: str, owner_id: int,
-    language_code: str | None, admin: bool,
+    bot: Bot,
+    group_id: int,
+    title: str,
+    owner_id: int,
+    language_code: str | None,
+    admin: bool,
 ) -> None:
     """Botni qoshgan adminga shaxsiy sozlash xabari (A1).
 
@@ -133,8 +144,11 @@ async def on_chat_member(event: ChatMemberUpdated, bot: Bot, session: AsyncSessi
         if group and group.goodbye_text:
             u = event.new_chat_member.user
             ctx = build_context(
-                first=u.first_name, last=u.last_name, username=u.username,
-                user_id=u.id, chat_title=event.chat.title or "",
+                first=u.first_name,
+                last=u.last_name,
+                username=u.username,
+                user_id=u.id,
+                chat_title=event.chat.title or "",
             )
             with contextlib.suppress(Exception):
                 await bot.send_message(event.chat.id, apply_fillings(group.goodbye_text, ctx))

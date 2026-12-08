@@ -34,7 +34,8 @@ active_users = Gauge(
     ["window"],
 )
 reach_users_30d = Gauge(
-    "vectorguard_reach_users_30d", "30 kunda himoyalangan guruhlarda ko'ringan noyob foydalanuvchilar"
+    "vectorguard_reach_users_30d",
+    "30 kunda himoyalangan guruhlarda ko'ringan noyob foydalanuvchilar",
 )
 
 # Verify urinishlari — result: success | too_fast | invalid | rate_limited | not_found

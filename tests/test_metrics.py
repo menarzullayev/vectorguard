@@ -8,8 +8,8 @@ def test_health_has_db_and_bots(client: TestClient):
     assert r.status_code == 200
     body = r.json()
     assert "ok" in body
-    assert "db" in body     # DB holati (up/down)
-    assert "bots" in body   # sozlangan bot soni
+    assert "db" in body  # DB holati (up/down)
+    assert "bots" in body  # sozlangan bot soni
 
 
 def test_metrics_endpoint_prometheus_format(client: TestClient):

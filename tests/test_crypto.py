@@ -1,4 +1,5 @@
 """At-rest sir shifrlash (klon tokenlari)."""
+
 from unittest.mock import AsyncMock
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,7 +25,7 @@ def test_decrypt_plaintext_passthrough():
 def test_encrypt_is_nondeterministic_but_decryptable():
     tok = "999:XX"
     a, b = encrypt_secret(tok), encrypt_secret(tok)
-    assert a != b                       # Fernet IV — har safar boshqa shifrmatn
+    assert a != b  # Fernet IV — har safar boshqa shifrmatn
     assert decrypt_secret(a) == decrypt_secret(b) == tok
 
 
@@ -41,5 +42,5 @@ async def test_provision_clone_stores_encrypted(session: AsyncSession, monkeypat
 
     row = await session.get(CloneBot, 700700700)
     assert row is not None
-    assert is_encrypted(row.token)                 # DB'da shifrlangan
-    assert decrypt_secret(row.token) == token      # to'g'ri deshifrlanadi
+    assert is_encrypted(row.token)  # DB'da shifrlangan
+    assert decrypt_secret(row.token) == token  # to'g'ri deshifrlanadi

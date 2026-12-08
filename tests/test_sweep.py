@@ -16,8 +16,14 @@ GID = -1009999999999
 async def _old_pending(session: AsyncSession, nonce: str, user_id: int, minutes_ago: int = 10):
     await upsert_group(session, chat_id=GID, title="T")
     req = await store_join_request(
-        session, group_id=GID, bot_id=TEST_BOT_ID, user_id=user_id,
-        username=None, full_name="U", query_id="q", nonce=nonce,
+        session,
+        group_id=GID,
+        bot_id=TEST_BOT_ID,
+        user_id=user_id,
+        username=None,
+        full_name="U",
+        query_id="q",
+        nonce=nonce,
     )
     await session.flush()
     # created_at ni o'tmishga suramiz (server_default hozirni qo'yadi)
@@ -35,7 +41,7 @@ async def test_sweep_kicks_expired_pending(session: AsyncSession, mock_bot: Asyn
     kicked = await timeout_sweep(session)
 
     assert kicked == 1
-    mock_bot.ban_chat_member.assert_awaited()   # kick = ban + unban
+    mock_bot.ban_chat_member.assert_awaited()  # kick = ban + unban
     mock_bot.unban_chat_member.assert_awaited()
 
 
@@ -63,8 +69,14 @@ async def test_sweep_skips_user_with_approved(session: AsyncSession, mock_bot: A
     await _old_pending(session, nonce="p1", user_id=200)
     # Xuddi shu foydalanuvchining approved so'rovi
     approved = await store_join_request(
-        session, group_id=GID, bot_id=TEST_BOT_ID, user_id=200,
-        username=None, full_name="U", query_id="q2", nonce="a1",
+        session,
+        group_id=GID,
+        bot_id=TEST_BOT_ID,
+        user_id=200,
+        username=None,
+        full_name="U",
+        query_id="q2",
+        nonce="a1",
     )
     approved.status = "approved"
     await session.commit()

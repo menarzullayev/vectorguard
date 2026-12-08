@@ -13,6 +13,7 @@ from vectorguard.config import settings
 
 # ── Rate limiter interfeysi ───────────────────────────────────────────────────
 
+
 class RateLimiter(Protocol):
     async def hit(
         self, key: str, max_hits: int | None = None, window_sec: int | None = None
@@ -80,6 +81,7 @@ class RedisRateLimiter:
 
 
 # ── KV cache interfeysi (kelajak — welcome/sozlama keshi) ────────────────────
+
 
 class KVCache(Protocol):
     async def get(self, key: str) -> str | None: ...

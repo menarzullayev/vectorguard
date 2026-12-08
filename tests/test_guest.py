@@ -23,12 +23,20 @@ def _msg(reply_text: str | None) -> Message:
     target = None
     if reply_text is not None:
         target = Message.model_construct(
-            message_id=1, date=datetime.now(UTC), chat=Chat(id=-9, type="supergroup"),
-            text=reply_text, entities=[MessageEntity(type="url", offset=0, length=5)],
+            message_id=1,
+            date=datetime.now(UTC),
+            chat=Chat(id=-9, type="supergroup"),
+            text=reply_text,
+            entities=[MessageEntity(type="url", offset=0, length=5)],
         )
     return Message.model_construct(
-        message_id=2, date=datetime.now(UTC), chat=Chat(id=-9, type="supergroup"), from_user=U,
-        text="@joinentrybot", guest_query_id="gq1", reply_to_message=target,
+        message_id=2,
+        date=datetime.now(UTC),
+        chat=Chat(id=-9, type="supergroup"),
+        from_user=U,
+        text="@joinentrybot",
+        guest_query_id="gq1",
+        reply_to_message=target,
     )
 
 
@@ -65,7 +73,8 @@ async def test_guest_clean_message_not_flagged(session: AsyncSession):
     bot = _bot()
     await guest.guest_ad_check(
         _msg("Salom hammaga, bugungi darsdagi integral misolini kim tushuntirib bera oladi?"),
-        bot, session,
+        bot,
+        session,
     )
     body = bot.answer_guest_query.await_args.kwargs["result"].input_message_content.message_text
     assert "Reklamaga o'xshamaydi" in body

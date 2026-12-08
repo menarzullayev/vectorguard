@@ -1,4 +1,5 @@
 """C1 — dashboard HTML/state birligi (ko'p-guruh + jurnal)."""
+
 import json
 import zlib
 
@@ -10,8 +11,16 @@ from vectorguard.services.widgets import (
     build_dashboard_html,
 )
 
-_STATS = {"approved": 42, "conversion": 88, "bots_stopped": 7, "joins_7d": 10,
-          "bans": 2, "mutes": 3, "kicks": 1, "warns": 5}
+_STATS = {
+    "approved": 42,
+    "conversion": 88,
+    "bots_stopped": 7,
+    "joins_7d": 10,
+    "bans": 2,
+    "mutes": 3,
+    "kicks": 1,
+    "warns": 5,
+}
 _D7 = [1, 0, 3, 2, 5, 1, 4]
 _GL = [["-100111", "Alpha"], ["-100222", "Beta"]]
 _EV = [["warn", "6733", "07-13 16:18"], ["ban", "9001", "07-12 10:00"]]

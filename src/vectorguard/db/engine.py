@@ -27,10 +27,10 @@ def _engine_kwargs(database_url: str) -> dict[str, Any]:
         kwargs["connect_args"] = {"check_same_thread": False}
     else:
         # PostgreSQL / MySQL: server-based — connection pool va uzilishlarni tekshirish.
-        kwargs["pool_pre_ping"] = True   # uzilgan ulanishni qayta tiklaydi
+        kwargs["pool_pre_ping"] = True  # uzilgan ulanishni qayta tiklaydi
         kwargs["pool_size"] = 10
         kwargs["max_overflow"] = 20
-        kwargs["pool_recycle"] = 1800    # 30 daqiqada ulanishni yangilaydi
+        kwargs["pool_recycle"] = 1800  # 30 daqiqada ulanishni yangilaydi
 
     return kwargs
 

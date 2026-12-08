@@ -23,15 +23,18 @@ async def _group(session: AsyncSession, gid: int, days_ago: float = 0, **kw: obj
 
 
 async def _active(session: AsyncSession, gid: int, days_ago: int = 1) -> None:
-    session.add(UserActivity(day=(NOW - timedelta(days=days_ago)).date(), user_id=1,
-                             kind="join", group_id=gid))
+    session.add(
+        UserActivity(
+            day=(NOW - timedelta(days=days_ago)).date(), user_id=1, kind="join", group_id=gid
+        )
+    )
     await session.commit()
 
 
 def test_parse_ref():
     assert growth.parse_ref("r12345") == ("r12345", 12345)
     assert growth.parse_ref("tg_dev") == ("tg_dev", None)
-    assert growth.parse_ref("true") == (None, None)          # oddiy startgroup
+    assert growth.parse_ref("true") == (None, None)  # oddiy startgroup
     assert growth.parse_ref("bad ref!") == (None, None)
     assert growth.parse_ref(None) == (None, None)
 
@@ -45,26 +48,26 @@ def test_add_to_group_url_carries_ref_and_admin_rights():
 async def test_record_source_only_new_group_and_no_self_referral(session: AsyncSession):
     g = await _group(session, -1)
     assert await growth.record_source(session, g, "r99", adder_id=99) is True
-    assert g.source_ref == "r99" and g.referred_by is None      # o'zini o'zi tavsiya — yo'q
+    assert g.source_ref == "r99" and g.referred_by is None  # o'zini o'zi tavsiya — yo'q
     assert await growth.record_source(session, g, "tg_x", adder_id=5) is False  # birinchisi qoladi
 
     fresh = await _group(session, -2)
     await growth.record_source(session, fresh, "r42", adder_id=7)
     assert fresh.referred_by == 42
 
-    old = await _group(session, -3, days_ago=3)                  # eski guruh qayta qo'shildi
+    old = await _group(session, -3, days_ago=3)  # eski guruh qayta qo'shildi
     assert await growth.record_source(session, old, "r42", adder_id=7) is False
     assert old.referred_by is None
 
 
 async def test_cohort_report_retention(session: AsyncSession):
-    await _group(session, -10, days_ago=20, source_ref="tg_a", bot_present=True)   # ushlangan
+    await _group(session, -10, days_ago=20, source_ref="tg_a", bot_present=True)  # ushlangan
     await _active(session, -10)
-    await _group(session, -11, days_ago=20, source_ref="tg_a", bot_present=True)   # faolsiz
+    await _group(session, -11, days_ago=20, source_ref="tg_a", bot_present=True)  # faolsiz
     await _group(session, -12, days_ago=20, source_ref="tg_a", bot_present=False)  # chiqib ketgan
-    await _group(session, -13, days_ago=3, source_ref="tg_a", bot_present=True)    # hali 14 kun emas
+    await _group(session, -13, days_ago=3, source_ref="tg_a", bot_present=True)  # hali 14 kun emas
     await _active(session, -13)
-    await _group(session, -14, days_ago=30, owner_user_id=777, bot_present=True)   # o'zimizniki
+    await _group(session, -14, days_ago=30, owner_user_id=777, bot_present=True)  # o'zimizniki
 
     rep = await growth.cohort_report(session, exclude_owners={777})
 
@@ -75,13 +78,24 @@ async def test_cohort_report_retention(session: AsyncSession):
 async def test_due_referrals_requires_all_conditions(session: AsyncSession):
     ok = await _group(session, -20, days_ago=15, referred_by=5, member_count=25, bot_present=True)
     await _active(session, -20)
-    small = await _group(session, -21, days_ago=15, referred_by=5, member_count=10, bot_present=True)
+    small = await _group(
+        session, -21, days_ago=15, referred_by=5, member_count=10, bot_present=True
+    )
     await _active(session, -21)
     young = await _group(session, -22, days_ago=5, referred_by=5, member_count=50, bot_present=True)
     await _active(session, -22)
-    await _group(session, -23, days_ago=15, referred_by=5, member_count=50, bot_present=True)  # faolsiz
-    await _group(session, -24, days_ago=15, referred_by=5, member_count=50, bot_present=True,
-                 referral_rewarded=True)
+    await _group(
+        session, -23, days_ago=15, referred_by=5, member_count=50, bot_present=True
+    )  # faolsiz
+    await _group(
+        session,
+        -24,
+        days_ago=15,
+        referred_by=5,
+        member_count=50,
+        bot_present=True,
+        referral_rewarded=True,
+    )
     await _active(session, -24)
 
     due = await growth.due_referrals(session)
@@ -91,8 +105,14 @@ async def test_due_referrals_requires_all_conditions(session: AsyncSession):
 
 
 async def test_grant_reward_extends_premium_on_referrer_groups(session: AsyncSession):
-    mine = await _group(session, -30, owner_user_id=5, bot_present=True, tier="premium",
-                        tier_until=NOW + timedelta(days=10))
+    mine = await _group(
+        session,
+        -30,
+        owner_user_id=5,
+        bot_present=True,
+        tier="premium",
+        tier_until=NOW + timedelta(days=10),
+    )
     gone = await _group(session, -31, owner_user_id=5, bot_present=False)
 
     assert await growth.grant_referral_reward(session, 5, 30) == 1
@@ -117,8 +137,11 @@ async def test_start_payload_in_group_records_source(session: AsyncSession):
 
     g = await _group(session, -50)
     msg = Message.model_construct(
-        message_id=1, date=NOW, chat=Chat(id=-50, type="supergroup"),
-        from_user=TgUser(id=3, is_bot=False, first_name="A"), text="/start r12",
+        message_id=1,
+        date=NOW,
+        chat=Chat(id=-50, type="supergroup"),
+        from_user=TgUser(id=3, is_bot=False, first_name="A"),
+        text="/start r12",
     )
     object.__setattr__(msg, "answer", AsyncMock())
 
@@ -130,10 +153,10 @@ async def test_start_payload_in_group_records_source(session: AsyncSession):
 
 def test_branding_only_premium_can_hide():
     g = Group(id=-60, title="g", show_branding=False, tier="free")
-    assert growth.branding_enabled(g) is True                      # free — o'chirolmaydi
+    assert growth.branding_enabled(g) is True  # free — o'chirolmaydi
     g.tier, g.tier_until = "premium", NOW + timedelta(days=5)
     assert growth.branding_enabled(g) is False
-    g.tier_until = NOW - timedelta(days=1)                          # muddati tugadi — qaytadi
+    g.tier_until = NOW - timedelta(days=1)  # muddati tugadi — qaytadi
     assert growth.branding_enabled(g) is True
     assert growth.branding_enabled(None) is True
 
@@ -171,9 +194,15 @@ async def test_branding_command_premium_gate(session: AsyncSession, monkeypatch)
     g = await _group(session, -70)
     monkeypatch.setattr(commands, "_is_admin", AsyncMock(return_value=True))
     replies: list[str] = []
-    monkeypatch.setattr(commands, "reply_private", AsyncMock(side_effect=lambda m, t: replies.append(t)))
-    msg = Message.model_construct(message_id=1, date=NOW, chat=Chat(id=-70, type="supergroup"),
-                                  from_user=TgUser(id=3, is_bot=False, first_name="A"))
+    monkeypatch.setattr(
+        commands, "reply_private", AsyncMock(side_effect=lambda m, t: replies.append(t))
+    )
+    msg = Message.model_construct(
+        message_id=1,
+        date=NOW,
+        chat=Chat(id=-70, type="supergroup"),
+        from_user=TgUser(id=3, is_bot=False, first_name="A"),
+    )
 
     await commands.cmd_branding(msg, session, CommandObject(command="branding", args="off"))
     assert g.show_branding is True and "/upgrade" in replies[-1]

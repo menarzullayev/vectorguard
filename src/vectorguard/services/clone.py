@@ -59,16 +59,21 @@ async def provision_clone(
     Qaytaradi: (bot, activated) — activated=False bo'lsa webhook o'rnatilmadi.
     """
     bot_id = int(token.split(":", 1)[0])
-    enc = encrypt_secret(token)                # DB'ga shifrlangan holda yoziladi
+    enc = encrypt_secret(token)  # DB'ga shifrlangan holda yoziladi
     row = await session.get(CloneBot, bot_id)
     if row is None:
-        session.add(CloneBot(
-            bot_id=bot_id, owner_user_id=owner_user_id, username=username, token=enc,
-        ))
+        session.add(
+            CloneBot(
+                bot_id=bot_id,
+                owner_user_id=owner_user_id,
+                username=username,
+                token=enc,
+            )
+        )
     else:
         row.token, row.owner_user_id, row.username = enc, owner_user_id, username
-    await session.commit()                     # avval DB (yetim registry oldini)
-    bot = registry.register_bot(token)         # so'ng registry (token rotation'ni ham hal qiladi)
+    await session.commit()  # avval DB (yetim registry oldini)
+    bot = registry.register_bot(token)  # so'ng registry (token rotation'ni ham hal qiladi)
     activated = await _activate(bot)
     log.info("clone provisioned bot_id=%s owner=%s activated=%s", bot_id, owner_user_id, activated)
     return bot, activated

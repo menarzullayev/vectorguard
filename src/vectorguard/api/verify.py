@@ -91,7 +91,7 @@ def _init_user_id(init_data: str) -> int | None:
     params = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True))
     try:
         uid = json.loads(params.get("user", "{}")).get("id")
-    except (ValueError, AttributeError):
+    except ValueError, AttributeError:
         return None
     return uid if isinstance(uid, int) else None
 
@@ -131,7 +131,8 @@ async def deliver_welcome(
                 me = await wb.me() if wb is not None else None
                 if me is not None and me.username:
                     caption += branding_html(
-                        group.language or user.get("language_code"), me.username,
+                        group.language or user.get("language_code"),
+                        me.username,
                         "welcome",
                     )
 
@@ -140,8 +141,11 @@ async def deliver_welcome(
 
         async def _send() -> object | None:
             return await send_welcome(
-                bot_id, chat_id, caption,
-                media_id=media_id, media_type=media_type,
+                bot_id,
+                chat_id,
+                caption,
+                media_id=media_id,
+                media_type=media_type,
             )
 
         if group.clean_welcome:
@@ -163,6 +167,7 @@ async def deliver_welcome(
     # 8b. B2 - tasdiqlangan a'zoga Member Tag (huquq/limit buzilsa jimgina o'tadi)
     if group and group.verified_tag:
         from vectorguard.services.member_tags import tag_member
+
         await tag_member(bot_id, chat_id, user["id"], group.verified_tag)
 
 
@@ -278,6 +283,9 @@ async def verify(body: VerifyRequest) -> dict[str, bool]:
 
     log.info(
         "Approved: user=%s group=%s bot=%s slide_ms=%s",
-        user_id, body.chat_id, body.bot_id, body.slide_ms,
+        user_id,
+        body.chat_id,
+        body.bot_id,
+        body.slide_ms,
     )
     return {"ok": True}

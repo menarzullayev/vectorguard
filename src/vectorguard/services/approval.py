@@ -21,7 +21,8 @@ class ApprovedCache:
         if entry is not None and entry[1] > now:
             return entry[0]
         ids = frozenset(
-            uid for (uid,) in (
+            uid
+            for (uid,) in (
                 await session.execute(
                     select(ApprovedUser.user_id).where(ApprovedUser.group_id == chat_id)
                 )

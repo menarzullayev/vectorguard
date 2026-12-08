@@ -13,7 +13,10 @@ def _alembic(db: pathlib.Path, *args: str) -> None:
     env = {**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{db.as_posix()}"}
     subprocess.run(
         [sys.executable, "-m", "alembic", "-c", str(ROOT / "alembic.ini"), *args],
-        cwd=ROOT, env=env, check=True, capture_output=True,
+        cwd=ROOT,
+        env=env,
+        check=True,
+        capture_output=True,
     )
 
 
@@ -33,7 +36,7 @@ def test_join_instrumentation_upgrade_downgrade(tmp_path: pathlib.Path):
     with sqlite3.connect(db) as con:
         # NOT NULL + server default'siz ustunlar (ORM default beradi) — qo'lda to'ldiramiz
         req = [r[1] for r in con.execute("pragma table_info(groups)") if r[3] and r[4] is None]
-        vals = {c: 0 for c in req} | {"id": 1, "title": "g"}
+        vals = dict.fromkeys(req, 0) | {"id": 1, "title": "g"}
         con.execute(
             f"insert into groups ({', '.join(vals)}) values ({', '.join('?' * len(vals))})",
             list(vals.values()),
@@ -62,7 +65,9 @@ async def test_startup_migration_keeps_app_logging(tmp_path: pathlib.Path, monke
     from vectorguard.config import settings
     from vectorguard.db.migrate import upgrade_to_head
 
-    monkeypatch.setattr(settings, "database_url", f"sqlite+aiosqlite:///{(tmp_path / 'a.db').as_posix()}")
+    monkeypatch.setattr(
+        settings, "database_url", f"sqlite+aiosqlite:///{(tmp_path / 'a.db').as_posix()}"
+    )
     import alembic.config  # noqa: F401  (env.py settings'ni import vaqtida o'qiydi)
 
     monkeypatch.setenv("DATABASE_URL", settings.database_url)
@@ -84,7 +89,7 @@ def test_user_activity_backfill_from_history(tmp_path: pathlib.Path):
     _alembic(db, "upgrade", "f6a7b8c9d0e1")
     with sqlite3.connect(db) as con:
         req = [r[1] for r in con.execute("pragma table_info(groups)") if r[3] and r[4] is None]
-        vals = {c: 0 for c in req} | {"id": 1, "title": "g"}
+        vals = dict.fromkeys(req, 0) | {"id": 1, "title": "g"}
         con.execute(
             f"insert into groups ({', '.join(vals)}) values ({', '.join('?' * len(vals))})",
             list(vals.values()),

@@ -27,8 +27,12 @@ _STR_FIELDS = {"welcome_message", "rules_text"}
 # int maydon -> (min, max)
 _INT_FIELDS = {"verify_timeout_min": (1, 60), "warn_limit": (1, 10), "flood_max": (3, 50)}
 _BOOL_FIELDS = {
-    "clean_service", "filter_links", "antiad_enabled", "admin_error",
-    "anon_admin", "antiraid_auto",
+    "clean_service",
+    "filter_links",
+    "antiad_enabled",
+    "admin_error",
+    "anon_admin",
+    "antiraid_auto",
 }
 # enum maydon -> ruxsat etilgan qiymatlar
 _ENUM_FIELDS = {
@@ -83,12 +87,15 @@ async def _is_admin_of(user_id: int, group_id: int) -> bool:
 async def _admin_groups(user_id: int) -> list[Group]:
     async with async_session_factory() as session:
         groups = (
-            await session.execute(select(Group).where(Group.bot_present.is_(True)))
-        ).scalars().all()
+            (await session.execute(select(Group).where(Group.bot_present.is_(True))))
+            .scalars()
+            .all()
+        )
     return [g for g in groups if await _is_admin_of(user_id, g.id)]
 
 
 # ── Request modellari ─────────────────────────────────────────────────────────
+
 
 class InitReq(BaseModel):
     init_data: str
@@ -107,6 +114,7 @@ class SettingReq(BaseModel):
 
 
 # ── Endpointlar ───────────────────────────────────────────────────────────────
+
 
 @router.post("/api/dashboard/groups")
 async def api_groups(body: InitReq) -> dict[str, object]:
@@ -130,7 +138,7 @@ async def _dashboard_lang(init_data: str, user_id: int) -> str:
     params = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True))
     try:
         code = json.loads(params.get("user", "{}")).get("language_code")
-    except (json.JSONDecodeError, AttributeError):
+    except json.JSONDecodeError, AttributeError:
         code = None
     async with async_session_factory() as session:
         return await resolve_lang(session, SimpleNamespace(id=user_id, language_code=code))  # type: ignore[arg-type]
@@ -144,7 +152,7 @@ async def _add_url() -> str | None:
     for bot in all_bots():
         try:
             username = (await bot.me()).username
-        except Exception:  # noqa: BLE001
+        except Exception:
             continue
         if isinstance(username, str) and username:
             return add_to_group_url(username, "app")
@@ -227,9 +235,7 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
         else:
             raise HTTPException(status_code=400, detail="Unknown field")
         await session.commit()
-        await audit_admin(
-            session, body.group_id, uid, f"cfg_{field}", reason=str(value)[:100]
-        )
+        await audit_admin(session, body.group_id, uid, f"cfg_{field}", reason=str(value)[:100])
 
     if field == "antiad_enabled":
         from vectorguard.bot.handlers.antiad import antiad_cache
@@ -324,9 +330,7 @@ async def api_ann_add(body: AnnAddReq) -> dict[str, object]:
     from vectorguard.services.announcements import add_announcement
 
     async with async_session_factory() as session:
-        a = await add_announcement(
-            session, body.group_id, body.text, body.interval_hours, uid
-        )
+        a = await add_announcement(session, body.group_id, body.text, body.interval_hours, uid)
         if a is not None:
             await audit_admin(
                 session, body.group_id, uid, "ann_add", reason=f"iv={a.interval_hours}"
@@ -344,9 +348,7 @@ async def api_ann_toggle(body: AnnIdReq) -> dict[str, object]:
     async with async_session_factory() as session:
         res = await toggle_announcement(session, body.ann_id, body.group_id)
         if res is not None:
-            await audit_admin(
-                session, body.group_id, uid, "ann_toggle", reason=f"id={body.ann_id}"
-            )
+            await audit_admin(session, body.group_id, uid, "ann_toggle", reason=f"id={body.ann_id}")
     return {"ok": res is not None, "enabled": bool(res)}
 
 
@@ -358,7 +360,5 @@ async def api_ann_remove(body: AnnIdReq) -> dict[str, bool]:
     async with async_session_factory() as session:
         ok = await remove_announcement(session, body.ann_id, body.group_id)
         if ok:
-            await audit_admin(
-                session, body.group_id, uid, "ann_remove", reason=f"id={body.ann_id}"
-            )
+            await audit_admin(session, body.group_id, uid, "ann_remove", reason=f"id={body.ann_id}")
     return {"ok": ok}

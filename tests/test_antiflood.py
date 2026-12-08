@@ -40,6 +40,7 @@ class _Adm:
 
 # ── Middleware qaror logikasi ────────────────────────────────────────────────
 
+
 async def test_flood_mutes_non_admin(mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch):
     mock_bot.id = TEST_BOT_ID
     monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim(False))  # flood!
@@ -82,9 +83,7 @@ async def test_flood_failopen_on_limiter_error(
     mock_bot.restrict_chat_member.assert_not_awaited()
 
 
-async def test_flood_notify_escapes_name(
-    mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch
-):
+async def test_flood_notify_escapes_name(mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch):
     """Flood xabaridagi ism HTML-escape qilinadi (parse_mode=HTML buzilmasin)."""
     mock_bot.id = TEST_BOT_ID
     monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim(False))
@@ -100,22 +99,29 @@ async def test_flood_notify_escapes_name(
 
 # ── Guruh filtri (isinstance) ────────────────────────────────────────────────
 
+
 def test_is_group_user_msg_filters():
     d = datetime.now(UTC)
     grp = Message.model_construct(
-        message_id=1, date=d, chat=Chat(id=-1, type="supergroup"),
+        message_id=1,
+        date=d,
+        chat=Chat(id=-1, type="supergroup"),
         from_user=TgUser(id=5, is_bot=False, first_name="U"),
     )
     priv = Message.model_construct(
-        message_id=2, date=d, chat=Chat(id=7, type="private"),
+        message_id=2,
+        date=d,
+        chat=Chat(id=7, type="private"),
         from_user=TgUser(id=5, is_bot=False, first_name="U"),
     )
     botmsg = Message.model_construct(
-        message_id=3, date=d, chat=Chat(id=-1, type="group"),
+        message_id=3,
+        date=d,
+        chat=Chat(id=-1, type="group"),
         from_user=TgUser(id=5, is_bot=True, first_name="B"),
     )
     assert _is_group_user_msg(grp) is True
-    assert _is_group_user_msg(priv) is False   # private
+    assert _is_group_user_msg(priv) is False  # private
     assert _is_group_user_msg(botmsg) is False  # bot
 
 
@@ -128,7 +134,9 @@ async def test_middleware_skips_private(mock_bot: AsyncMock, monkeypatch: pytest
         return "ok"
 
     priv = Message.model_construct(
-        message_id=1, date=datetime.now(UTC), chat=Chat(id=7, type="private"),
+        message_id=1,
+        date=datetime.now(UTC),
+        chat=Chat(id=7, type="private"),
         from_user=TgUser(id=5, is_bot=False, first_name="U"),
     )
     r = await AntiFloodMiddleware()(handler, priv, {"bot": mock_bot})
@@ -137,6 +145,7 @@ async def test_middleware_skips_private(mock_bot: AsyncMock, monkeypatch: pytest
 
 
 # ── AdminCache ───────────────────────────────────────────────────────────────
+
 
 async def test_admin_cache_fail_open(mock_bot: AsyncMock):
     mock_bot.get_chat_administrators = AsyncMock(side_effect=Exception("api down"))

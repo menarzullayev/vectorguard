@@ -48,6 +48,6 @@ class ActivityMiddleware(BaseMiddleware):
                 hit = classify(event)
                 if hit is not None and not hit[0].is_bot:
                     await activity.record(hit[0].id, hit[1], hit[2])
-            except Exception:  # noqa: BLE001 — hisoblagich hech qachon update'ni to'xtatmaydi
+            except Exception:
                 pass
         return await handler(event, data)

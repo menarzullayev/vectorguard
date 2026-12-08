@@ -63,10 +63,14 @@ _LINK_ENTITIES = {"url", "text_link"}
 
 # ── Per-guruh filtr konfiguratsiyasi (kesh) ──────────────────────────────────
 
+
 class _Config:
     def __init__(
-        self, block_items: list[BlockItem], filter_links: bool,
-        notes: dict[str, str], blocklist_action: str,
+        self,
+        block_items: list[BlockItem],
+        filter_links: bool,
+        notes: dict[str, str],
+        blocklist_action: str,
         keyword_filters: list[tuple[BlockItem, str]],
     ) -> None:
         self.block_items = block_items
@@ -90,23 +94,23 @@ class FilterCache:
             return entry[0]
         group = await session.get(Group, chat_id)
         rows = (
-            await session.execute(
-                select(BlacklistWord).where(BlacklistWord.group_id == chat_id)
-            )
-        ).scalars().all()
+            (await session.execute(select(BlacklistWord).where(BlacklistWord.group_id == chat_id)))
+            .scalars()
+            .all()
+        )
         block_items = [compile_item(r.word, r.match_mode, r.action, r.reason) for r in rows]
-        notes = {
-            tr: co for tr, co in (
+        notes = dict(
+            (
                 await session.execute(
                     select(Note.trigger, Note.content).where(Note.group_id == chat_id)
                 )
             ).all()
-        }
+        )
         frows = (
-            await session.execute(
-                select(KeywordFilter).where(KeywordFilter.group_id == chat_id)
-            )
-        ).scalars().all()
+            (await session.execute(select(KeywordFilter).where(KeywordFilter.group_id == chat_id)))
+            .scalars()
+            .all()
+        )
         keyword_filters = [
             (compile_item(fr.keyword, fr.match_mode, None, None), fr.reply) for fr in frows
         ]
@@ -135,6 +139,7 @@ def _has_link(msg: Message) -> bool:
 
 
 # ── Scanner (har guruh matni, buyruq emas) ────────────────────────────────────
+
 
 async def _apply_block_action(
     msg: Message, bot: Bot, session: AsyncSession, action: str, item: BlockItem
@@ -196,9 +201,8 @@ async def scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
     # 2. Link/forward filtri (admin + approved bo'lmaganlar uchun)
     if cfg.filter_links and _has_link(msg) and msg.from_user is not None:
-        if (
-            msg.from_user.id not in approved
-            and not await admin_cache.is_admin(bot, msg.chat.id, msg.from_user.id)
+        if msg.from_user.id not in approved and not await admin_cache.is_admin(
+            bot, msg.chat.id, msg.from_user.id
         ):
             with contextlib.suppress(Exception):
                 await bot.delete_message(msg.chat.id, msg.message_id)
@@ -239,6 +243,7 @@ async def scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 # ── Note buyruqlari: /save /get /notes /clear ────────────────────────────────
 
+
 @router.message(Command("save"))
 async def cmd_save(msg: Message, bot: Bot, session: AsyncSession) -> None:
     g = await _guard(msg, bot, session)
@@ -252,10 +257,14 @@ async def cmd_save(msg: Message, bot: Bot, session: AsyncSession) -> None:
     trigger = parts[1].lstrip("#").lower()[:64]
     content = parts[2][:2000]
     note = (
-        await session.execute(
-            select(Note).where(Note.group_id == msg.chat.id, Note.trigger == trigger)
+        (
+            await session.execute(
+                select(Note).where(Note.group_id == msg.chat.id, Note.trigger == trigger)
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if note:
         note.content = content
     else:
@@ -281,10 +290,14 @@ async def cmd_get(msg: Message, session: AsyncSession) -> None:
         return
     trigger = parts[1].lstrip("#").lower()[:64]
     note = (
-        await session.execute(
-            select(Note).where(Note.group_id == msg.chat.id, Note.trigger == trigger)
+        (
+            await session.execute(
+                select(Note).where(Note.group_id == msg.chat.id, Note.trigger == trigger)
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     await msg.answer(html.escape(note.content) if note else t("note_none", lang))
 
 
@@ -295,10 +308,14 @@ async def cmd_notes(msg: Message, session: AsyncSession) -> None:
         await msg.answer(t("only_group", lang))
         return
     triggers = (
-        await session.execute(
-            select(Note.trigger).where(Note.group_id == msg.chat.id).order_by(Note.trigger)
+        (
+            await session.execute(
+                select(Note.trigger).where(Note.group_id == msg.chat.id).order_by(Note.trigger)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not triggers:
         await msg.answer(t("notes_empty", lang))
         return
@@ -318,10 +335,14 @@ async def cmd_clear(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     trigger = parts[1].lstrip("#").lower()[:64]
     note = (
-        await session.execute(
-            select(Note).where(Note.group_id == msg.chat.id, Note.trigger == trigger)
+        (
+            await session.execute(
+                select(Note).where(Note.group_id == msg.chat.id, Note.trigger == trigger)
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if note:
         await session.delete(note)
         await session.commit()
@@ -332,6 +353,7 @@ async def cmd_clear(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 
 # ── Blacklist buyruqlari: /addblack /unblack /blacklist ──────────────────────
+
 
 @router.message(Command("addblack"))
 async def cmd_addblack(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -345,12 +367,16 @@ async def cmd_addblack(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     word = parts[1].strip().lower()[:128]
     exists = (
-        await session.execute(
-            select(BlacklistWord).where(
-                BlacklistWord.group_id == msg.chat.id, BlacklistWord.word == word
+        (
+            await session.execute(
+                select(BlacklistWord).where(
+                    BlacklistWord.group_id == msg.chat.id, BlacklistWord.word == word
+                )
             )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if exists is None:
         session.add(BlacklistWord(group_id=msg.chat.id, word=word))
         await session.commit()
@@ -370,12 +396,16 @@ async def cmd_unblack(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     word = parts[1].strip().lower()[:128]
     row = (
-        await session.execute(
-            select(BlacklistWord).where(
-                BlacklistWord.group_id == msg.chat.id, BlacklistWord.word == word
+        (
+            await session.execute(
+                select(BlacklistWord).where(
+                    BlacklistWord.group_id == msg.chat.id, BlacklistWord.word == word
+                )
             )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if row:
         await session.delete(row)
         await session.commit()
@@ -390,12 +420,16 @@ async def cmd_blacklist(msg: Message, session: AsyncSession) -> None:
         await msg.answer(t("only_group", lang))
         return
     rows = (
-        await session.execute(
-            select(BlacklistWord)
-            .where(BlacklistWord.group_id == msg.chat.id)
-            .order_by(BlacklistWord.word)
+        (
+            await session.execute(
+                select(BlacklistWord)
+                .where(BlacklistWord.group_id == msg.chat.id)
+                .order_by(BlacklistWord.word)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not rows:
         await msg.answer(t("black_empty", lang))
         return
@@ -408,6 +442,7 @@ async def cmd_blacklist(msg: Message, session: AsyncSession) -> None:
 
 
 # ── W3: kengaytirilgan blocklist buyruqlari ──────────────────────────────────
+
 
 @router.message(Command("addblocklist"))
 async def cmd_addblocklist(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -422,12 +457,16 @@ async def cmd_addblocklist(msg: Message, bot: Bot, session: AsyncSession) -> Non
         return
     pattern, mode, action, reason = parsed
     row = (
-        await session.execute(
-            select(BlacklistWord).where(
-                BlacklistWord.group_id == msg.chat.id, BlacklistWord.word == pattern
+        (
+            await session.execute(
+                select(BlacklistWord).where(
+                    BlacklistWord.group_id == msg.chat.id, BlacklistWord.word == pattern
+                )
             )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if row:
         row.match_mode, row.action, row.reason = mode, action, reason
     else:
@@ -435,15 +474,25 @@ async def cmd_addblocklist(msg: Message, bot: Bot, session: AsyncSession) -> Non
         if await at_limit(session, group, msg.chat.id, "blocklist"):
             await msg.answer(t("tier_limit", lang, item="blocklist"))
             return
-        session.add(BlacklistWord(
-            group_id=msg.chat.id, word=pattern,
-            match_mode=mode, action=action, reason=reason,
-        ))
+        session.add(
+            BlacklistWord(
+                group_id=msg.chat.id,
+                word=pattern,
+                match_mode=mode,
+                action=action,
+                reason=reason,
+            )
+        )
     await session.commit()
     filter_cache.invalidate(msg.chat.id)
     await msg.answer(
-        t("blocklist_added", lang, pattern=html.escape(pattern), mode=mode,
-          action=(action or "default"))
+        t(
+            "blocklist_added",
+            lang,
+            pattern=html.escape(pattern),
+            mode=mode,
+            action=(action or "default"),
+        )
     )
 
 
@@ -461,12 +510,16 @@ async def cmd_unblocklist(msg: Message, bot: Bot, session: AsyncSession) -> None
     parsed = block_parse(parts[1])
     pattern = parsed[0] if parsed else parts[1].strip().lower()[:128]
     rows = (
-        await session.execute(
-            select(BlacklistWord).where(
-                BlacklistWord.group_id == msg.chat.id, BlacklistWord.word == pattern
+        (
+            await session.execute(
+                select(BlacklistWord).where(
+                    BlacklistWord.group_id == msg.chat.id, BlacklistWord.word == pattern
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for r in rows:
         await session.delete(r)
     await session.commit()
@@ -493,6 +546,7 @@ async def cmd_blocklistmode(msg: Message, bot: Bot, session: AsyncSession) -> No
 
 # ── W5: keyword filter buyruqlari /filter /stop /filters ─────────────────────
 
+
 @router.message(Command("filter"))
 async def cmd_filter(msg: Message, bot: Bot, session: AsyncSession) -> None:
     g = await _guard(msg, bot, session)
@@ -514,12 +568,16 @@ async def cmd_filter(msg: Message, bot: Bot, session: AsyncSession) -> None:
         mode = "glob"
     kw = kw[:128]
     row = (
-        await session.execute(
-            select(KeywordFilter).where(
-                KeywordFilter.group_id == msg.chat.id, KeywordFilter.keyword == kw
+        (
+            await session.execute(
+                select(KeywordFilter).where(
+                    KeywordFilter.group_id == msg.chat.id, KeywordFilter.keyword == kw
+                )
             )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if row:
         row.reply, row.match_mode = reply, mode
         await session.commit()
@@ -538,12 +596,16 @@ async def cmd_filter(msg: Message, bot: Bot, session: AsyncSession) -> None:
         except IntegrityError:
             await session.rollback()
             existing = (
-                await session.execute(
-                    select(KeywordFilter).where(
-                        KeywordFilter.group_id == msg.chat.id, KeywordFilter.keyword == kw
+                (
+                    await session.execute(
+                        select(KeywordFilter).where(
+                            KeywordFilter.group_id == msg.chat.id, KeywordFilter.keyword == kw
+                        )
                     )
                 )
-            ).scalars().first()
+                .scalars()
+                .first()
+            )
             if existing:
                 existing.reply, existing.match_mode = reply, mode
                 await session.commit()
@@ -563,12 +625,16 @@ async def cmd_stop(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     kw = parts[1].strip().lower()[:128]
     rows = (
-        await session.execute(
-            select(KeywordFilter).where(
-                KeywordFilter.group_id == msg.chat.id, KeywordFilter.keyword == kw
+        (
+            await session.execute(
+                select(KeywordFilter).where(
+                    KeywordFilter.group_id == msg.chat.id, KeywordFilter.keyword == kw
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for r in rows:
         await session.delete(r)
     await session.commit()
@@ -583,12 +649,16 @@ async def cmd_filters(msg: Message, session: AsyncSession) -> None:
         await msg.answer(t("only_group", lang))
         return
     rows = (
-        await session.execute(
-            select(KeywordFilter)
-            .where(KeywordFilter.group_id == msg.chat.id)
-            .order_by(KeywordFilter.keyword)
+        (
+            await session.execute(
+                select(KeywordFilter)
+                .where(KeywordFilter.group_id == msg.chat.id)
+                .order_by(KeywordFilter.keyword)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not rows:
         await msg.answer(t("filters_empty", lang))
         return
@@ -600,6 +670,7 @@ async def cmd_filters(msg: Message, session: AsyncSession) -> None:
 
 
 # ── W5: goodbye + cleanwelcome ───────────────────────────────────────────────
+
 
 @router.message(Command("setgoodbye"))
 async def cmd_setgoodbye(msg: Message, bot: Bot, session: AsyncSession) -> None:

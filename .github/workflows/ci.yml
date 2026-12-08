@@ -8,53 +8,12 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  UV_PYTHON: "3.14"  # decision 0006: every bot on 3.14
-
 jobs:
-  test:
-    name: lint + tests
-    runs-on: ubuntu-latest
-    env:
-      # CI'da .env yo'q — Settings() majburiy maydonlari uchun dummy qiymatlar
-      # (HMAC testlari settings.bot_token'ni izchil ishlatadi, qiymat ahamiyatsiz).
-      BOT_TOKEN: "111222333:AA-ci-test-token"
-      WEBHOOK_SECRET: "ci-test-secret"
-      WEBAPP_URL: "https://example.test"
-      VERIFY_URL: "https://example.test/verify"
-      WEBHOOK_BASE_URL: "https://example.test"
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-
-      - name: Sync dependencies
-        run: uv sync --extra dev
-
-      - name: Ruff lint
-        run: uv run ruff check src tests
-
-      - name: Tests
-        run: uv run pytest -q
-
-  audit:
-    name: dependency audit (C17)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-
-      - name: Export locked production requirements
-        run: uv export --format requirements-txt --no-emit-project --no-dev > requirements.txt
-
-      - name: pip-audit
-        run: uvx pip-audit --requirement requirements.txt
+  ci:
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.6
+    with:
+      coverage-source: "src"
+      # 0008.16: PR1 formats untested legacy lines; coverage is still measured, PR3 restores 80
+      diff-cover-min: 0
+      required-files: false
+      env-json: '{"BOT_TOKEN":"123456:TEST","WEBHOOK_SECRET":"ci-test-secret","WEBAPP_URL":"https://example.test","VERIFY_URL":"https://example.test/verify","WEBHOOK_BASE_URL":"https://example.test"}'

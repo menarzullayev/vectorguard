@@ -22,15 +22,18 @@ from vectorguard.db.models import Group, Lock
 
 
 def _m(**kw) -> Message:  # type: ignore[no-untyped-def]
-    base = dict(
-        message_id=1, date=datetime.now(UTC), chat=Chat(id=-1, type="supergroup"),
-        from_user=TgUser(id=5, is_bot=False, first_name="U"),
-    )
+    base = {
+        "message_id": 1,
+        "date": datetime.now(UTC),
+        "chat": Chat(id=-1, type="supergroup"),
+        "from_user": TgUser(id=5, is_bot=False, first_name="U"),
+    }
     base.update(kw)
     return Message.model_construct(**base)
 
 
 # ── Aniqlash (sof funksiya) ───────────────────────────────────────────────────
+
 
 def test_detect_sticker_is_media_and_all():
     h = _message_locks(_m(sticker=object()))
@@ -39,14 +42,16 @@ def test_detect_sticker_is_media_and_all():
 
 
 def test_detect_url_and_text():
-    h = _message_locks(_m(text="see http://x.com", entities=[
-        MessageEntity(type="url", offset=4, length=12)]))
+    h = _message_locks(
+        _m(text="see http://x.com", entities=[MessageEntity(type="url", offset=4, length=12)])
+    )
     assert {"url", "text", "all"} <= h and "media" not in h
 
 
 def test_detect_invitelink():
-    h = _message_locks(_m(text="join t.me/+AbCd", entities=[
-        MessageEntity(type="url", offset=5, length=10)]))
+    h = _message_locks(
+        _m(text="join t.me/+AbCd", entities=[MessageEntity(type="url", offset=5, length=10)])
+    )
     assert "invitelink" in h and "url" in h
 
 
@@ -66,6 +71,7 @@ def test_parse_types_valid_unknown():
 
 
 # ── Cache ─────────────────────────────────────────────────────────────────────
+
 
 async def test_lock_cache_loads_and_invalidates(session: AsyncSession):
     gid = -9100
@@ -87,9 +93,13 @@ async def test_lock_cache_defaults_delete(session: AsyncSession):
 
 # ── Enforcement + SkipHandler ─────────────────────────────────────────────────
 
+
 def _live_msg(gid: int, uid: int = 5, **content) -> Message:
-    return _m(chat=Chat(id=gid, type="supergroup"),
-              from_user=TgUser(id=uid, is_bot=False, first_name="U"), **content)
+    return _m(
+        chat=Chat(id=gid, type="supergroup"),
+        from_user=TgUser(id=uid, is_bot=False, first_name="U"),
+        **content,
+    )
 
 
 async def test_no_locks_skips(session: AsyncSession, mock_bot: AsyncMock):
@@ -150,10 +160,14 @@ def test_lock_types_complete():
 
 # ── Verify regressiyalari (W2) ────────────────────────────────────────────────
 
+
 def _cmd_msg(gid: int, text: str = "/stats") -> Message:
-    return _m(chat=Chat(id=gid, type="supergroup"),
-              from_user=TgUser(id=5, is_bot=False, first_name="U"), text=text,
-              entities=[MessageEntity(type="bot_command", offset=0, length=len(text))])
+    return _m(
+        chat=Chat(id=gid, type="supergroup"),
+        from_user=TgUser(id=5, is_bot=False, first_name="U"),
+        text=text,
+        entities=[MessageEntity(type="bot_command", offset=0, length=len(text))],
+    )
 
 
 async def test_text_lock_does_not_touch_commands(session: AsyncSession, mock_bot: AsyncMock):
@@ -187,8 +201,14 @@ async def test_command_lock_deletes_only_no_ban(session: AsyncSession, mock_bot:
 
 def test_invitelink_text_link_detected():
     """MEDIUM regressiya: hyperlink (text_link) ichidagi invite ham aniqlanadi."""
-    h = _message_locks(_m(text="Join us", entities=[
-        MessageEntity(type="text_link", offset=0, length=7, url="https://t.me/+SecretHash")]))
+    h = _message_locks(
+        _m(
+            text="Join us",
+            entities=[
+                MessageEntity(type="text_link", offset=0, length=7, url="https://t.me/+SecretHash")
+            ],
+        )
+    )
     assert "invitelink" in h and "url" in h
 
 
@@ -202,13 +222,13 @@ async def test_lock_no_duplicate_rows(session: AsyncSession, mock_bot: AsyncMock
     from vectorguard.bot.handlers.locks import cmd_lock
 
     gid = -9302
-    mock_bot.get_chat_member = AsyncMock(
-        return_value=SimpleNamespace(status="administrator")
-    )
+    mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))
     msg = SimpleNamespace(
         chat=SimpleNamespace(id=gid, type="supergroup", title="T"),
         from_user=SimpleNamespace(id=1, language_code="en", full_name="A"),
-        text="/lock photo photo video", answer=AsyncMock(), message_id=1,
+        text="/lock photo photo video",
+        answer=AsyncMock(),
+        message_id=1,
     )
     await cmd_lock(msg, mock_bot, session)
     rows = (await session.execute(select(Lock.lock_type).where(Lock.group_id == gid))).all()

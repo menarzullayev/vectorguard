@@ -61,8 +61,10 @@ def _meta(msg: Message) -> engine.Meta:
 def render(verdict: engine.Verdict, lang: str) -> str:
     key = "guest_ad_yes" if verdict.score >= engine.DEFAULT_THRESHOLD else "guest_ad_no"
     reasons = ", ".join(r for r in verdict.reasons if r) or "—"
-    return t(key, lang, score=verdict.score, reasons=html.escape(reasons)) + "\n\n" + t(
-        "guest_disclaimer", lang
+    return (
+        t(key, lang, score=verdict.score, reasons=html.escape(reasons))
+        + "\n\n"
+        + t("guest_disclaimer", lang)
     )
 
 
@@ -80,9 +82,16 @@ async def guest_ad_check(msg: Message, bot: Bot, session: AsyncSession) -> None:
     me = await bot.me()
     kb = None
     if me.username:
-        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
-            text=t("btn_guest_protect", lang), url=add_to_group_url(me.username, "guest"),
-        )]])
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text=t("btn_guest_protect", lang),
+                        url=add_to_group_url(me.username, "guest"),
+                    )
+                ]
+            ]
+        )
     result = InlineQueryResultArticle(
         id="adcheck",
         title=t("guest_title", lang),
@@ -91,5 +100,5 @@ async def guest_ad_check(msg: Message, bot: Bot, session: AsyncSession) -> None:
     )
     try:
         await bot.answer_guest_query(guest_query_id=msg.guest_query_id, result=result)
-    except Exception:  # noqa: BLE001
+    except Exception:
         log.warning("answer_guest_query failed", exc_info=True)

@@ -12,6 +12,7 @@ from vectorguard.services.verification import store_join_request, upsert_group
 
 # ── Engine sozlamalari dialekt bo'yicha ──────────────────────────────────────
 
+
 def test_sqlite_kwargs_no_pool():
     kw = _engine_kwargs("sqlite+aiosqlite:///./x.db")
     assert kw["connect_args"] == {"check_same_thread": False}
@@ -34,6 +35,7 @@ def test_mysql_kwargs_has_pool():
 
 # ── SQLite konkurentlik pragmalari (Rank 2: WAL + busy_timeout + synchronous) ─
 
+
 async def test_sqlite_pragmas_applied(tmp_path):  # type: ignore[no-untyped-def]
     """Yangi SQLite ulanishida WAL + busy_timeout=5000 pragmalari qo'llanadi."""
     from sqlalchemy import text
@@ -49,20 +51,27 @@ async def test_sqlite_pragmas_applied(tmp_path):  # type: ignore[no-untyped-def]
             journal = (await conn.execute(text("PRAGMA journal_mode"))).scalar()
             busy = (await conn.execute(text("PRAGMA busy_timeout"))).scalar()
             sync = (await conn.execute(text("PRAGMA synchronous"))).scalar()
-        assert journal == "wal"   # WAL yoqilgan (parallel yozuv/o'qish)
-        assert busy == 5000       # 5s kutadi, darhol "locked" bermaydi
-        assert sync == 1          # NORMAL (0=OFF,1=NORMAL,2=FULL)
+        assert journal == "wal"  # WAL yoqilgan (parallel yozuv/o'qish)
+        assert busy == 5000  # 5s kutadi, darhol "locked" bermaydi
+        assert sync == 1  # NORMAL (0=OFF,1=NORMAL,2=FULL)
     finally:
         await eng.dispose()
 
 
 # ── Timezone-aware timestamp (Postgres TIMESTAMPTZ mosligi) ──────────────────
 
+
 async def test_created_at_is_timezone_aware(session: AsyncSession):
     await upsert_group(session, chat_id=-100777, title="T")
     await store_join_request(
-        session, group_id=-100777, bot_id=TEST_BOT_ID, user_id=1,
-        username=None, full_name="U", query_id="qtz", nonce="ntz",
+        session,
+        group_id=-100777,
+        bot_id=TEST_BOT_ID,
+        user_id=1,
+        username=None,
+        full_name="U",
+        query_id="qtz",
+        nonce="ntz",
     )
     await session.commit()
     req = (await session.execute(select(JoinRequest))).scalar_one()

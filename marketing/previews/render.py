@@ -32,7 +32,8 @@ LANGS = ["uz", "ru", "en"]
 FPS = 30
 VIDEO_SECONDS = 14.0
 DEFAULT_CHROME = Path(os.environ.get("LOCALAPPDATA", "")) / (
-    "ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-win64/chrome-headless-shell.exe")
+    "ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-win64/chrome-headless-shell.exe"
+)
 PORT = 9334
 
 
@@ -43,9 +44,17 @@ class Browser:
         exe = os.environ.get("CHROME") or str(DEFAULT_CHROME)
         self.profile = tempfile.mkdtemp(prefix="vg-render-")
         self.proc = subprocess.Popen(
-            [exe, f"--remote-debugging-port={PORT}", f"--user-data-dir={self.profile}",
-             "--hide-scrollbars", "--allow-file-access-from-files", "about:blank"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            [
+                exe,
+                f"--remote-debugging-port={PORT}",
+                f"--user-data-dir={self.profile}",
+                "--hide-scrollbars",
+                "--allow-file-access-from-files",
+                "about:blank",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         self.n = 0
 
     async def __aenter__(self) -> Browser:
@@ -54,7 +63,7 @@ class Browser:
                 pages = json.load(urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json/list"))
                 url = next(p["webSocketDebuggerUrl"] for p in pages if p["type"] == "page")
                 break
-            except Exception:  # noqa: BLE001 - browser still starting
+            except Exception:
                 time.sleep(0.1)
         else:
             raise RuntimeError("headless shell did not start")
@@ -79,14 +88,21 @@ class Browser:
                 return msg.get("result", {})
 
     async def eval(self, expr: str) -> object:
-        r = await self.call("Runtime.evaluate", expression=expr, awaitPromise=True, returnByValue=True)
+        r = await self.call(
+            "Runtime.evaluate", expression=expr, awaitPromise=True, returnByValue=True
+        )
         if "exceptionDetails" in r:
             raise RuntimeError(f"JS error: {r['exceptionDetails']}")
         return r.get("result", {}).get("value")
 
     async def open(self, html: Path, width: int, height: int) -> None:
-        await self.call("Emulation.setDeviceMetricsOverride", width=width, height=height,
-                        deviceScaleFactor=3, mobile=True)
+        await self.call(
+            "Emulation.setDeviceMetricsOverride",
+            width=width,
+            height=height,
+            deviceScaleFactor=3,
+            mobile=True,
+        )
         await self.call("Page.navigate", url=html.as_uri())
         for _ in range(200):
             await asyncio.sleep(0.05)
@@ -105,23 +121,41 @@ def page(template: str, data: dict) -> str:
 
 
 def owl_uri() -> str:
-    return "data:image/svg+xml;base64," + base64.b64encode((BRAND / "owl.svg").read_bytes()).decode()
+    return (
+        "data:image/svg+xml;base64," + base64.b64encode((BRAND / "owl.svg").read_bytes()).decode()
+    )
 
 
 async def render_frames(b: Browser, lang: str, copy: dict, stats: dict) -> None:
     out = OUT / lang
     for i, name in enumerate(FRAMES, start=2):
         html = BUILD / f"{lang}-{name}.html"
-        html.write_text(page("frame.html", {"frame": name, "copy": copy[lang], "stats": stats,
-                                            "owl": owl_uri(), "langIndex": LANGS.index(lang)}),
-                        encoding="utf-8")
+        html.write_text(
+            page(
+                "frame.html",
+                {
+                    "frame": name,
+                    "copy": copy[lang],
+                    "stats": stats,
+                    "owl": owl_uri(),
+                    "langIndex": LANGS.index(lang),
+                },
+            ),
+            encoding="utf-8",
+        )
         await b.open(html, 390, 844)
         await b.shot(out / f"{i}-{name}.png")
         print(f"  {lang} {i}-{name}.png")
 
 
 async def render_avatar(b: Browser) -> None:
-    await b.call("Emulation.setDeviceMetricsOverride", width=640, height=640, deviceScaleFactor=1, mobile=False)
+    await b.call(
+        "Emulation.setDeviceMetricsOverride",
+        width=640,
+        height=640,
+        deviceScaleFactor=1,
+        mobile=False,
+    )
     await b.call("Page.navigate", url=(BRAND / "avatar.html").as_uri())
     await asyncio.sleep(1)
     await b.shot(OUT / "avatar.png")
@@ -130,9 +164,17 @@ async def render_avatar(b: Browser) -> None:
 
 async def render_video(b: Browser, lang: str, copy: dict, stats: dict) -> None:
     html = BUILD / f"{lang}-video.html"
-    html.write_text(page("video.html", {"copy": copy[lang], "stats": stats,
-                                        "owlSvg": (BRAND / "owl.svg").read_text(encoding="utf-8")}),
-                    encoding="utf-8")
+    html.write_text(
+        page(
+            "video.html",
+            {
+                "copy": copy[lang],
+                "stats": stats,
+                "owlSvg": (BRAND / "owl.svg").read_text(encoding="utf-8"),
+            },
+        ),
+        encoding="utf-8",
+    )
     await b.open(html, 360, 640)
     seq = BUILD / f"seq-{lang}"
     shutil.rmtree(seq, ignore_errors=True)
@@ -142,9 +184,31 @@ async def render_video(b: Browser, lang: str, copy: dict, stats: dict) -> None:
         await b.eval(f"window.renderAt({k / FPS:.4f})")
         await b.shot(seq / f"{k:04d}.png")
     mp4 = OUT / lang / "1-video.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(seq / "%04d.png"),
-                    "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
-                    "-movflags", "+faststart", "-an", str(mp4)], check=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-framerate",
+            str(FPS),
+            "-i",
+            str(seq / "%04d.png"),
+            "-c:v",
+            "libx264",
+            "-preset",
+            "slow",
+            "-crf",
+            "18",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            "-an",
+            str(mp4),
+        ],
+        check=True,
+    )
     shutil.rmtree(seq, ignore_errors=True)
     print(f"  {lang} 1-video.mp4 ({mp4.stat().st_size // 1024} KB, {total} frames)")
 
@@ -152,9 +216,17 @@ async def render_video(b: Browser, lang: str, copy: dict, stats: dict) -> None:
 async def render_stills(b: Browser, lang: str, copy: dict, stats: dict, times: list[float]) -> None:
     """Single video frames for a quick look (no ffmpeg)."""
     html = BUILD / f"{lang}-video.html"
-    html.write_text(page("video.html", {"copy": copy[lang], "stats": stats,
-                                        "owlSvg": (BRAND / "owl.svg").read_text(encoding="utf-8")}),
-                    encoding="utf-8")
+    html.write_text(
+        page(
+            "video.html",
+            {
+                "copy": copy[lang],
+                "stats": stats,
+                "owlSvg": (BRAND / "owl.svg").read_text(encoding="utf-8"),
+            },
+        ),
+        encoding="utf-8",
+    )
     await b.open(html, 360, 640)
     for t in times:
         await b.eval(f"window.renderAt({t})")
@@ -166,7 +238,9 @@ async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--lang", default=",".join(LANGS))
     ap.add_argument("--only", choices=["frames", "video"])
-    ap.add_argument("--stills", help="comma-separated video times (s) to snapshot instead of rendering")
+    ap.add_argument(
+        "--stills", help="comma-separated video times (s) to snapshot instead of rendering"
+    )
     args = ap.parse_args()
     if args.stills:
         copy = json.loads((HERE / "copy.json").read_text(encoding="utf-8"))
@@ -174,7 +248,9 @@ async def main() -> None:
         BUILD.mkdir(exist_ok=True)
         async with Browser() as b:
             for lang in args.lang.split(","):
-                await render_stills(b, lang, copy, stats, [float(x) for x in args.stills.split(",")])
+                await render_stills(
+                    b, lang, copy, stats, [float(x) for x in args.stills.split(",")]
+                )
         return
     copy = json.loads((HERE / "copy.json").read_text(encoding="utf-8"))
     stats = json.loads((HERE / "stats.json").read_text(encoding="utf-8"))

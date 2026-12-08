@@ -19,7 +19,9 @@ GROUP = Chat(id=-100, type="supergroup")
 
 
 def _msg(chat: Chat, text: str = "salom", user: TgUser = U) -> Message:
-    ents = [MessageEntity(type="bot_command", offset=0, length=len(text))] if text[0] == "/" else None
+    ents = (
+        [MessageEntity(type="bot_command", offset=0, length=len(text))] if text[0] == "/" else None
+    )
     return Message.model_construct(
         message_id=1, date=datetime.now(UTC), chat=chat, from_user=user, text=text, entities=ents
     )
@@ -29,7 +31,7 @@ def _msg(chat: Chat, text: str = "salom", user: TgUser = U) -> Message:
 def _fresh_cache():  # type: ignore[no-untyped-def]
     activity._cache.clear()
     activity._cache_day = None
-    yield
+    return
 
 
 @pytest.fixture
@@ -45,8 +47,9 @@ def factory(session: AsyncSession, monkeypatch: pytest.MonkeyPatch):  # type: ig
 def test_classify_update_kinds():
     dm = Chat(id=7, type="private")
     cb = CallbackQuery.model_construct(id="1", from_user=U, chat_instance="x", message=_msg(GROUP))
-    jr = ChatJoinRequest.model_construct(chat=GROUP, from_user=U, user_chat_id=7,
-                                         date=datetime.now(UTC))
+    jr = ChatJoinRequest.model_construct(
+        chat=GROUP, from_user=U, user_chat_id=7, date=datetime.now(UTC)
+    )
     cases = {
         "private": Update.model_construct(update_id=1, message=_msg(dm)),
         "command": Update.model_construct(update_id=2, message=_msg(GROUP, "/stats")),
@@ -74,32 +77,38 @@ async def test_record_once_per_day(session: AsyncSession, factory):  # type: ign
 async def _seed(session: AsyncSession, rows: list[tuple[int, int, str, int]]) -> None:
     today = activity.today()
     for days_ago, uid, kind, gid in rows:
-        session.add(UserActivity(day=today - timedelta(days=days_ago), user_id=uid, kind=kind,
-                                 group_id=gid))
+        session.add(
+            UserActivity(day=today - timedelta(days=days_ago), user_id=uid, kind=kind, group_id=gid)
+        )
     await session.commit()
 
 
 async def test_summary_windows_and_reach(session: AsyncSession):
-    await _seed(session, [
-        (0, 1, "join", -1),       # bugun
-        (0, 1, "verified", -1),   # o'sha odam — bir marta sanaladi
-        (3, 2, "command", -1),    # 7 kun ichida
-        (20, 3, "private", 0),    # 30 kun ichida
-        (40, 4, "button", -1),    # 30 kundan eski — MAU'ga kirmaydi
-        (1, 5, "seen", -1),       # faqat qamrov
-    ])
+    await _seed(
+        session,
+        [
+            (0, 1, "join", -1),  # bugun
+            (0, 1, "verified", -1),  # o'sha odam — bir marta sanaladi
+            (3, 2, "command", -1),  # 7 kun ichida
+            (20, 3, "private", 0),  # 30 kun ichida
+            (40, 4, "button", -1),  # 30 kundan eski — MAU'ga kirmaydi
+            (1, 5, "seen", -1),  # faqat qamrov
+        ],
+    )
 
     s = await activity.summary(session)
 
     assert (s["dau"], s["wau"], s["mau"]) == (1, 2, 3)
-    assert s["reach_30d"] == 4          # MAU (3) + faqat ko'ringan (1)
-    assert s["total_ever"] == 4         # seen'dan tashqari barcha vaqt
+    assert s["reach_30d"] == 4  # MAU (3) + faqat ko'ringan (1)
+    assert s["total_ever"] == 4  # seen'dan tashqari barcha vaqt
     assert s["by_kind_30d"]["seen"] == 1
 
 
 async def test_summary_per_group_and_top(session: AsyncSession):
-    await _seed(session, [(0, 1, "join", -1), (0, 2, "join", -1), (0, 3, "command", -2),
-                          (0, 4, "private", 0)])
+    await _seed(
+        session,
+        [(0, 1, "join", -1), (0, 2, "join", -1), (0, 3, "command", -2), (0, 4, "private", 0)],
+    )
 
     assert (await activity.summary(session, group_id=-1))["mau"] == 2
     assert await activity.top_groups(session) == [(-1, 2), (-2, 1)]  # shaxsiy chat (0) yo'q
@@ -119,8 +128,12 @@ async def test_middleware_skips_bots_and_never_blocks(monkeypatch: pytest.Monkey
     mw = ActivityMiddleware()
 
     bot_user = TgUser(id=9, is_bot=True, first_name="B")
-    assert await mw(handler, Update.model_construct(update_id=1, message=_msg(GROUP, "x", bot_user)),
-                    {}) == "ok"
+    assert (
+        await mw(
+            handler, Update.model_construct(update_id=1, message=_msg(GROUP, "x", bot_user)), {}
+        )
+        == "ok"
+    )
     rec.assert_not_awaited()  # botlar sanalmaydi
 
     assert await mw(handler, Update.model_construct(update_id=2, message=_msg(GROUP)), {}) == "ok"

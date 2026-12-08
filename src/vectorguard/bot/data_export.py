@@ -28,40 +28,62 @@ SCHEMA_VERSION = "1.0"
 
 # Xulosa yorliqlari (uz/ru/en) — category → label.
 _LABELS: dict[str, dict[str, str]] = {
-    "title":     {"uz": "VectorGuard — ma'lumot eksporti xulosasi",
-                  "ru": "VectorGuard — сводка выгрузки данных",
-                  "en": "VectorGuard — data export summary"},
+    "title": {
+        "uz": "VectorGuard — ma'lumot eksporti xulosasi",
+        "ru": "VectorGuard — сводка выгрузки данных",
+        "en": "VectorGuard — data export summary",
+    },
     "generated": {"uz": "Yaratildi", "ru": "Создано", "en": "Generated"},
-    "account":   {"uz": "Hisob", "ru": "Аккаунт", "en": "Account"},
-    "lang":      {"uz": "til", "ru": "язык", "en": "language"},
-    "created":   {"uz": "yaratilgan", "ru": "создан", "en": "created"},
-    "join":      {"uz": "Qo'shilish so'rovlari", "ru": "Заявки на вступление",
-                  "en": "Join requests"},
-    "warn_recv": {"uz": "Olingan ogohlantirishlar", "ru": "Полученные предупреждения",
-                  "en": "Warnings received"},
-    "warn_iss":  {"uz": "Berilgan ogohlantirishlar", "ru": "Выданные предупреждения",
-                  "en": "Warnings issued"},
-    "active":    {"uz": "faol", "ru": "активн.", "en": "active"},
-    "approvals": {"uz": "Oq ro'yxatdagi guruhlar", "ru": "Группы в белом списке",
-                  "en": "Whitelisted in groups"},
-    "feds_own":  {"uz": "Egalik qilinadigan federatsiyalar", "ru": "Ваши федерации",
-                  "en": "Federations owned"},
-    "fed_admin": {"uz": "Fed-admin rollari", "ru": "Роли fed-админа",
-                  "en": "Fed-admin roles"},
-    "fban_recv": {"uz": "Olingan fed-banlar", "ru": "Полученные fed-баны",
-                  "en": "Fed-bans received"},
-    "fban_iss":  {"uz": "Berilgan fed-banlar", "ru": "Выданные fed-баны",
-                  "en": "Fed-bans issued"},
-    "modlog":    {"uz": "Moderatsiya jurnali yozuvlari", "ru": "Записи журнала модерации",
-                  "en": "Moderation-log entries"},
-    "groups":    {"uz": "Bot qo'shilgan guruhlar", "ru": "Группы, куда вы добавили бота",
-                  "en": "Groups where you added the bot"},
-    "note":      {"uz": "To'liq mashina-o'qishbop ma'lumot biriktirilgan JSON'da. "
-                        "Shaxsiy ma'lumotlaringizni o'chirish uchun /forgetme.",
-                  "ru": "Полные машиночитаемые данные — в приложенном JSON. "
-                        "Чтобы удалить персональные данные, выполните /forgetme.",
-                  "en": "Full machine-readable data is in the attached JSON. "
-                        "To delete your personal data, run /forgetme."},
+    "account": {"uz": "Hisob", "ru": "Аккаунт", "en": "Account"},
+    "lang": {"uz": "til", "ru": "язык", "en": "language"},
+    "created": {"uz": "yaratilgan", "ru": "создан", "en": "created"},
+    "join": {"uz": "Qo'shilish so'rovlari", "ru": "Заявки на вступление", "en": "Join requests"},
+    "warn_recv": {
+        "uz": "Olingan ogohlantirishlar",
+        "ru": "Полученные предупреждения",
+        "en": "Warnings received",
+    },
+    "warn_iss": {
+        "uz": "Berilgan ogohlantirishlar",
+        "ru": "Выданные предупреждения",
+        "en": "Warnings issued",
+    },
+    "active": {"uz": "faol", "ru": "активн.", "en": "active"},
+    "approvals": {
+        "uz": "Oq ro'yxatdagi guruhlar",
+        "ru": "Группы в белом списке",
+        "en": "Whitelisted in groups",
+    },
+    "feds_own": {
+        "uz": "Egalik qilinadigan federatsiyalar",
+        "ru": "Ваши федерации",
+        "en": "Federations owned",
+    },
+    "fed_admin": {"uz": "Fed-admin rollari", "ru": "Роли fed-админа", "en": "Fed-admin roles"},
+    "fban_recv": {
+        "uz": "Olingan fed-banlar",
+        "ru": "Полученные fed-баны",
+        "en": "Fed-bans received",
+    },
+    "fban_iss": {"uz": "Berilgan fed-banlar", "ru": "Выданные fed-баны", "en": "Fed-bans issued"},
+    "modlog": {
+        "uz": "Moderatsiya jurnali yozuvlari",
+        "ru": "Записи журнала модерации",
+        "en": "Moderation-log entries",
+    },
+    "groups": {
+        "uz": "Bot qo'shilgan guruhlar",
+        "ru": "Группы, куда вы добавили бота",
+        "en": "Groups where you added the bot",
+    },
+    "note": {
+        "uz": "To'liq mashina-o'qishbop ma'lumot biriktirilgan JSON'da. "
+        "Shaxsiy ma'lumotlaringizni o'chirish uchun /forgetme.",
+        "ru": "Полные машиночитаемые данные — в приложенном JSON. "
+        "Чтобы удалить персональные данные, выполните /forgetme.",
+        "en": "Full machine-readable data is in the attached JSON. "
+        "To delete your personal data, run /forgetme.",
+    },
 }
 
 
@@ -85,38 +107,72 @@ async def build_export(
     """Foydalanuvchining barcha shaxsiy ma'lumotini (JSON dict, inson-xulosa) qaytaradi."""
     # ── xom qatorlar ─────────────────────────────────────────────────────────
     user = await session.get(User, uid)
-    jrs = (await session.execute(
-        select(JoinRequest).where(JoinRequest.user_id == uid)
-        .order_by(JoinRequest.created_at)
-    )).scalars().all()
-    warns_recv = (await session.execute(
-        select(Warn).where(Warn.user_id == uid).order_by(Warn.created_at)
-    )).scalars().all()
-    warns_iss = (await session.execute(
-        select(Warn).where(Warn.admin_id == uid).order_by(Warn.created_at)
-    )).scalars().all()
-    approvals = (await session.execute(
-        select(ApprovedUser).where(ApprovedUser.user_id == uid)
-    )).scalars().all()
-    feds_owned = (await session.execute(
-        select(Federation).where(Federation.owner_user_id == uid)
-    )).scalars().all()
-    fed_admin = (await session.execute(
-        select(FedAdmin).where(FedAdmin.user_id == uid)
-    )).scalars().all()
-    fban_recv = (await session.execute(
-        select(FedBan).where(FedBan.user_id == uid).order_by(FedBan.created_at)
-    )).scalars().all()
-    fban_iss = (await session.execute(
-        select(FedBan).where(FedBan.banned_by == uid).order_by(FedBan.created_at)
-    )).scalars().all()
-    modlogs = (await session.execute(
-        select(ModLog).where(or_(ModLog.target_id == uid, ModLog.actor_id == uid))
-        .order_by(ModLog.created_at)
-    )).scalars().all()
-    groups_owned = (await session.execute(
-        select(Group).where(Group.owner_user_id == uid)
-    )).scalars().all()
+    jrs = (
+        (
+            await session.execute(
+                select(JoinRequest)
+                .where(JoinRequest.user_id == uid)
+                .order_by(JoinRequest.created_at)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    warns_recv = (
+        (await session.execute(select(Warn).where(Warn.user_id == uid).order_by(Warn.created_at)))
+        .scalars()
+        .all()
+    )
+    warns_iss = (
+        (await session.execute(select(Warn).where(Warn.admin_id == uid).order_by(Warn.created_at)))
+        .scalars()
+        .all()
+    )
+    approvals = (
+        (await session.execute(select(ApprovedUser).where(ApprovedUser.user_id == uid)))
+        .scalars()
+        .all()
+    )
+    feds_owned = (
+        (await session.execute(select(Federation).where(Federation.owner_user_id == uid)))
+        .scalars()
+        .all()
+    )
+    fed_admin = (
+        (await session.execute(select(FedAdmin).where(FedAdmin.user_id == uid))).scalars().all()
+    )
+    fban_recv = (
+        (
+            await session.execute(
+                select(FedBan).where(FedBan.user_id == uid).order_by(FedBan.created_at)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    fban_iss = (
+        (
+            await session.execute(
+                select(FedBan).where(FedBan.banned_by == uid).order_by(FedBan.created_at)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    modlogs = (
+        (
+            await session.execute(
+                select(ModLog)
+                .where(or_(ModLog.target_id == uid, ModLog.actor_id == uid))
+                .order_by(ModLog.created_at)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    groups_owned = (
+        (await session.execute(select(Group).where(Group.owner_user_id == uid))).scalars().all()
+    )
 
     # ── nom yechish (guruh + fed) — Rose'dan farqli, o'qishbop ────────────────
     gids: set[int] = set()
@@ -130,10 +186,10 @@ async def build_export(
         gids.add(m.group_id)
     gtitle: dict[int, str] = {}
     if gids:
-        rows = (await session.execute(
-            select(Group.id, Group.title).where(Group.id.in_(gids))
-        )).all()
-        gtitle = {gid: title for gid, title in rows}
+        rows = (
+            await session.execute(select(Group.id, Group.title).where(Group.id.in_(gids)))
+        ).all()
+        gtitle = dict(rows)
 
     fids: set[str] = set()
     for fa in fed_admin:
@@ -143,9 +199,11 @@ async def build_export(
     fname: dict[str, str] = {f.id: f.name for f in feds_owned}
     missing_fids = fids - set(fname)
     if missing_fids:
-        rows = (await session.execute(
-            select(Federation.id, Federation.name).where(Federation.id.in_(missing_fids))
-        )).all()
+        rows = (
+            await session.execute(
+                select(Federation.id, Federation.name).where(Federation.id.in_(missing_fids))
+            )
+        ).all()
         for fid, nm in rows:
             fname[fid] = nm
 
@@ -194,16 +252,24 @@ async def build_export(
         ],
         "warnings_received": [
             {
-                "id": w.id, "group_id": w.group_id, "group_title": g(w.group_id),
-                "admin_id": w.admin_id, "reason": w.reason, "active": w.active,
+                "id": w.id,
+                "group_id": w.group_id,
+                "group_title": g(w.group_id),
+                "admin_id": w.admin_id,
+                "reason": w.reason,
+                "active": w.active,
                 "created_at": _iso(w.created_at),
             }
             for w in warns_recv
         ],
         "warnings_issued": [
             {
-                "id": w.id, "group_id": w.group_id, "group_title": g(w.group_id),
-                "target_user_id": w.user_id, "reason": w.reason, "active": w.active,
+                "id": w.id,
+                "group_id": w.group_id,
+                "group_title": g(w.group_id),
+                "target_user_id": w.user_id,
+                "reason": w.reason,
+                "active": w.active,
                 "created_at": _iso(w.created_at),
             }
             for w in warns_iss
@@ -214,8 +280,11 @@ async def build_export(
         ],
         "federations_owned": [
             {
-                "fed_id": fd.id, "name": fd.name, "owner_user_id": fd.owner_user_id,
-                "log_chat_id": fd.log_chat_id, "created_at": _iso(fd.created_at),
+                "fed_id": fd.id,
+                "name": fd.name,
+                "owner_user_id": fd.owner_user_id,
+                "log_chat_id": fd.log_chat_id,
+                "created_at": _iso(fd.created_at),
             }
             for fd in feds_owned
         ],
@@ -225,28 +294,42 @@ async def build_export(
         ],
         "fed_bans_received": [
             {
-                "id": fb.id, "fed_id": fb.fed_id, "fed_name": f(fb.fed_id),
-                "reason": fb.reason, "banned_by": fb.banned_by,
+                "id": fb.id,
+                "fed_id": fb.fed_id,
+                "fed_name": f(fb.fed_id),
+                "reason": fb.reason,
+                "banned_by": fb.banned_by,
                 "created_at": _iso(fb.created_at),
             }
             for fb in fban_recv
         ],
         "fed_bans_issued": [
             {
-                "id": fb.id, "fed_id": fb.fed_id, "fed_name": f(fb.fed_id),
-                "target_user_id": fb.user_id, "reason": fb.reason,
-                "banned_by": fb.banned_by, "created_at": _iso(fb.created_at),
+                "id": fb.id,
+                "fed_id": fb.fed_id,
+                "fed_name": f(fb.fed_id),
+                "target_user_id": fb.user_id,
+                "reason": fb.reason,
+                "banned_by": fb.banned_by,
+                "created_at": _iso(fb.created_at),
             }
             for fb in fban_iss
         ],
         "mod_logs": [
             {
-                "id": m.id, "group_id": m.group_id, "group_title": g(m.group_id),
-                "action": m.action, "reason": m.reason,
-                "target_id": m.target_id, "actor_id": m.actor_id,
+                "id": m.id,
+                "group_id": m.group_id,
+                "group_title": g(m.group_id),
+                "action": m.action,
+                "reason": m.reason,
+                "target_id": m.target_id,
+                "actor_id": m.actor_id,
                 "role": (
-                    "both" if (m.target_id == uid and m.actor_id == uid)
-                    else "target" if m.target_id == uid else "actor"
+                    "both"
+                    if (m.target_id == uid and m.actor_id == uid)
+                    else "target"
+                    if m.target_id == uid
+                    else "actor"
                 ),
                 "created_at": _iso(m.created_at),
             }
@@ -254,7 +337,8 @@ async def build_export(
         ],
         "groups_with_bot": [
             {
-                "group_id": gr.id, "group_title": gr.title,
+                "group_id": gr.id,
+                "group_title": gr.title,
                 "owner_user_id": gr.owner_user_id,
                 "settings": {
                     "tier": gr.tier,
@@ -281,9 +365,11 @@ async def build_export(
     title, note = _lbl("title", lang), _lbl("note", lang)
     # (label, value) juftliklari — plain va rich bir manbadan
     items: list[tuple[str, str]] = [
-        (_lbl("account", lang),
-         f"{_lbl('lang', lang)}={ident['language'] or '—'}, "
-         f"{_lbl('created', lang)} {ident['created_at'] or '—'}"),
+        (
+            _lbl("account", lang),
+            f"{_lbl('lang', lang)}={ident['language'] or '—'}, "
+            f"{_lbl('created', lang)} {ident['created_at'] or '—'}",
+        ),
         (_lbl("join", lang), f"{len(jrs)} ({approved_jr} ✓)"),
         (_lbl("warn_recv", lang), f"{len(warns_recv)} ({active_recv} {_lbl('active', lang)})"),
         (_lbl("warn_iss", lang), str(len(warns_iss))),
@@ -295,20 +381,19 @@ async def build_export(
         (_lbl("modlog", lang), str(len(modlogs))),
         (_lbl("groups", lang), str(len(groups_owned))),
     ]
-    plain = "\n".join([
-        f"{title} — {name} ({uid})",
-        f"{_lbl('generated', lang)}: {gen}",
-        "",
-        *[f"• {lbl}: {val}" for lbl, val in items],
-        "",
-        note,
-    ])
+    plain = "\n".join(
+        [
+            f"{title} — {name} ({uid})",
+            f"{_lbl('generated', lang)}: {gen}",
+            "",
+            *[f"• {lbl}: {val}" for lbl, val in items],
+            "",
+            note,
+        ]
+    )
     # rich HTML — chartup ikon + sarlavha + tartibli ro'yxat (qolgan bo'limlar bilan izchil)
     lis = "".join(f"<li><b>{lbl}:</b> {val}</li>" for lbl, val in items)
     html_summary = (
-        f"<h4>{ce('chartup')} {title}</h4>"
-        f"<p>{name} ({uid}) — {gen}</p>"
-        f"<ul>{lis}</ul>"
-        f"<p>{note}</p>"
+        f"<h4>{ce('chartup')} {title}</h4><p>{name} ({uid}) — {gen}</p><ul>{lis}</ul><p>{note}</p>"
     )
     return data, plain, html_summary

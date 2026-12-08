@@ -78,10 +78,16 @@ _FORGIVEN_TTL = 5
 
 # ── Konfiguratsiya + model keshi ─────────────────────────────────────────────
 
+
 class _Config:
     def __init__(
-        self, enabled: bool, action: str, threshold: int, grace: int,
-        model: engine.AdModel | None, branding: bool = True,
+        self,
+        enabled: bool,
+        action: str,
+        threshold: int,
+        grace: int,
+        model: engine.AdModel | None,
+        branding: bool = True,
     ) -> None:
         self.enabled = enabled
         self.branding = branding
@@ -155,7 +161,7 @@ _MAX_CTX = 500
 
 
 class _AdCtx:
-    __slots__ = ("text", "user_id", "name", "reason", "task", "warn_msg")
+    __slots__ = ("name", "reason", "task", "text", "user_id", "warn_msg")
 
     def __init__(self, text: str, user_id: int, name: str, reason: str = "") -> None:
         self.text = text
@@ -201,6 +207,7 @@ async def cancel_tasks() -> None:
 
 # ── Yordamchilar ─────────────────────────────────────────────────────────────
 
+
 def _meta(msg: Message, *, is_new: bool) -> engine.Meta:
     ents = list(msg.entities or []) + list(msg.caption_entities or [])
     return engine.Meta(
@@ -244,15 +251,15 @@ async def _message_exists(bot: Bot, chat_id: int, msg_id: int) -> bool | None:
     except TelegramBadRequest as e:
         d = str(e).upper()
         if "MESSAGE_ID_INVALID" in d or "MESSAGE TO REACT NOT FOUND" in d:
-            return False        # foydalanuvchi o'chirgan
+            return False  # foydalanuvchi o'chirgan
         if "REACTION_EMPTY" in d or "REACTION_INVALID" in d:
-            return True         # xabar bor (faqat reaksiya rad etildi)
+            return True  # xabar bor (faqat reaksiya rad etildi)
         log.warning("antiad probe kutilmagan javob: %s", e)
         return None
-    except Exception as e:  # noqa: BLE001 — tarmoq va b.
+    except Exception as e:
         log.warning("antiad probe xato: %s", e)
         return None
-    return True                 # ok:true → xabar bor
+    return True  # ok:true → xabar bor
 
 
 async def _enforced_text(bot: Bot, lang: str, uid: int, name: str, branding: bool) -> str:
@@ -266,8 +273,14 @@ async def _enforced_text(bot: Bot, lang: str, uid: int, name: str, branding: boo
 
 
 async def _apply_ad_action(
-    chat_msg: Message, bot: Bot, session: AsyncSession, lang: str,
-    action: str, reason: str, uid: int, name: str,
+    chat_msg: Message,
+    bot: Bot,
+    session: AsyncSession,
+    lang: str,
+    action: str,
+    reason: str,
+    uid: int,
+    name: str,
 ) -> None:
     """Xabar ALLAQACHON o'chirilgan; bu — a'zoga nisbatan harakat.
 
@@ -293,8 +306,14 @@ async def _apply_ad_action(
 
 
 async def _grace_task(
-    msg: Message, bot: Bot, warn_msg: Notice | Message, lang: str,
-    action: str, grace: int, reason: str, branding: bool = False,
+    msg: Message,
+    bot: Bot,
+    warn_msg: Notice | Message,
+    lang: str,
+    action: str,
+    grace: int,
+    reason: str,
+    branding: bool = False,
 ) -> None:
     """Muhlatdan keyin: o'zi o'chirgan bo'lsa kechiramiz, aks holda o'chirib jazolaymiz."""
     key = (msg.chat.id, msg.message_id)
@@ -312,9 +331,7 @@ async def _grace_task(
             _ad_ctx.pop((msg.chat.id, msg.message_id), None)
             async with async_session_factory() as session:
                 if msg.from_user is not None:
-                    await _log(
-                        session, msg.chat.id, 0, msg.from_user.id, "ad_selfdel", reason
-                    )
+                    await _log(session, msg.chat.id, 0, msg.from_user.id, "ad_selfdel", reason)
             return
 
         if exists is None:
@@ -344,7 +361,8 @@ async def _grace_task(
                 await warn_msg.delete()
             with contextlib.suppress(Exception):
                 await bot.send_message(
-                    msg.chat.id, enforced,
+                    msg.chat.id,
+                    enforced,
                     reply_markup=antiad_undo_keyboard(msg.message_id, lang),
                 )
         else:
@@ -354,13 +372,14 @@ async def _grace_task(
                 )
     except asyncio.CancelledError:  # shutdown yoki admin tugmasi bosildi
         raise
-    except Exception:  # noqa: BLE001
+    except Exception:
         log.exception("antiad grace task xatosi")
     finally:
         _pending.discard(key)
 
 
 # ── Skaner ───────────────────────────────────────────────────────────────────
+
 
 # "/" dekorator filtri OLIB TASHLANDI (filters.scan bilan bir xil sabab) + TAHRIR qilingan
 # xabarlar ham skanerlanadi (post qilib, keyin reklamaga tahrirlash teshigini yopadi).
@@ -418,12 +437,14 @@ async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
         # Ephemeral: ogohlantirishni faqat muallif ko'radi (chat toza, FP'da ochiq
         # sharmandalik yo'q). Ephemeral bo'lmasa — eski oqim: admin tugmalari bilan ochiq.
         warn_msg = await send_notice(
-            bot, msg.chat.id, uid,
+            bot,
+            msg.chat.id,
+            uid,
             t("antiad_warning", lang, user=_mention(uid, name), sec=cfg.grace),
             reply_to=msg.message_id,
             public_markup=antiad_keyboard(msg.message_id, lang),
         )
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         # Ogohlantirish yubora olmadik (bot yozish huquqisiz / flood-wait / topic yopiq).
         # Reklamani JIMGINA o'tkazib yubormaymiz: xabarni o'chirib, harakatni qo'llaymiz
         # (grace'ning ma'nosi yo'q — foydalanuvchi ogohlantirishni ko'rmadi, shuning
@@ -456,6 +477,7 @@ async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
 # format `xx:<guruh_id>`), shuning uchun PanelAuthMiddleware gate QILMAYDI —
 # admin tekshiruvi shu yerda, HAR bosishda.
 
+
 async def _cb_guard(query: CallbackQuery, bot: Bot, session: AsyncSession) -> str | None:
     """Guruh admini ekanini tekshiradi. OK → lang, aks holda None (+ alert)."""
     if not isinstance(query.message, Message) or query.from_user is None:
@@ -479,11 +501,7 @@ def _cb_ad_id(data: str) -> int | None:
 async def _add_ctx_sample(
     session: AsyncSession, chat_id: int, ctx: _AdCtx, actor: int, *, is_spam: bool
 ) -> None:
-    session.add(
-        SpamSample(
-            group_id=chat_id, text=ctx.text[:1000], is_spam=is_spam, added_by=actor
-        )
-    )
+    session.add(SpamSample(group_id=chat_id, text=ctx.text[:1000], is_spam=is_spam, added_by=actor))
     await session.commit()
     antiad_cache.invalidate(chat_id)  # model qayta o'rgatilsin
 
@@ -542,7 +560,14 @@ async def cb_ad_ham(query: CallbackQuery, bot: Bot, session: AsyncSession) -> No
     _pending.discard((chat_id, ad_id))  # type: ignore[arg-type]
 
     await _add_ctx_sample(session, chat_id, ctx, query.from_user.id, is_spam=False)
-    await _log(session, chat_id, query.from_user.id, ctx.user_id, "ad_dismissed", _fp_reason("admin: not ad", ctx))
+    await _log(
+        session,
+        chat_id,
+        query.from_user.id,
+        ctx.user_id,
+        "ad_dismissed",
+        _fp_reason("admin: not ad", ctx),
+    )
 
     with contextlib.suppress(Exception):
         await query.message.delete()  # type: ignore[union-attr]
@@ -586,15 +611,17 @@ async def cb_ad_undo(query: CallbackQuery, bot: Bot, session: AsyncSession) -> N
         )
     ).scalar_one_or_none()
     res = (
-        await session.execute(
-            update(Warn).where(Warn.id == last_id).values(active=False)
-        )
+        await session.execute(update(Warn).where(Warn.id == last_id).values(active=False))
         if last_id is not None
         else None
     )
     await session.commit()
     await _log(
-        session, chat_id, query.from_user.id, ctx.user_id, "ad_undo",
+        session,
+        chat_id,
+        query.from_user.id,
+        ctx.user_id,
+        "ad_undo",
         _fp_reason("admin: false positive", ctx),
     )
 
@@ -609,6 +636,7 @@ async def cb_ad_undo(query: CallbackQuery, bot: Bot, session: AsyncSession) -> N
 
 
 # ── Buyruqlar ────────────────────────────────────────────────────────────────
+
 
 @router.message(Command("antiad"))
 async def cmd_antiad(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -678,9 +706,7 @@ async def cmd_antiadgrace(msg: Message, bot: Bot, session: AsyncSession) -> None
     await msg.answer(t("antiad_grace_set", lang, sec=int(raw)))
 
 
-async def _add_sample(
-    msg: Message, bot: Bot, session: AsyncSession, *, is_spam: bool
-) -> None:
+async def _add_sample(msg: Message, bot: Bot, session: AsyncSession, *, is_spam: bool) -> None:
     """Reply qilingan xabarni o'quv namunasi sifatida saqlaydi."""
     g = await _guard(msg, bot, session)
     if not g:
@@ -708,11 +734,7 @@ async def _add_sample(
         await msg.answer(t("antiad_target_admin", lang))
         return
 
-    session.add(
-        SpamSample(
-            group_id=msg.chat.id, text=text[:1000], is_spam=is_spam, added_by=actor
-        )
-    )
+    session.add(SpamSample(group_id=msg.chat.id, text=text[:1000], is_spam=is_spam, added_by=actor))
     await session.commit()
     antiad_cache.invalidate(msg.chat.id)
 
@@ -723,8 +745,14 @@ async def _add_sample(
             await bot.delete_message(msg.chat.id, target.message_id)
         if target.from_user is not None:
             await _apply_ad_action(
-                target, bot, session, lang, cfg.action, "ad:admin",
-                target.from_user.id, target.from_user.full_name,
+                target,
+                bot,
+                session,
+                lang,
+                cfg.action,
+                "ad:admin",
+                target.from_user.id,
+                target.from_user.full_name,
             )
     await msg.answer(t("antiad_sample_spam" if is_spam else "antiad_sample_ham", lang))
 
@@ -760,8 +788,10 @@ async def cmd_antiadtest(msg: Message, bot: Bot, session: AsyncSession) -> None:
     v = engine.evaluate(text, _meta(target, is_new=is_new), cfg.model)
     await msg.answer(
         t(
-            "antiad_test", lang,
-            score=v.score, threshold=cfg.threshold,
+            "antiad_test",
+            lang,
+            score=v.score,
+            threshold=cfg.threshold,
             verdict=t("antiad_is_ad" if v.score >= cfg.threshold else "antiad_is_clean", lang),
             reasons=", ".join(v.reasons) or "—",
         )
@@ -787,25 +817,35 @@ async def cmd_antiadstats(msg: Message, bot: Bot, session: AsyncSession) -> None
     await reply_private(
         msg,
         t(
-            "antiad_stats", lang,
+            "antiad_stats",
+            lang,
             state=t("antiad_on_short" if cfg.enabled else "antiad_off_short", lang),
-            level=cfg.threshold, mode=cfg.action, sec=cfg.grace,
-            spam=spam_n, ham=ham_n,
-            model=t("antiad_model_on" if cfg.model else "antiad_model_off", lang,
-                    need_spam=engine.MIN_SPAM_SAMPLES, need_ham=engine.MIN_HAM_SAMPLES),
-        )
+            level=cfg.threshold,
+            mode=cfg.action,
+            sec=cfg.grace,
+            spam=spam_n,
+            ham=ham_n,
+            model=t(
+                "antiad_model_on" if cfg.model else "antiad_model_off",
+                lang,
+                need_spam=engine.MIN_SPAM_SAMPLES,
+                need_ham=engine.MIN_HAM_SAMPLES,
+            ),
+        ),
     )
 
 
 # ── Kanal oq ro'yxati (antiad/link/lock istisnosi) ──────────────────────────────
+
 
 async def _resolve_channel(msg: Message, bot: Bot) -> tuple[int, str | None] | None:
     """Reply qilingan kanal-post/forward YOKI @username/id argumentidan (id, title)."""
     if msg.reply_to_message is not None:
         cid = origin_channel_id(msg.reply_to_message)
         if cid is not None:
-            rc = (getattr(msg.reply_to_message, "sender_chat", None)
-                  or getattr(msg.reply_to_message, "forward_from_chat", None))
+            rc = getattr(msg.reply_to_message, "sender_chat", None) or getattr(
+                msg.reply_to_message, "forward_from_chat", None
+            )
             return cid, (getattr(rc, "title", None) if rc else None)
     parts = (msg.text or "").split(maxsplit=1)
     if len(parts) > 1:

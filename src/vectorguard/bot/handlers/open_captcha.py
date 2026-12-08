@@ -60,9 +60,11 @@ def _question() -> tuple[int, str, list[int]]:
 
 
 def _keyboard(req_id: int, opts: list[int]) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text=str(o), callback_data=f"oc:{req_id}:{o}") for o in opts
-    ]])
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=str(o), callback_data=f"oc:{req_id}:{o}") for o in opts]
+        ]
+    )
 
 
 def _mention(user_id: int, name: str) -> str:
@@ -72,12 +74,14 @@ def _mention(user_id: int, name: str) -> str:
 async def _recent_flow(session: AsyncSession, chat_id: int, user_id: int) -> bool:
     since = datetime.now(UTC) - _RECENT_FLOW
     row = await session.execute(
-        select(JoinRequest.id).where(
+        select(JoinRequest.id)
+        .where(
             JoinRequest.group_id == chat_id,
             JoinRequest.user_id == user_id,
             JoinRequest.source != "open",
             JoinRequest.created_at >= since,
-        ).limit(1)
+        )
+        .limit(1)
     )
     return row.first() is not None
 
@@ -90,7 +94,11 @@ async def maybe_challenge(event: ChatMemberUpdated, bot: Bot, session: AsyncSess
     if group is None or not group.open_captcha:
         return False
     actor = event.from_user
-    if actor is not None and actor.id != user.id and await admin_cache.is_admin(bot, chat_id, actor.id):
+    if (
+        actor is not None
+        and actor.id != user.id
+        and await admin_cache.is_admin(bot, chat_id, actor.id)
+    ):
         return False  # admin o'zi qo'shgan
     if user.id in await approved_cache.get(session, chat_id):
         return False
@@ -107,8 +115,15 @@ async def start_challenge(bot: Bot, session: AsyncSession, group: Group, user: U
 
     ans, question, opts = _question()
     req = await store_join_request(
-        session, group_id=chat_id, bot_id=bot.id, user_id=user.id, username=user.username,
-        full_name=user.full_name, query_id=None, nonce=new_nonce(), challenge_answer=ans,
+        session,
+        group_id=chat_id,
+        bot_id=bot.id,
+        user_id=user.id,
+        username=user.username,
+        full_name=user.full_name,
+        query_id=None,
+        nonce=new_nonce(),
+        challenge_answer=ans,
         source="open",
     )
     await session.commit()
@@ -116,13 +131,18 @@ async def start_challenge(bot: Bot, session: AsyncSession, group: Group, user: U
     try:
         sent = await bot.send_message(
             chat_id,
-            t("oc_challenge", lang, user=_mention(user.id, user.full_name), q=question,
-              min=effective_timeout_min(group)),
+            t(
+                "oc_challenge",
+                lang,
+                user=_mention(user.id, user.full_name),
+                q=question,
+                min=effective_timeout_min(group),
+            ),
             reply_markup=_keyboard(req.id, opts),
         )
         req.captcha_msg_id = sent.message_id
         await session.commit()
-    except Exception:  # noqa: BLE001 — yozolmasa: mute qaytariladi, foydalanuvchi qamalib qolmasin
+    except Exception:
         log.warning("open captcha send failed chat=%s", chat_id, exc_info=True)
         await restrict_member(bot.id, chat_id, user.id, can_send=True)
         await resolve_request(session, req, status="declined")
@@ -166,10 +186,18 @@ async def cb_open_captcha(query: CallbackQuery, bot: Bot, session: AsyncSession)
         from vectorguard.api.verify import deliver_welcome
 
         u = query.from_user
-        await deliver_welcome(bot.id, req.group_id, {
-            "id": u.id, "first_name": u.first_name, "last_name": u.last_name,
-            "username": u.username, "language_code": u.language_code,
-        }, await session.get(Group, req.group_id))
+        await deliver_welcome(
+            bot.id,
+            req.group_id,
+            {
+                "id": u.id,
+                "first_name": u.first_name,
+                "last_name": u.last_name,
+                "username": u.username,
+                "language_code": u.language_code,
+            },
+            await session.get(Group, req.group_id),
+        )
         await session.commit()
         return
 
@@ -191,9 +219,15 @@ async def cb_open_captcha(query: CallbackQuery, bot: Bot, session: AsyncSession)
     await session.commit()
     with contextlib.suppress(Exception):
         await bot.edit_message_text(
-            t("oc_challenge", lang, user=_mention(req.user_id, req.full_name), q=question,
-              min=effective_timeout_min(await session.get(Group, req.group_id))),
-            chat_id=req.group_id, message_id=req.captcha_msg_id,
+            t(
+                "oc_challenge",
+                lang,
+                user=_mention(req.user_id, req.full_name),
+                q=question,
+                min=effective_timeout_min(await session.get(Group, req.group_id)),
+            ),
+            chat_id=req.group_id,
+            message_id=req.captcha_msg_id,
             reply_markup=_keyboard(req.id, opts),
         )
     await query.answer(t("oc_wrong", lang, left=MAX_WRONG - n), show_alert=True)

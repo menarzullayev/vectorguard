@@ -22,6 +22,7 @@ GID = -1002999
 
 # ── Service helperlar (mock bot) ──────────────────────────────────────────────
 
+
 async def test_promote_no_self_escalation(mock_bot: AsyncMock):
     assert await promote_member(TEST_BOT_ID, GID, 42) is True
     kw = mock_bot.promote_chat_member.await_args.kwargs
@@ -61,6 +62,7 @@ async def test_helpers_return_false_when_bot_missing():
 
 # ── Per-group warn config ─────────────────────────────────────────────────────
 
+
 async def test_warn_cfg_falls_back_to_global(session: AsyncSession):
     session.add(Group(id=GID, title="G"))
     await session.commit()
@@ -78,6 +80,7 @@ async def test_warn_cfg_per_group_override(session: AsyncSession):
 
 # ── _apply_warn eskalatsiya per-group config bilan ────────────────────────────
 
+
 def _fake_msg() -> SimpleNamespace:
     return SimpleNamespace(chat=SimpleNamespace(id=GID), answer=AsyncMock())
 
@@ -87,8 +90,9 @@ async def test_apply_warn_escalates_at_group_limit(session: AsyncSession, mock_b
     session.add(Group(id=GID, title="G", warn_limit=1, warn_action="kick"))
     await session.commit()
     msg = _fake_msg()
-    await _apply_warn(session=session, msg=msg, bot=mock_bot, lang="uz",
-                      actor=1, uid=42, name="T", reason="spam")
+    await _apply_warn(
+        session=session, msg=msg, bot=mock_bot, lang="uz", actor=1, uid=42, name="T", reason="spam"
+    )
     # 1-warn limitga yetdi → eskalatsiya (ban_chat_member with until=None => kick)
     mock_bot.ban_chat_member.assert_awaited()
     # warn'lar deaktiv qilindi
@@ -110,7 +114,8 @@ async def test_apply_warn_below_limit_just_counts(session: AsyncSession, mock_bo
     session.add(Group(id=GID, title="G", warn_limit=3, warn_action="mute"))
     await session.commit()
     msg = _fake_msg()
-    await _apply_warn(session=session, msg=msg, bot=mock_bot, lang="uz",
-                      actor=1, uid=42, name="T", reason=None)
+    await _apply_warn(
+        session=session, msg=msg, bot=mock_bot, lang="uz", actor=1, uid=42, name="T", reason=None
+    )
     mock_bot.ban_chat_member.assert_not_awaited()
     msg.answer.assert_awaited_once()  # "warned (1/3)"

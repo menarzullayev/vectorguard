@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import html
 import json
 import logging
@@ -71,14 +72,30 @@ router = Router(name="admin_ux")
 _GROUP = ("group", "supergroup")
 
 # O'chirib bo'ladigan buyruqlar (info/foydalanuvchi buyruqlari; boshqaruv buyruqlari EMAS).
-DISABLEABLE = frozenset({
-    "stats", "rules", "report", "filters", "notes", "blocklist", "locks",
-    "adminlist", "warns", "id", "fbanlist", "fedsubs", "chatfed", "fedstat",
-    "fedinfo", "locktypes",
-})
+DISABLEABLE = frozenset(
+    {
+        "stats",
+        "rules",
+        "report",
+        "filters",
+        "notes",
+        "blocklist",
+        "locks",
+        "adminlist",
+        "warns",
+        "id",
+        "fbanlist",
+        "fedsubs",
+        "chatfed",
+        "fedstat",
+        "fedinfo",
+        "locktypes",
+    }
+)
 
 
 # ── Disable middleware + cache ────────────────────────────────────────────────
+
 
 class DisabledCache:
     def __init__(self, ttl: float = 60.0) -> None:
@@ -91,7 +108,8 @@ class DisabledCache:
         if entry is not None and entry[1] > now:
             return entry[0]
         cmds = frozenset(
-            c for (c,) in (
+            c
+            for (c,) in (
                 await session.execute(
                     select(DisabledCommand.command).where(DisabledCommand.group_id == chat_id)
                 )
@@ -145,6 +163,7 @@ class DisableMiddleware(BaseMiddleware):
 
 # ── W7-1 Approval ─────────────────────────────────────────────────────────────
 
+
 @router.message(Command("approve"))
 async def cmd_approve(msg: Message, bot: Bot, session: AsyncSession) -> None:
     g = await _guard(msg, bot, session)
@@ -157,12 +176,16 @@ async def cmd_approve(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     uid, name, _ = tgt
     exists = (
-        await session.execute(
-            select(ApprovedUser).where(
-                ApprovedUser.group_id == msg.chat.id, ApprovedUser.user_id == uid
+        (
+            await session.execute(
+                select(ApprovedUser).where(
+                    ApprovedUser.group_id == msg.chat.id, ApprovedUser.user_id == uid
+                )
             )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if exists is None:
         session.add(ApprovedUser(group_id=msg.chat.id, user_id=uid))
         await session.commit()
@@ -223,6 +246,7 @@ async def cmd_approved(msg: Message, session: AsyncSession) -> None:
 
 # ── W7-2 Disable / Enable ─────────────────────────────────────────────────────
 
+
 @router.message(Command("disable"))
 async def cmd_disable(msg: Message, bot: Bot, session: AsyncSession) -> None:
     g = await _guard(msg, bot, session)
@@ -235,12 +259,16 @@ async def cmd_disable(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     cmd = parts[1].lower().lstrip("/")
     exists = (
-        await session.execute(
-            select(DisabledCommand).where(
-                DisabledCommand.group_id == msg.chat.id, DisabledCommand.command == cmd
+        (
+            await session.execute(
+                select(DisabledCommand).where(
+                    DisabledCommand.group_id == msg.chat.id, DisabledCommand.command == cmd
+                )
             )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if exists is None:
         session.add(DisabledCommand(group_id=msg.chat.id, command=cmd))
         await session.commit()
@@ -290,6 +318,7 @@ async def cmd_disableable(msg: Message, session: AsyncSession) -> None:
 
 # ── W7-3 Action topic ─────────────────────────────────────────────────────────
 
+
 @router.message(Command("actiontopic"))
 async def cmd_actiontopic(msg: Message, bot: Bot, session: AsyncSession) -> None:
     g = await _guard(msg, bot, session)
@@ -304,33 +333,35 @@ async def cmd_actiontopic(msg: Message, bot: Bot, session: AsyncSession) -> None
 
 # ── W7-4 Export / Import / Reset ──────────────────────────────────────────────
 
+
 async def _build_export(session: AsyncSession, group: Group) -> dict[str, Any]:
     locks = [
-        lt for (lt,) in (
+        lt
+        for (lt,) in (
             await session.execute(select(Lock.lock_type).where(Lock.group_id == group.id))
         ).all()
     ]
     blocklist = [
         {"word": r.word, "mode": r.match_mode, "action": r.action, "reason": r.reason}
         for r in (
-            await session.execute(
-                select(BlacklistWord).where(BlacklistWord.group_id == group.id)
-            )
-        ).scalars().all()
+            await session.execute(select(BlacklistWord).where(BlacklistWord.group_id == group.id))
+        )
+        .scalars()
+        .all()
     ]
     filters = [
         {"keyword": r.keyword, "reply": r.reply, "mode": r.match_mode}
         for r in (
-            await session.execute(
-                select(KeywordFilter).where(KeywordFilter.group_id == group.id)
-            )
-        ).scalars().all()
+            await session.execute(select(KeywordFilter).where(KeywordFilter.group_id == group.id))
+        )
+        .scalars()
+        .all()
     ]
     notes = [
         {"trigger": r.trigger, "content": r.content}
-        for r in (
-            await session.execute(select(Note).where(Note.group_id == group.id))
-        ).scalars().all()
+        for r in (await session.execute(select(Note).where(Note.group_id == group.id)))
+        .scalars()
+        .all()
     ]
     return {
         "version": 1,
@@ -369,8 +400,13 @@ async def cmd_export(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 
 _STR_FIELDS = (
-    "welcome_message", "rules_text", "goodbye_text",
-    "warn_action", "lock_action", "blocklist_action", "captcha_mode",
+    "welcome_message",
+    "rules_text",
+    "goodbye_text",
+    "warn_action",
+    "lock_action",
+    "blocklist_action",
+    "captcha_mode",
 )
 _INT_FIELDS = ("warn_limit", "warn_time_min")
 _BOOL_FIELDS = ("clean_service", "filter_links", "clean_welcome", "admin_error", "anon_admin")
@@ -400,9 +436,9 @@ async def _apply_import(session: AsyncSession, group: Group, data: dict[str, Any
     if isinstance(data.get("locks"), list):
         await session.execute(delete(Lock).where(Lock.group_id == gid))
         cap = limit_for(tier, "locks")
-        for lt in list(dict.fromkeys(
-            x for x in data["locks"] if isinstance(x, str) and x in LOCK_TYPES
-        ))[:cap]:
+        for lt in list(
+            dict.fromkeys(x for x in data["locks"] if isinstance(x, str) and x in LOCK_TYPES)
+        )[:cap]:
             session.add(Lock(group_id=gid, lock_type=lt))
     if isinstance(data.get("blocklist"), list):
         await session.execute(delete(BlacklistWord).where(BlacklistWord.group_id == gid))
@@ -419,12 +455,15 @@ async def _apply_import(session: AsyncSession, group: Group, data: dict[str, Any
             seen.add(word)
             mode = str(b.get("mode", "word"))
             action = b.get("action")
-            session.add(BlacklistWord(
-                group_id=gid, word=word,
-                match_mode=mode if mode in BL_MODES else "word",
-                action=action if action in BL_ACTIONS else None,
-                reason=(str(b["reason"])[:200] if b.get("reason") else None),
-            ))
+            session.add(
+                BlacklistWord(
+                    group_id=gid,
+                    word=word,
+                    match_mode=mode if mode in BL_MODES else "word",
+                    action=action if action in BL_ACTIONS else None,
+                    reason=(str(b["reason"])[:200] if b.get("reason") else None),
+                )
+            )
     if isinstance(data.get("filters"), list):
         await session.execute(delete(KeywordFilter).where(KeywordFilter.group_id == gid))
         cap = limit_for(tier, "filters")
@@ -439,10 +478,14 @@ async def _apply_import(session: AsyncSession, group: Group, data: dict[str, Any
                 continue
             fseen.add(kw)
             mode = str(f.get("mode", "word"))
-            session.add(KeywordFilter(
-                group_id=gid, keyword=kw, reply=str(f["reply"])[:2000],
-                match_mode=mode if mode in TEXT_MODES else "word",
-            ))
+            session.add(
+                KeywordFilter(
+                    group_id=gid,
+                    keyword=kw,
+                    reply=str(f["reply"])[:2000],
+                    match_mode=mode if mode in TEXT_MODES else "word",
+                )
+            )
     if isinstance(data.get("notes"), list):
         await session.execute(delete(Note).where(Note.group_id == gid))
         cap = limit_for(tier, "notes")
@@ -518,51 +561,65 @@ async def cmd_reset(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 # ── Maxfiylik markazi (bizning uslub — Rose'ning 5 ketma-ket tugmasidan farqli) ─
 
+
 def _privacy_menu_kb(lang: str) -> InlineKeyboardMarkup:
     """Maxfiylik markazi menyusi — kompakt, harakatga yo'naltirilgan (Rose'dan farqli)."""
     rows: list[list[InlineKeyboardButton]] = [
-        [InlineKeyboardButton(
-            text=pc.ui(lang, "btn_policy"), callback_data="pv:full",
-            style=ButtonStyle.PRIMARY,   # 🔵 asosiy
-            icon_custom_emoji_id=_emoji_icon("book"),
-        )],
         [
             InlineKeyboardButton(
-                text=pc.ui(lang, "btn_collect"), callback_data="pv:collect",
-                style=ButtonStyle.SUCCESS,   # 🟢
+                text=pc.ui(lang, "btn_policy"),
+                callback_data="pv:full",
+                style=ButtonStyle.PRIMARY,  # 🔵 asosiy
+                icon_custom_emoji_id=_emoji_icon("book"),
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text=pc.ui(lang, "btn_collect"),
+                callback_data="pv:collect",
+                style=ButtonStyle.SUCCESS,  # 🟢
                 icon_custom_emoji_id=_emoji_icon("stats"),
             ),
             InlineKeyboardButton(
-                text=pc.ui(lang, "btn_rights"), callback_data="pv:rights",
-                style=ButtonStyle.SUCCESS,   # 🟢
+                text=pc.ui(lang, "btn_rights"),
+                callback_data="pv:rights",
+                style=ButtonStyle.SUCCESS,  # 🟢
                 icon_custom_emoji_id=_emoji_icon("check"),
             ),
         ],
         [
             InlineKeyboardButton(
-                text=pc.ui(lang, "btn_getdata"), callback_data="pv:getdata",
-                style=ButtonStyle.SUCCESS,   # 🟢 eksport (ijobiy)
+                text=pc.ui(lang, "btn_getdata"),
+                callback_data="pv:getdata",
+                style=ButtonStyle.SUCCESS,  # 🟢 eksport (ijobiy)
                 icon_custom_emoji_id=_emoji_icon("chartup"),
             ),
             InlineKeyboardButton(
-                text=pc.ui(lang, "btn_delete"), callback_data="pv:delete",
-                style=ButtonStyle.DANGER,   # 🔴 buzg'unchi (o'chirish)
+                text=pc.ui(lang, "btn_delete"),
+                callback_data="pv:delete",
+                style=ButtonStyle.DANGER,  # 🔴 buzg'unchi (o'chirish)
                 icon_custom_emoji_id=_emoji_icon("cross"),
             ),
         ],
     ]
     if settings.webhook_base_url:
         url = settings.webhook_base_url.rstrip("/") + "/webapp/privacy.html"
-        rows.append([InlineKeyboardButton(
-            text=pc.ui(lang, "webapp_open"), web_app=WebAppInfo(url=url),
-            style=ButtonStyle.PRIMARY,   # 🔵
-            icon_custom_emoji_id=_emoji_icon("shield"),
-        )])
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=pc.ui(lang, "webapp_open"),
+                    web_app=WebAppInfo(url=url),
+                    style=ButtonStyle.PRIMARY,  # 🔵
+                    icon_custom_emoji_id=_emoji_icon("shield"),
+                )
+            ]
+        )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def _privacy_menu_text(lang: str) -> str:
     from vectorguard.bot.emoji import ce
+
     return f"{ce('shield')} <b>{pc.ui(lang, 'menu_title')}</b>\n\n{pc.section(lang, 'intro')}"
 
 
@@ -618,17 +675,16 @@ async def _send_section(target: Message, bot: Bot, lang: str, key: str) -> None:
         await target.answer(pc.section_message(lang, key))
 
 
-async def _send_getdata(target: Message, bot: Bot, user_id: int, raw_name: str,
-                        lang: str, session: AsyncSession) -> None:
+async def _send_getdata(
+    target: Message, bot: Bot, user_id: int, raw_name: str, lang: str, session: AsyncSession
+) -> None:
     """GDPR eksporti — native rich xulosa + JSON hujjat (Rose'dan kuchliroq).
 
     'tayyorlanmoqda' matn o'rniga upload_document STATUS (chatda ortiqcha xabar yo'q).
     """
     name = html.escape(raw_name or str(user_id))
-    try:
+    with contextlib.suppress(TelegramAPIError):
         await bot.send_chat_action(target.chat.id, "upload_document")
-    except TelegramAPIError:
-        pass
     data, summary_plain, summary_html = await build_export(session, user_id, name=name, lang=lang)
     payload = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
     doc = BufferedInputFile(payload, filename=f"vectorguard_data_{user_id}.json")
@@ -650,15 +706,20 @@ async def cmd_privacy(msg: Message, session: AsyncSession) -> None:
     uid = msg.from_user.id
     if msg.chat.type in _GROUP:
         warns = await session.scalar(
-            select(func.count()).select_from(Warn).where(
-                Warn.group_id == msg.chat.id, Warn.user_id == uid, Warn.active.is_(True)
-            )
+            select(func.count())
+            .select_from(Warn)
+            .where(Warn.group_id == msg.chat.id, Warn.user_id == uid, Warn.active.is_(True))
         )
         from vectorguard.bot.emoji import ce
+
         approved = uid in await approved_cache.get(session, msg.chat.id)
         await msg.answer(
-            t("privacy_group", lang, warns=warns or 0,
-              approved=(ce("check") if approved else ce("cross")))
+            t(
+                "privacy_group",
+                lang,
+                warns=warns or 0,
+                approved=(ce("check") if approved else ce("cross")),
+            )
         )
     else:
         await msg.answer(_privacy_menu_text(lang), reply_markup=_privacy_menu_kb(lang))
@@ -689,7 +750,7 @@ async def cmd_policybuild(msg: Message, session: AsyncSession) -> None:
     await msg.answer("⏳ Telegraph sahifalari yangilanmoqda...")
     try:
         result = await telegraph.publish_pages(settings.telegraph_token or None, existing)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log.exception("policybuild failed")
         await msg.answer(f"❌ Telegraph xatosi: {html.escape(str(e))}")
         return
@@ -771,32 +832,49 @@ async def cb_pv_delete(query: CallbackQuery, session: AsyncSession) -> None:
 
 # ── /forgetme — to'liq ma'lumot o'chirish (Rose kabi, tasdiq bilan) ──────────
 
+
 def _confirm_kb(lang: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(
-            text=t("btn_forgetme_yes", lang), callback_data="fm:yes",
-            style=ButtonStyle.DANGER,   # 🔴 buzg'unchi tasdiq
-            icon_custom_emoji_id=_emoji_icon("trash"),   # 🗑
-        )],
-        [InlineKeyboardButton(
-            text=t("btn_forgetme_no", lang), callback_data="fm:no",
-            style=ButtonStyle.PRIMARY,   # 🔵 xavfsiz tanlov (bekor)
-            icon_custom_emoji_id=_emoji_icon("cancel"),   # 🚫
-        )],
-    ])
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_forgetme_yes", lang),
+                    callback_data="fm:yes",
+                    style=ButtonStyle.DANGER,  # 🔴 buzg'unchi tasdiq
+                    icon_custom_emoji_id=_emoji_icon("trash"),  # 🗑
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_forgetme_no", lang),
+                    callback_data="fm:no",
+                    style=ButtonStyle.PRIMARY,  # 🔵 xavfsiz tanlov (bekor)
+                    icon_custom_emoji_id=_emoji_icon("cancel"),  # 🚫
+                )
+            ],
+        ]
+    )
 
 
 async def _delete_user_data(session: AsyncSession, uid: int) -> tuple[int, int, int]:
     """Foydalanuvchining shaxsiy ma'lumotini o'chiradi (warn/modlog QOLADI)."""
-    ap = await session.scalar(
-        select(func.count()).select_from(ApprovedUser).where(ApprovedUser.user_id == uid)
-    ) or 0
-    fb = await session.scalar(
-        select(func.count()).select_from(FedBan).where(FedBan.banned_by == uid)
-    ) or 0
+    ap = (
+        await session.scalar(
+            select(func.count()).select_from(ApprovedUser).where(ApprovedUser.user_id == uid)
+        )
+        or 0
+    )
+    fb = (
+        await session.scalar(
+            select(func.count()).select_from(FedBan).where(FedBan.banned_by == uid)
+        )
+        or 0
+    )
     owned = (
-        await session.execute(select(Federation.id).where(Federation.owner_user_id == uid))
-    ).scalars().all()
+        (await session.execute(select(Federation.id).where(Federation.owner_user_id == uid)))
+        .scalars()
+        .all()
+    )
     # 1. approval'lar (barcha guruh) + join-request tarixi
     await session.execute(delete(ApprovedUser).where(ApprovedUser.user_id == uid))
     await session.execute(delete(JoinRequest).where(JoinRequest.user_id == uid))

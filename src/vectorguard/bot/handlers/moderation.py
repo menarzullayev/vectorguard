@@ -52,6 +52,7 @@ _UNIT = {"m": "minutes", "h": "hours", "d": "days"}
 
 # ── Helper'lar ────────────────────────────────────────────────────────────────
 
+
 def parse_duration(s: str) -> timedelta | None:
     """'30m' '2h' '1d' → timedelta. Aks holda None."""
     m = _DUR_RE.match(s.strip().lower())
@@ -149,9 +150,7 @@ async def _resolve(msg: Message, bot: Bot) -> tuple[int, str, str | None] | None
         return None
 
 
-async def _target_ok(
-    msg: Message, bot: Bot, lang: str
-) -> tuple[int, str, str | None] | None:
+async def _target_ok(msg: Message, bot: Bot, lang: str) -> tuple[int, str, str | None] | None:
     """Jazoli harakatlar uchun: nishonni topadi va u ADMIN emasligini tekshiradi."""
     tgt = await _resolve(msg, bot)
     if tgt is None:
@@ -164,8 +163,12 @@ async def _target_ok(
 
 
 async def _mirror_log(
-    session: AsyncSession, group_id: int, actor_id: int,
-    target_id: int | None, action: str, reason: str | None,
+    session: AsyncSession,
+    group_id: int,
+    actor_id: int,
+    target_id: int | None,
+    action: str,
+    reason: str | None,
 ) -> None:
     """Mod harakatni log kanalga aks ettiradi (o'rnatilgan bo'lsa; best-effort)."""
     group = await session.get(Group, group_id)
@@ -194,8 +197,11 @@ async def _log(
 ) -> None:
     session.add(
         ModLog(
-            group_id=group_id, actor_id=actor_id, target_id=target_id,
-            action=action, reason=reason,
+            group_id=group_id,
+            actor_id=actor_id,
+            target_id=target_id,
+            action=action,
+            reason=reason,
         )
     )
     await session.commit()
@@ -205,14 +211,15 @@ async def _log(
 
 async def _active_warns(session: AsyncSession, group_id: int, user_id: int) -> int:
     n = await session.scalar(
-        select(func.count()).select_from(Warn).where(
-            Warn.group_id == group_id, Warn.user_id == user_id, Warn.active.is_(True)
-        )
+        select(func.count())
+        .select_from(Warn)
+        .where(Warn.group_id == group_id, Warn.user_id == user_id, Warn.active.is_(True))
     )
     return n or 0
 
 
 # ── Reaksiya moderatsiyasi (Bot API 10.0 — reaksiya-spam/reyd) ────────────────
+
 
 @router.message(Command("delreaction"))
 async def cmd_delreaction(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -277,6 +284,7 @@ async def cmd_purgereactions(msg: Message, bot: Bot, session: AsyncSession) -> N
 
 
 # ── Log kanal (mod harakatlar kanalga aks ettiriladi) ─────────────────────────
+
 
 @router.message(Command("setlog"))
 async def cmd_setlog(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -347,6 +355,7 @@ async def cmd_logchannel(msg: Message, bot: Bot, session: AsyncSession) -> None:
 async def cmd_cleancommands(msg: Message, bot: Bot, session: AsyncSession) -> None:
     """Buyruq xabarlarini avto-o'chirishni yoqadi/o'chiradi (guruh tozaligi)."""
     from vectorguard.bot.cleancmd import clean_cmd_cache
+
     g = await _guard(msg, bot, session)
     if g is None:
         return
@@ -360,6 +369,7 @@ async def cmd_cleancommands(msg: Message, bot: Bot, session: AsyncSession) -> No
 
 
 # ── Ban / Mute / Kick ─────────────────────────────────────────────────────────
+
 
 @router.message(Command("ban"))
 async def cmd_ban(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -450,9 +460,8 @@ async def cmd_kick(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 # ── Vaqtinchalik: /tban /tmute (muddat bilan) ────────────────────────────────
 
-async def _resolve_timed(
-    msg: Message, bot: Bot
-) -> tuple[int, str, timedelta, str | None] | None:
+
+async def _resolve_timed(msg: Message, bot: Bot) -> tuple[int, str, timedelta, str | None] | None:
     """(uid, name, duration, reason) — reply: '/tban 2h ...'; arg: '/tban @u 2h ...'."""
     text = msg.text or ""
     if msg.reply_to_message and msg.reply_to_message.from_user:
@@ -519,6 +528,7 @@ async def cmd_tmute(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 # ── Warn (ogohlantirish) + auto-eskalatsiya ──────────────────────────────────
 
+
 async def _ensure_group(session: AsyncSession, msg: Message) -> Group:
     """Guruh qatorini get-or-create — sozlama buyruqlari jim no-op bo'lmasin.
 
@@ -551,8 +561,15 @@ async def _warn_cfg(session: AsyncSession, chat_id: int) -> tuple[int, str, int]
 
 
 async def _escalate(
-    bot: Bot, session: AsyncSession, chat_id: int, uid: int, name: str, lang: str,
-    limit: int, act: str, tmin: int,
+    bot: Bot,
+    session: AsyncSession,
+    chat_id: int,
+    uid: int,
+    name: str,
+    lang: str,
+    limit: int,
+    act: str,
+    tmin: int,
 ) -> None:
     dur = timedelta(minutes=tmin) if tmin else None
     until = (datetime.now(UTC) + dur) if dur else None
@@ -569,8 +586,16 @@ async def _escalate(
 
 
 async def _apply_warn(
-    msg: Message, bot: Bot, session: AsyncSession, lang: str, actor: int,
-    uid: int, name: str, reason: str | None, *, quiet: bool = False,
+    msg: Message,
+    bot: Bot,
+    session: AsyncSession,
+    lang: str,
+    actor: int,
+    uid: int,
+    name: str,
+    reason: str | None,
+    *,
+    quiet: bool = False,
 ) -> None:
     """Warn qo'shish + eskalatsiya (warn/dwarn/swarn shu yerdan)."""
     limit, act, tmin = await _warn_cfg(session, msg.chat.id)
@@ -615,12 +640,16 @@ async def cmd_unwarn(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     uid, name, _ = tgt
     w = (
-        await session.execute(
-            select(Warn)
-            .where(Warn.group_id == msg.chat.id, Warn.user_id == uid, Warn.active.is_(True))
-            .order_by(Warn.id.desc())
+        (
+            await session.execute(
+                select(Warn)
+                .where(Warn.group_id == msg.chat.id, Warn.user_id == uid, Warn.active.is_(True))
+                .order_by(Warn.id.desc())
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if w is None:
         await msg.answer(t("mod_no_warns", lang, user=_mention(uid, name)))
         return
@@ -632,6 +661,7 @@ async def cmd_unwarn(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 
 # ── Tozalash: /del /purge ─────────────────────────────────────────────────────
+
 
 @router.message(Command("del"))
 async def cmd_del(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -680,6 +710,7 @@ async def cmd_purge(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 # ── Mod log ko'rish ───────────────────────────────────────────────────────────
 
+
 @router.message(Command("modlog"))
 async def cmd_modlog(msg: Message, bot: Bot, session: AsyncSession) -> None:
     g = await _guard(msg, bot, session)
@@ -687,13 +718,17 @@ async def cmd_modlog(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     lang, _ = g
     rows = (
-        await session.execute(
-            select(ModLog)
-            .where(ModLog.group_id == msg.chat.id)
-            .order_by(ModLog.id.desc())
-            .limit(15)
+        (
+            await session.execute(
+                select(ModLog)
+                .where(ModLog.group_id == msg.chat.id)
+                .order_by(ModLog.id.desc())
+                .limit(15)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not rows:
         await reply_private(msg, t("mod_log_empty", lang))
         return
@@ -703,10 +738,14 @@ async def cmd_modlog(msg: Message, bot: Bot, session: AsyncSession) -> None:
         tgt = str(r.target_id) if r.target_id else "—"
         why = f" ({html.escape(r.reason)})" if r.reason else ""
         lines.append(f"• <b>{r.action}</b> → <code>{tgt}</code>{why}")
-        cells.append((
-            tg_time(as_utc(r.created_at)), f"<b>{esc(r.action)}</b>",
-            f"<code>{esc(tgt)}</code>", esc((r.reason or "—")[:120]),
-        ))
+        cells.append(
+            (
+                tg_time(as_utc(r.created_at)),
+                f"<b>{esc(r.action)}</b>",
+                f"<code>{esc(tgt)}</code>",
+                esc((r.reason or "—")[:120]),
+            )
+        )
     rich = f"<h3>{t('mod_log_title', lang)}</h3>" + table(
         [t("ml_time", lang), t("ml_action", lang), t("ml_target", lang), t("ml_reason", lang)],
         cells,
@@ -719,9 +758,15 @@ async def cmd_modlog(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 _SERVICE = F.content_type.in_(
     {
-        "new_chat_members", "left_chat_member", "new_chat_title", "new_chat_photo",
-        "delete_chat_photo", "pinned_message", "group_chat_created",
-        "supergroup_chat_created", "message_auto_delete_timer_changed",
+        "new_chat_members",
+        "left_chat_member",
+        "new_chat_title",
+        "new_chat_photo",
+        "delete_chat_photo",
+        "pinned_message",
+        "group_chat_created",
+        "supergroup_chat_created",
+        "message_auto_delete_timer_changed",
     }
 )
 
@@ -839,6 +884,7 @@ async def cmd_swarn(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 # ── Promote / Demote / Adminlist ──────────────────────────────────────────────
 
+
 @router.message(Command("promote"))
 async def cmd_promote(msg: Message, bot: Bot, session: AsyncSession) -> None:
     g = await _guard(msg, bot, session)
@@ -932,6 +978,7 @@ async def cmd_adminlist(msg: Message, bot: Bot, session: AsyncSession) -> None:
 async def cmd_admincache(msg: Message, bot: Bot, session: AsyncSession) -> None:
     """Admin keshini majburan yangilaydi (qo'lda promote/demote'dan keyin darhol tan olinsin)."""
     from vectorguard.bot.antiflood import admin_cache
+
     g = await _guard(msg, bot, session)
     if g is None:
         return
@@ -969,6 +1016,7 @@ async def cmd_anonadmin(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 
 # ── Pins ──────────────────────────────────────────────────────────────────────
+
 
 @router.message(Command("pin"))
 async def cmd_pin(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -1101,6 +1149,7 @@ async def cmd_purgeto(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 # ── Warn boshqaruvi + sozlamalar ──────────────────────────────────────────────
 
+
 @router.message(Command("warns"))
 async def cmd_warns(msg: Message, bot: Bot, session: AsyncSession) -> None:
     lang = await _lang(msg, session)
@@ -1114,18 +1163,26 @@ async def cmd_warns(msg: Message, bot: Bot, session: AsyncSession) -> None:
     uid, name, _ = tgt
     limit, _act, _tm = await _warn_cfg(session, msg.chat.id)
     rows = (
-        await session.execute(
-            select(Warn)
-            .where(Warn.group_id == msg.chat.id, Warn.user_id == uid, Warn.active.is_(True))
-            .order_by(Warn.id)
+        (
+            await session.execute(
+                select(Warn)
+                .where(Warn.group_id == msg.chat.id, Warn.user_id == uid, Warn.active.is_(True))
+                .order_by(Warn.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     reasons = "\n".join(f"• {html.escape(w.reason or '—')}" for w in rows) or "—"
     await reply_private(
         msg,
         t(
-            "mod_warns_list", lang, user=_mention(uid, name),
-            n=len(rows), limit=limit, reasons=reasons,
+            "mod_warns_list",
+            lang,
+            user=_mention(uid, name),
+            n=len(rows),
+            limit=limit,
+            reasons=reasons,
         ),
     )
 
@@ -1142,12 +1199,16 @@ async def cmd_rmwarn(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     uid, name, _ = tgt
     w = (
-        await session.execute(
-            select(Warn)
-            .where(Warn.group_id == msg.chat.id, Warn.user_id == uid, Warn.active.is_(True))
-            .order_by(Warn.id.desc())
+        (
+            await session.execute(
+                select(Warn)
+                .where(Warn.group_id == msg.chat.id, Warn.user_id == uid, Warn.active.is_(True))
+                .order_by(Warn.id.desc())
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if w is None:
         await msg.answer(t("mod_no_warns", lang, user=_mention(uid, name)))
         return
@@ -1237,13 +1298,20 @@ async def cmd_setwarntime(msg: Message, bot: Bot, session: AsyncSession) -> None
 
 # ── Report tag (@admin / /report → adminlarga signal) ────────────────────────
 
-async def _notify_admins(msg: Message, bot: Bot, lang: str, reporter: str, session: AsyncSession) -> None:
+
+async def _notify_admins(
+    msg: Message, bot: Bot, lang: str, reporter: str, session: AsyncSession
+) -> None:
     # Belgilangan report adminlar ro'yxatini olish
     rows = (
-        await session.execute(
-            select(ReportAdmin.user_id).where(ReportAdmin.group_id == msg.chat.id)
+        (
+            await session.execute(
+                select(ReportAdmin.user_id).where(ReportAdmin.group_id == msg.chat.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     if not rows:
         return
@@ -1270,12 +1338,14 @@ async def cmd_report(msg: Message, bot: Bot, session: AsyncSession) -> None:
     lang = await _lang(msg, session)
     await _notify_admins(msg, bot, lang, msg.from_user.full_name, session)
 
+
 # DIQQAT: @admin tag'i uchun alohida broad text-handler YO'Q — u filters.scan()
 # dan oldin ishlab, blacklist/link skanerini yutib yuborardi (content-filter bypass).
 # Tag aniqlash filters.scan() ichida, blacklist/link tekshiruvidan KEYIN bajariladi.
 
 
 # ── Report admin boshqaruvi (/addreport /delreport /reportlist) ──────────────
+
 
 @router.message(Command("addreport"))
 async def cmd_addreport(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -1290,12 +1360,16 @@ async def cmd_addreport(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     uid, name, _ = tgt
     exists = (
-        await session.execute(
-            select(ReportAdmin).where(
-                ReportAdmin.group_id == msg.chat.id, ReportAdmin.user_id == uid
+        (
+            await session.execute(
+                select(ReportAdmin).where(
+                    ReportAdmin.group_id == msg.chat.id, ReportAdmin.user_id == uid
+                )
             )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if exists is None:
         session.add(ReportAdmin(group_id=msg.chat.id, user_id=uid))
         await session.commit()
@@ -1315,9 +1389,7 @@ async def cmd_delreport(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     uid, name, _ = tgt
     await session.execute(
-        delete(ReportAdmin).where(
-            ReportAdmin.group_id == msg.chat.id, ReportAdmin.user_id == uid
-        )
+        delete(ReportAdmin).where(ReportAdmin.group_id == msg.chat.id, ReportAdmin.user_id == uid)
     )
     await session.commit()
     await msg.answer(t("delreport_done", lang, user=_mention(uid, name)))
@@ -1332,10 +1404,14 @@ async def cmd_reportlist(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     lang = await _lang(msg, session)
     rows = (
-        await session.execute(
-            select(ReportAdmin.user_id).where(ReportAdmin.group_id == msg.chat.id)
+        (
+            await session.execute(
+                select(ReportAdmin.user_id).where(ReportAdmin.group_id == msg.chat.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not rows:
         await msg.answer(t("reportlist_empty", lang))
         return

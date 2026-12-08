@@ -53,6 +53,7 @@ def _dm_duplicate(event: ChatJoinRequest) -> bool:
     _dm_seen[key] = now
     return False
 
+
 log = logging.getLogger(__name__)
 router = Router(name="join_request")
 
@@ -65,8 +66,15 @@ def _challenge(mode: str) -> tuple[int | None, str | None]:
     return a + b, f"{a}+{b}"
 
 
-def _webapp_url(event: ChatJoinRequest, bot_id: int, nonce: str, mode: str,
-                timeout_min: int, question: str | None, add_url: str | None = None) -> str:
+def _webapp_url(
+    event: ChatJoinRequest,
+    bot_id: int,
+    nonce: str,
+    mode: str,
+    timeout_min: int,
+    question: str | None,
+    add_url: str | None = None,
+) -> str:
     params: dict[str, object] = {
         "cid": event.chat.id,
         "bid": bot_id,
@@ -123,7 +131,7 @@ async def _alert_owner_guard_missing(bot: Bot, session: AsyncSession, group: Gro
             t("guard_missing_owner", group.language, title=group.title, bot=me.username),
         )
         join_flow_total.labels(stage="guard_alert").inc()
-    except Exception as e:  # noqa: BLE001 — egasi botni bloklagan bo'lishi mumkin
+    except Exception as e:
         log.info("guard alert DM failed owner=%s group=%s: %s", group.owner_user_id, group.id, e)
 
 
@@ -131,13 +139,15 @@ async def _send_dm_captcha(
     bot: Bot, event: ChatJoinRequest, url: str, timeout_min: int, lang: str
 ) -> bool:
     kb = InlineKeyboardMarkup(
-        inline_keyboard=[[
-            InlineKeyboardButton(
-                text=t("btn_join_verify", lang),
-                web_app=WebAppInfo(url=url),
-                style=ButtonStyle.SUCCESS,
-            )
-        ]]
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_join_verify", lang),
+                    web_app=WebAppInfo(url=url),
+                    style=ButtonStyle.SUCCESS,
+                )
+            ]
+        ]
     )
     try:
         await bot.send_message(
@@ -146,7 +156,7 @@ async def _send_dm_captcha(
             reply_markup=kb,
         )
         return True
-    except Exception as e:  # noqa: BLE001 — privacy / blok / 5 daqiqa oynasi tugagan
+    except Exception as e:
         log.info("DM captcha failed user=%s group=%s: %s", event.from_user.id, event.chat.id, e)
         return False
 
@@ -215,7 +225,9 @@ async def handle_join_request(event: ChatJoinRequest, bot: Bot, session: AsyncSe
     group = await upsert_group(session, chat_id=event.chat.id, title=event.chat.title or "")
 
     if not query_id and _dm_duplicate(event):
-        log.info("duplicate DM join_request (Telegram retry) user=%s group=%s", user.id, event.chat.id)
+        log.info(
+            "duplicate DM join_request (Telegram retry) user=%s group=%s", user.id, event.chat.id
+        )
         return
 
     # Captcha turi — DEFAULT `math` (server-авторитет): `slider`/`button` challenge'ni

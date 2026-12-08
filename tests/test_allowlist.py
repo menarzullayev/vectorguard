@@ -22,7 +22,8 @@ CHAN = -1001234567
 def _msg(sender_chat=None, forward_from_chat=None, forward_origin=None, chat_id=GID):
     return SimpleNamespace(
         chat=SimpleNamespace(id=chat_id),
-        sender_chat=sender_chat, forward_from_chat=forward_from_chat,
+        sender_chat=sender_chat,
+        forward_from_chat=forward_from_chat,
         forward_origin=forward_origin,
     )
 
@@ -67,7 +68,9 @@ def _cmd(text, uid=1):
     return SimpleNamespace(
         chat=SimpleNamespace(id=GID, type="supergroup", title="G"),
         from_user=SimpleNamespace(id=uid, language_code="en"),
-        text=text, reply_to_message=None, answer=AsyncMock(),
+        text=text,
+        reply_to_message=None,
+        answer=AsyncMock(),
     )
 
 

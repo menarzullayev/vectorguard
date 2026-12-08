@@ -28,7 +28,7 @@ def _configure(connection=None) -> None:  # type: ignore[no-untyped-def]
         connection=connection,
         url=None if connection else DATABASE_URL,
         target_metadata=target_metadata,
-        compare_type=True,           # ustun turi o'zgarishlarini ham sezadi
+        compare_type=True,  # ustun turi o'zgarishlarini ham sezadi
         render_as_batch=_IS_SQLITE,  # SQLite: ADD/DROP COLUMN uchun batch
         literal_binds=connection is None,
     )

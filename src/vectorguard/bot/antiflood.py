@@ -156,10 +156,17 @@ async def _record_flood(chat_id: int, user_id: int, action: str, reason: str) ->
         from vectorguard.db.models import ModLog
 
         async with async_session_factory() as s:
-            s.add(ModLog(group_id=chat_id, actor_id=0, target_id=user_id,
-                         action=f"flood_{action}", reason=reason))
+            s.add(
+                ModLog(
+                    group_id=chat_id,
+                    actor_id=0,
+                    target_id=user_id,
+                    action=f"flood_{action}",
+                    reason=reason,
+                )
+            )
             await s.commit()
-    except Exception:  # noqa: BLE001
+    except Exception:
         log.warning("flood modlog write failed chat=%s", chat_id, exc_info=True)
 
 

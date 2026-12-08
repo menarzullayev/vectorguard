@@ -40,11 +40,11 @@ async def test_dashboard_lang_follows_bot_rule(session, monkeypatch):
 
     assert await dashboard._dashboard_lang(_init_with_lang("ru"), 77) == "ru"
     assert await dashboard._dashboard_lang(_init_with_lang("uz-UZ"), 77) == "uz"
-    assert await dashboard._dashboard_lang(_init_with_lang("de"), 77) == "en"   # unsupported → en
+    assert await dashboard._dashboard_lang(_init_with_lang("de"), 77) == "en"  # unsupported → en
     assert await dashboard._dashboard_lang(_init_with_lang(None), 77) == "en"
     session.add(User(id=77, language="uz"))
     await session.commit()
-    assert await dashboard._dashboard_lang(_init_with_lang("ru"), 77) == "uz"   # explicit pick wins
+    assert await dashboard._dashboard_lang(_init_with_lang("ru"), 77) == "uz"  # explicit pick wins
 
 
 def test_setting_whitelist():
@@ -53,7 +53,9 @@ def test_setting_whitelist():
     assert "verify_timeout_min" in _INT_FIELDS
     assert {"clean_service", "filter_links"} <= _BOOL_FIELDS
     # egani (owner) yoki boshqa maydonni API orqali o'zgartirib bo'lmaydi
-    assert "owner_user_id" not in (_STR_FIELDS | set(_INT_FIELDS) | _BOOL_FIELDS | set(_ENUM_FIELDS))
+    assert "owner_user_id" not in (
+        _STR_FIELDS | set(_INT_FIELDS) | _BOOL_FIELDS | set(_ENUM_FIELDS)
+    )
 
 
 def test_dashboard_groups_requires_valid_init(client: TestClient):
@@ -70,7 +72,10 @@ def test_announcement_endpoints_require_valid_init(client):
     """Yangi e'lon endpointlari ham bad initData'ni rad etadi (401)."""
     for path, payload in [
         ("/api/dashboard/announcements", {"init_data": "bad", "group_id": -1}),
-        ("/api/dashboard/announce_add", {"init_data": "bad", "group_id": -1, "text": "x", "interval_hours": 1}),
+        (
+            "/api/dashboard/announce_add",
+            {"init_data": "bad", "group_id": -1, "text": "x", "interval_hours": 1},
+        ),
         ("/api/dashboard/announce_toggle", {"init_data": "bad", "group_id": -1, "ann_id": 1}),
         ("/api/dashboard/announce_remove", {"init_data": "bad", "group_id": -1, "ann_id": 1}),
     ]:

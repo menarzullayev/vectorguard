@@ -8,6 +8,7 @@ Create Date: 2026-07-15
 from __future__ import annotations
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "d8e9f0a1b2c3"

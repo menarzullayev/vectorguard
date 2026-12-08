@@ -1,4 +1,5 @@
 """B2 — sanitize_tag birligi."""
+
 from vectorguard.services.member_tags import TAG_MAX, sanitize_tag
 
 

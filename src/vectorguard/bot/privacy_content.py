@@ -17,7 +17,13 @@ _TG_FILE = pathlib.Path(__file__).parent.parent / "data" / "policy_telegraph.jso
 
 # Body bo'limlari tartibi (intro — yetakchi xat, alohida chiqadi; footer — oxirida).
 SECTION_ORDER: tuple[str, ...] = (
-    "contact", "collect", "why", "doWith", "doNot", "retention", "rights",
+    "contact",
+    "collect",
+    "why",
+    "doWith",
+    "doNot",
+    "retention",
+    "rights",
 )
 
 # Har bo'lim sarlavhasidagi custom-emoji sloti (emoji.py DEFAULT_SLOTS'dan).
@@ -106,10 +112,7 @@ def section_message(language_code: str | None, key: str) -> str:
 def section_html(language_code: str | None, key: str) -> str:
     """Bitta bo'lim → rich HTML (sendRichMessage): <h4> ikon+sarlavha + tana (<p>/<ul>)."""
     icon = ce(SECTION_ICON.get(key, "shield"))
-    return (
-        f"<h4>{icon} {heading(language_code, key)}</h4>"
-        f"{_body_html(section(language_code, key))}"
-    )
+    return f"<h4>{icon} {heading(language_code, key)}</h4>{_body_html(section(language_code, key))}"
 
 
 def _body_html(text: str) -> str:

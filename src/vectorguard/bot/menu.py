@@ -79,8 +79,6 @@ async def setup_commands(bot: Bot) -> None:
         await bot.set_my_commands(
             private, scope=BotCommandScopeAllPrivateChats(), language_code=lang
         )
-        await bot.set_my_commands(
-            group, scope=BotCommandScopeAllGroupChats(), language_code=lang
-        )
+        await bot.set_my_commands(group, scope=BotCommandScopeAllGroupChats(), language_code=lang)
 
     log.info("bot.commands_set bot_id=%s langs=%s", bot.id, ",".join(SUPPORTED))

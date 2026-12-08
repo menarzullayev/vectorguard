@@ -44,10 +44,12 @@ async def test_filter_cache_empty_group(session: AsyncSession):
 
 
 def _msg(**kw) -> Message:  # type: ignore[no-untyped-def]
-    base = dict(
-        message_id=1, date=datetime.now(UTC), chat=Chat(id=-1, type="supergroup"),
-        from_user=TgUser(id=1, is_bot=False, first_name="U"),
-    )
+    base = {
+        "message_id": 1,
+        "date": datetime.now(UTC),
+        "chat": Chat(id=-1, type="supergroup"),
+        "from_user": TgUser(id=1, is_bot=False, first_name="U"),
+    }
     base.update(kw)
     return Message.model_construct(**base)
 
@@ -78,8 +80,8 @@ def test_blacklist_word_boundary():
         low = text.lower()
         return any(re.search(rf"\b{re.escape(w)}\b", low) for w in blacklist)
 
-    assert hit("bu spam xabar")        # butun so'z
-    assert hit("SPAM!")                # punktuatsiya bilan ham
+    assert hit("bu spam xabar")  # butun so'z
+    assert hit("SPAM!")  # punktuatsiya bilan ham
     assert not hit("class assistant")  # 'ass' 'class'/'assistant' ichida — O'CHIRMAYDI
     assert not hit("toza xabar")
 
@@ -92,9 +94,14 @@ async def test_scan_hash_whitespace_no_crash(session: AsyncSession, mock_bot):  
 
     for text in ("#  ", "#\t", "# x"):
         msg = types.SimpleNamespace(
-            text=text, caption=None, document=None, entities=None, caption_entities=None,
+            text=text,
+            caption=None,
+            document=None,
+            entities=None,
+            caption_entities=None,
             chat=types.SimpleNamespace(id=-7770),
-            from_user=types.SimpleNamespace(id=1, username=None, full_name='U'), message_id=1,
+            from_user=types.SimpleNamespace(id=1, username=None, full_name="U"),
+            message_id=1,
         )
         await scan(msg, mock_bot, session)  # crash bo'lmasligi kerak
 
@@ -114,8 +121,14 @@ async def test_scan_trigger_replies(session: AsyncSession, mock_bot):  # type: i
         answered.append(text)
 
     msg = types.SimpleNamespace(
-        text="#rules", caption=None, document=None, entities=None, caption_entities=None,
-        chat=types.SimpleNamespace(id=-7780), message_id=1, answer=answer,
+        text="#rules",
+        caption=None,
+        document=None,
+        entities=None,
+        caption_entities=None,
+        chat=types.SimpleNamespace(id=-7780),
+        message_id=1,
+        answer=answer,
         from_user=types.SimpleNamespace(id=1, username=None, full_name="U"),
     )
     await scan(msg, mock_bot, session)
@@ -124,7 +137,7 @@ async def test_scan_trigger_replies(session: AsyncSession, mock_bot):  # type: i
 
 async def test_scan_slash_noncommand_still_filtered(session: AsyncSession, mock_bot):  # type: ignore[no-untyped-def]
     """ "/" bilan boshlangan (lekin HAQIQIY buyruq EMAS) spam xabar endi filtrdan o'tmaydi.
-    Oldin `~F.text.startswith("/")` tufayli butunlay bypass bo'lardi. """
+    Oldin `~F.text.startswith("/")` tufayli butunlay bypass bo'lardi."""
     from vectorguard.bot.handlers.filters import filter_cache, scan
 
     session.add(Group(id=-7795, title="T", blocklist_action="delete"))
@@ -134,9 +147,13 @@ async def test_scan_slash_noncommand_still_filtered(session: AsyncSession, mock_
     mock_bot.get_chat_member = AsyncMock(return_value=types.SimpleNamespace(status="member"))
     mock_bot.delete_message = AsyncMock()
     msg = types.SimpleNamespace(
-        text="/ arzon spamword bor", caption=None, document=None,
-        entities=None, caption_entities=None,
-        chat=types.SimpleNamespace(id=-7795), message_id=5,
+        text="/ arzon spamword bor",
+        caption=None,
+        document=None,
+        entities=None,
+        caption_entities=None,
+        chat=types.SimpleNamespace(id=-7795),
+        message_id=5,
         from_user=types.SimpleNamespace(id=1, username=None, full_name="U"),
     )
     await scan(msg, mock_bot, session)
@@ -148,10 +165,13 @@ async def test_scan_real_command_skipped(session: AsyncSession, mock_bot):  # ty
     from vectorguard.bot.handlers.filters import scan
 
     msg = types.SimpleNamespace(
-        text="/ban 123", caption=None, document=None,
+        text="/ban 123",
+        caption=None,
+        document=None,
         entities=[types.SimpleNamespace(type="bot_command", offset=0, length=4)],
         caption_entities=None,
-        chat=types.SimpleNamespace(id=-7796), message_id=6,
+        chat=types.SimpleNamespace(id=-7796),
+        message_id=6,
         from_user=types.SimpleNamespace(id=1, username=None, full_name="U"),
     )
     with pytest.raises(SkipHandler):

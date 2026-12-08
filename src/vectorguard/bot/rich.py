@@ -65,7 +65,7 @@ async def reply_rich(msg: Message, rich_html: str, fallback: str, *, private: bo
         try:
             await bot.send_rich_message(chat_id=msg.chat.id, rich_message=content, **kw)
             return
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             log.debug("rich send rejected chat=%s: %s", msg.chat.id, e)
     if private:
         await reply_private(msg, fallback)

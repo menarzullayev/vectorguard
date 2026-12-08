@@ -1,4 +1,5 @@
 """Jadvalli e'lonlar — service birligi."""
+
 from datetime import UTC, datetime, timedelta
 
 import pytest

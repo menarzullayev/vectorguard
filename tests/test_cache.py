@@ -4,6 +4,7 @@ from vectorguard.core.cache import InMemoryKV, InMemoryRateLimiter, create_rate_
 
 # ── InMemoryRateLimiter ──────────────────────────────────────────────────────
 
+
 async def test_limiter_allows_up_to_max():
     rl = InMemoryRateLimiter(max_hits=3, window_sec=60)
     assert [await rl.hit("u") for _ in range(3)] == [True, True, True]
@@ -19,11 +20,12 @@ async def test_limiter_blocks_over_max():
 async def test_limiter_keys_independent():
     rl = InMemoryRateLimiter(max_hits=1, window_sec=60)
     assert await rl.hit("a") is True
-    assert await rl.hit("b") is True   # boshqa key alohida
+    assert await rl.hit("b") is True  # boshqa key alohida
     assert await rl.hit("a") is False  # a limiti tugadi
 
 
 # ── InMemoryKV ────────────────────────────────────────────────────────────────
+
 
 async def test_kv_set_get():
     kv = InMemoryKV()
@@ -46,6 +48,7 @@ async def test_kv_ttl_expires():
 
 
 # ── Factory ───────────────────────────────────────────────────────────────────
+
 
 def test_factory_returns_inmemory_without_redis():
     # REDIS_URL bo'sh (test muhitida) → InMemory

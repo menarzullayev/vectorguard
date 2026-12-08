@@ -100,8 +100,14 @@ async def test_upsert_group_concurrent_onboard_drops_nobody(tmp_path):  # type: 
         async with factory() as s:
             await upsert_group(s, chat_id=rgid, title="Burst")
             await store_join_request(
-                s, group_id=rgid, bot_id=TEST_BOT_ID, user_id=uid,
-                username=None, full_name="U", query_id=f"q{uid}", nonce=f"n{uid}",
+                s,
+                group_id=rgid,
+                bot_id=TEST_BOT_ID,
+                user_id=uid,
+                username=None,
+                full_name="U",
+                query_id=f"q{uid}",
+                nonce=f"n{uid}",
             )
             await s.commit()
 
@@ -111,8 +117,8 @@ async def test_upsert_group_concurrent_onboard_drops_nobody(tmp_path):  # type: 
     async with factory() as s:
         groups = await s.scalar(select(func.count()).select_from(Group))
         reqs = await s.scalar(select(func.count()).select_from(JoinRequest))
-    assert groups == 1   # bitta guruh (race xavfsiz birlashtirildi)
-    assert reqs == 5     # BARCHA 5 foydalanuvchi saqlangan — hech kim tushmadi
+    assert groups == 1  # bitta guruh (race xavfsiz birlashtirildi)
+    assert reqs == 5  # BARCHA 5 foydalanuvchi saqlangan — hech kim tushmadi
     await eng.dispose()
 
 

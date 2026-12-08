@@ -12,7 +12,9 @@ from vectorguard.bot.rich import esc, reply_rich, table, tg_time
 
 def _msg(chat_type: str = "supergroup") -> Message:
     m = Message.model_construct(
-        message_id=10, date=datetime.now(UTC), chat=Chat(id=-5, type=chat_type),
+        message_id=10,
+        date=datetime.now(UTC),
+        chat=Chat(id=-5, type=chat_type),
         from_user=TgUser(id=7, is_bot=False, first_name="A"),
     )
     bot = AsyncMock()

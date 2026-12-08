@@ -42,7 +42,7 @@ OUT = HERE / "out"
 POSES = json.loads((HERE / "poses.json").read_text(encoding="utf-8"))
 FPS = POSES["fps"]
 PERIOD = POSES["period"]
-FRAMES = round(PERIOD * FPS)          # 87 frames = 2.9 s, loops seamlessly (renderAt is periodic)
+FRAMES = round(PERIOD * FPS)  # 87 frames = 2.9 s, loops seamlessly (renderAt is periodic)
 
 LIMITS = {
     "sticker": {"size": 512, "max_video_bytes": 256 * 1024, "max_static_bytes": 512 * 1024},
@@ -53,12 +53,14 @@ LIMITS = {
 }
 # Soft budgets below the hard limits: custom emoji are shown many at once, keep them light.
 TARGET_BYTES = {"sticker": 250 * 1024, "emoji": 64 * 1024}
-BUDGET = 0.97                          # keep a small margin below each byte limit
+BUDGET = 0.97  # keep a small margin below each byte limit
 
 
 def _load_browser():
     """Reuse the CDP client from marketing/previews/render.py (own port so both can run)."""
-    spec = importlib.util.spec_from_file_location("vg_preview_render", HERE.parent / "previews" / "render.py")
+    spec = importlib.util.spec_from_file_location(
+        "vg_preview_render", HERE.parent / "previews" / "render.py"
+    )
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     mod.PORT = 9336
@@ -69,7 +71,12 @@ Browser = _load_browser()
 
 
 def scene_page(pose: str, mode: str) -> Path:
-    data = {"owlSvg": (BRAND / "owl.svg").read_text(encoding="utf-8"), "pose": pose, "mode": mode, "period": PERIOD}
+    data = {
+        "owlSvg": (BRAND / "owl.svg").read_text(encoding="utf-8"),
+        "pose": pose,
+        "mode": mode,
+        "period": PERIOD,
+    }
     html = (HERE / "sticker.html").read_text(encoding="utf-8")
     html = html.replace("/*DATA*/", "window.DATA = " + json.dumps(data, ensure_ascii=False) + ";")
     path = BUILD / f"{mode}-{pose}.html"
@@ -78,8 +85,12 @@ def scene_page(pose: str, mode: str) -> Path:
 
 
 async def open_scene(b, pose: str, mode: str, px: int) -> None:
-    await b.call("Emulation.setDeviceMetricsOverride", width=px, height=px, deviceScaleFactor=1, mobile=False)
-    await b.call("Emulation.setDefaultBackgroundColorOverride", color={"r": 0, "g": 0, "b": 0, "a": 0})
+    await b.call(
+        "Emulation.setDeviceMetricsOverride", width=px, height=px, deviceScaleFactor=1, mobile=False
+    )
+    await b.call(
+        "Emulation.setDefaultBackgroundColorOverride", color={"r": 0, "g": 0, "b": 0, "a": 0}
+    )
     await b.call("Page.navigate", url=scene_page(pose, mode).as_uri())
     for _ in range(200):
         await asyncio.sleep(0.05)
@@ -107,14 +118,59 @@ def encode_webm(seq: Path, dst: Path, max_bytes: int, target_bytes: int | None =
     target = min(target_bytes or max_bytes, max_bytes) * BUDGET
     kbps = int(target * 8 / PERIOD / 1000 * 0.95)
     log = BUILD / f"2pass-{dst.stem}"
-    common = ["-framerate", str(FPS), "-i", str(seq / "%04d.png"), "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p",
-              "-b:v", f"{kbps}k", "-deadline", "good", "-row-mt", "1", "-auto-alt-ref", "0", "-r", str(FPS), "-an",
-              "-passlogfile", str(log)]
+    common = [
+        "-framerate",
+        str(FPS),
+        "-i",
+        str(seq / "%04d.png"),
+        "-c:v",
+        "libvpx-vp9",
+        "-pix_fmt",
+        "yuva420p",
+        "-b:v",
+        f"{kbps}k",
+        "-deadline",
+        "good",
+        "-row-mt",
+        "1",
+        "-auto-alt-ref",
+        "0",
+        "-r",
+        str(FPS),
+        "-an",
+        "-passlogfile",
+        str(log),
+    ]
     for _ in range(8):
         common[common.index("-b:v") + 1] = f"{kbps}k"
-        run("ffmpeg", "-y", "-loglevel", "error", *common, "-pass", "1", "-cpu-used", "4", "-f", "webm", os.devnull)
-        run("ffmpeg", "-y", "-loglevel", "error", *common, "-pass", "2", "-cpu-used", "1",
-            "-metadata:s:v:0", "alpha_mode=1", str(dst))
+        run(
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            *common,
+            "-pass",
+            "1",
+            "-cpu-used",
+            "4",
+            "-f",
+            "webm",
+            os.devnull,
+        )
+        run(
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            *common,
+            "-pass",
+            "2",
+            "-cpu-used",
+            "1",
+            "-metadata:s:v:0",
+            "alpha_mode=1",
+            str(dst),
+        )
         if dst.stat().st_size <= target:
             break
         kbps = int(kbps * target / dst.stat().st_size * 0.95)
@@ -147,14 +203,18 @@ async def render_pose(b, pose: dict, mode: str) -> dict:
         await shoot(b, k / FPS, seq / f"{k:04d}.png")
     key = seq / "key.png"
     await shoot(b, pose["still"] * PERIOD, key)
-    kbps = encode_webm(seq, out / f"{pid}.webm", LIMITS[mode]["max_video_bytes"], TARGET_BYTES[mode])
+    kbps = encode_webm(
+        seq, out / f"{pid}.webm", LIMITS[mode]["max_video_bytes"], TARGET_BYTES[mode]
+    )
     q = encode_webp(key, out / f"{pid}.webp", LIMITS[mode]["max_static_bytes"])
-    if mode == "emoji" and pid == "guard":   # set thumbnail = the guard emoji
+    if mode == "emoji" and pid == "guard":  # set thumbnail = the guard emoji
         encode_webm(seq, OUT / "thumb.webm", LIMITS["thumb"]["max_video_bytes"])
         encode_webp(key, OUT / "thumb.webp", LIMITS["thumb"]["max_static_bytes"])
     shutil.rmtree(seq, ignore_errors=True)
-    print(f"  {mode:7} {pid:10} webm {kbps:4} kbps {(out / f'{pid}.webm').stat().st_size // 1024:4} KB  "
-          f"webp q{q} {(out / f'{pid}.webp').stat().st_size // 1024:3} KB")
+    print(
+        f"  {mode:7} {pid:10} webm {kbps:4} kbps {(out / f'{pid}.webm').stat().st_size // 1024:4} KB  "
+        f"webp q{q} {(out / f'{pid}.webp').stat().st_size // 1024:3} KB"
+    )
     return {"kbps": kbps, "webp_quality": q}
 
 
@@ -166,8 +226,22 @@ def probe(path: Path) -> dict:
 
 def first_frame_alpha(path: Path, px: int) -> tuple[int, int]:
     """Decode frame 0 with libvpx (keeps alpha); return (corner alpha, max alpha)."""
-    r = run("ffmpeg", "-v", "error", "-c:v", "libvpx-vp9", "-i", str(path), "-frames:v", "1",
-            "-f", "rawvideo", "-pix_fmt", "rgba", "-")
+    r = run(
+        "ffmpeg",
+        "-v",
+        "error",
+        "-c:v",
+        "libvpx-vp9",
+        "-i",
+        str(path),
+        "-frames:v",
+        "1",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgba",
+        "-",
+    )
     a = r.stdout[3::4]
     if len(a) != px * px:
         return (-1, -1)
@@ -186,12 +260,23 @@ def check_webm(path: Path, kind: str) -> dict:
     size = path.stat().st_size
     corner, amax = first_frame_alpha(path, lim["size"])
     res = {
-        "file": path.relative_to(OUT).as_posix(), "bytes": size, "codec": s["codec_name"],
-        "width": s["width"], "height": s["height"], "fps": round(fps, 3), "seconds": round(dur, 3),
-        "audio_streams": len(audio), "alpha_mode": s.get("tags", {}).get("alpha_mode") or s.get("tags", {}).get("ALPHA_MODE"),
-        "corner_alpha": corner, "max_alpha": amax,
+        "file": path.relative_to(OUT).as_posix(),
+        "bytes": size,
+        "codec": s["codec_name"],
+        "width": s["width"],
+        "height": s["height"],
+        "fps": round(fps, 3),
+        "seconds": round(dur, 3),
+        "audio_streams": len(audio),
+        "alpha_mode": s.get("tags", {}).get("alpha_mode") or s.get("tags", {}).get("ALPHA_MODE"),
+        "corner_alpha": corner,
+        "max_alpha": amax,
     }
-    side_ok = max(s["width"], s["height"]) == lim["size"] if kind == "sticker" else (s["width"], s["height"]) == (lim["size"], lim["size"])
+    side_ok = (
+        max(s["width"], s["height"]) == lim["size"]
+        if kind == "sticker"
+        else (s["width"], s["height"]) == (lim["size"], lim["size"])
+    )
     res["checks"] = {
         "container_webm": info["format"]["format_name"].startswith("matroska,webm"),
         "codec_vp9": s["codec_name"] == "vp9",
@@ -210,12 +295,24 @@ def check_webp(path: Path, kind: str) -> dict:
     img = Image.open(path)
     w, h = img.size
     alpha = img.convert("RGBA").getchannel("A")
-    side_ok = max(w, h) == lim["size"] and min(w, h) <= lim["size"] if kind == "sticker" else (w, h) == (lim["size"],) * 2
-    res = {"file": path.relative_to(OUT).as_posix(), "bytes": path.stat().st_size, "width": w, "height": h,
-           "format": img.format}
-    res["checks"] = {"format_webp": img.format == "WEBP", "size_px": side_ok,
-                     "bytes": res["bytes"] <= lim["max_static_bytes"],
-                     "transparent": alpha.getpixel((0, 0)) == 0 and alpha.getextrema()[1] == 255}
+    side_ok = (
+        max(w, h) == lim["size"] and min(w, h) <= lim["size"]
+        if kind == "sticker"
+        else (w, h) == (lim["size"],) * 2
+    )
+    res = {
+        "file": path.relative_to(OUT).as_posix(),
+        "bytes": path.stat().st_size,
+        "width": w,
+        "height": h,
+        "format": img.format,
+    }
+    res["checks"] = {
+        "format_webp": img.format == "WEBP",
+        "size_px": side_ok,
+        "bytes": res["bytes"] <= lim["max_static_bytes"],
+        "transparent": alpha.getpixel((0, 0)) == 0 and alpha.getextrema()[1] == 255,
+    }
     return res
 
 
@@ -223,25 +320,45 @@ def build_report(poses: list[dict]) -> dict:
     items = []
     for p in poses:
         pid = p["id"]
-        row = {"id": pid, "emoji": p["emoji"], "keywords": p["keywords"], "name": p["name"], "files": []}
+        row = {
+            "id": pid,
+            "emoji": p["emoji"],
+            "keywords": p["keywords"],
+            "name": p["name"],
+            "files": [],
+        }
         for kind, folder in (("sticker", "stickers"), ("emoji", "emoji")):
             for ext, fn in (("webm", check_webm), ("webp", check_webp)):
                 f = OUT / folder / f"{pid}.{ext}"
                 if f.exists():
                     row["files"].append({"kind": kind, **fn(f, kind)})
         items.append(row)
-    thumbs = [fn(OUT / f"thumb.{ext}", "thumb") for ext, fn in (("webm", check_webm), ("webp", check_webp))
-              if (OUT / f"thumb.{ext}").exists()]
+    thumbs = [
+        fn(OUT / f"thumb.{ext}", "thumb")
+        for ext, fn in (("webm", check_webm), ("webp", check_webp))
+        if (OUT / f"thumb.{ext}").exists()
+    ]
     allf = [f for r in items for f in r["files"]] + thumbs
     failed = [(f["file"], k) for f in allf for k, ok in f["checks"].items() if not ok]
-    return {"limits": LIMITS, "frames": FRAMES, "fps": FPS, "period": PERIOD,
-            "sticker_set": POSES["sticker_set"], "emoji_set": POSES["emoji_set"],
-            "poses": items, "thumbs": thumbs, "failed": failed, "files_checked": len(allf)}
+    return {
+        "limits": LIMITS,
+        "frames": FRAMES,
+        "fps": FPS,
+        "period": PERIOD,
+        "sticker_set": POSES["sticker_set"],
+        "emoji_set": POSES["emoji_set"],
+        "poses": items,
+        "thumbs": thumbs,
+        "failed": failed,
+        "files_checked": len(allf),
+    }
 
 
 def write_review(report: dict) -> Path:
     html = (HERE / "review.html").read_text(encoding="utf-8")
-    html = html.replace("/*DATA*/", "window.REPORT = " + json.dumps(report, ensure_ascii=False) + ";")
+    html = html.replace(
+        "/*DATA*/", "window.REPORT = " + json.dumps(report, ensure_ascii=False) + ";"
+    )
     dst = OUT / "review.html"
     dst.write_text(html, encoding="utf-8")
     return dst
@@ -262,7 +379,11 @@ async def contact_sheet(b, poses: list[dict], mode: str) -> Path:
     cell = px if mode == "emoji" else 256
     sheet = Image.new("RGBA", (cols * cell, rows * cell), (148, 163, 184, 255))
     for i, f in enumerate(cells):
-        bg = Image.new("RGBA", (cell, cell), (241, 245, 249, 255) if (i // cols) % 2 == 0 else (23, 33, 43, 255))
+        bg = Image.new(
+            "RGBA",
+            (cell, cell),
+            (241, 245, 249, 255) if (i // cols) % 2 == 0 else (23, 33, 43, 255),
+        )
         im = Image.open(f).convert("RGBA").resize((cell, cell), Image.LANCZOS)
         bg.alpha_composite(im)
         sheet.paste(bg, ((i % cols) * cell, (i // cols) * cell))
@@ -277,7 +398,9 @@ async def main() -> int:
     ap.add_argument("--pose", help="comma-separated pose ids (default: all)")
     ap.add_argument("--only", choices=["stickers", "emoji"])
     ap.add_argument("--sheet", action="store_true", help="contact sheet of key frames only")
-    ap.add_argument("--check", action="store_true", help="re-check existing output and rebuild review.html")
+    ap.add_argument(
+        "--check", action="store_true", help="re-check existing output and rebuild review.html"
+    )
     args = ap.parse_args()
     poses = POSES["poses"]
     if args.pose:
@@ -299,7 +422,9 @@ async def main() -> int:
                 if args.only != "stickers":
                     await render_pose(b, p, "emoji")
     report = build_report(POSES["poses"])
-    (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    (OUT / "report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
     print(f"  review: {write_review(report)}")
     print(f"  checked {report['files_checked']} files, failed: {report['failed'] or 'none'}")
     return 1 if report["failed"] else 0

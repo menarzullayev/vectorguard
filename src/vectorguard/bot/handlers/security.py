@@ -26,6 +26,7 @@ _FLOOD_ACTIONS = ("mute", "ban", "kick")
 
 # ── Captcha turi ──────────────────────────────────────────────────────────────
 
+
 @router.message(Command("captchamode"))
 async def cmd_captchamode(msg: Message, bot: Bot, session: AsyncSession) -> None:
     g = await _guard(msg, bot, session)
@@ -43,6 +44,7 @@ async def cmd_captchamode(msg: Message, bot: Bot, session: AsyncSession) -> None
 
 
 # ── Antiraid ──────────────────────────────────────────────────────────────────
+
 
 @router.message(Command("antiraid"))
 async def cmd_antiraid(msg: Message, bot: Bot, session: AsyncSession) -> None:
@@ -83,6 +85,7 @@ async def cmd_autoantiraid(msg: Message, bot: Bot, session: AsyncSession) -> Non
 
 
 # ── Per-guruh antiflood ───────────────────────────────────────────────────────
+
 
 @router.message(Command("setflood"))
 async def cmd_setflood(msg: Message, bot: Bot, session: AsyncSession) -> None:

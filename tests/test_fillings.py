@@ -14,10 +14,11 @@ from vectorguard.services.fillings import apply_fillings, build_context, has_gre
 
 # ── Fillings engine ───────────────────────────────────────────────────────────
 
+
 def test_substitution_and_mention():
     ctx = build_context(first="Ann", last="Lee", username="ann", user_id=7, chat_title="Grp")
     out = apply_fillings("Hi {mention} to {chatname} id={id}", ctx)
-    assert 'tg://user?id=7' in out and "Ann Lee" in out
+    assert "tg://user?id=7" in out and "Ann Lee" in out
     assert "Grp" in out and "id=7" in out
 
 
@@ -36,7 +37,7 @@ def test_unknown_token_preserved():
 def test_username_fallback_to_mention():
     ctx = build_context(first="A", username=None, user_id=9)
     # username yo'q → {username} mention'ga tushadi
-    assert 'tg://user?id=9' in apply_fillings("{username}", ctx)
+    assert "tg://user?id=9" in apply_fillings("{username}", ctx)
 
 
 def test_has_greeting():
@@ -47,10 +48,14 @@ def test_has_greeting():
 
 # ── Keyword filter (scan) ─────────────────────────────────────────────────────
 
+
 def _mk(text: str, gid: int) -> Message:
     return Message.model_construct(
-        message_id=1, date=datetime.now(UTC), chat=Chat(id=gid, type="supergroup", title="G"),
-        from_user=TgUser(id=5, is_bot=False, first_name="U", username="u"), text=text,
+        message_id=1,
+        date=datetime.now(UTC),
+        chat=Chat(id=gid, type="supergroup", title="G"),
+        from_user=TgUser(id=5, is_bot=False, first_name="U", username="u"),
+        text=text,
     )
 
 
@@ -78,19 +83,22 @@ async def test_filter_rejects_nontext_mode(session: AsyncSession, mock_bot: Asyn
     from sqlalchemy import select
 
     from vectorguard.bot.handlers.filters import cmd_filter
+
     gid = -7005
-    mock_bot.get_chat_member = AsyncMock(
-        return_value=SimpleNamespace(status="administrator")
-    )
+    mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))
     msg = SimpleNamespace(
         chat=SimpleNamespace(id=gid, type="supergroup", title="G"),
         from_user=SimpleNamespace(id=1, language_code="en", full_name="A"),
-        text="/filter name:john Hi", answer=AsyncMock(), message_id=1,
+        text="/filter name:john Hi",
+        answer=AsyncMock(),
+        message_id=1,
     )
     await cmd_filter(msg, mock_bot, session)
     row = (
-        await session.execute(select(KeywordFilter).where(KeywordFilter.group_id == gid))
-    ).scalars().first()
+        (await session.execute(select(KeywordFilter).where(KeywordFilter.group_id == gid)))
+        .scalars()
+        .first()
+    )
     assert row is not None and row.match_mode == "word"  # 'name' rad etildi → word (dead emas)
 
 

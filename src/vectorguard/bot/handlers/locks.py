@@ -43,18 +43,45 @@ _GROUP = {"group", "supergroup"}
 _ACTIONS = ("delete", "warn", "mute", "ban", "kick")
 
 # Qo'llab-quvvatlanadigan qulf turlari (validatsiya + /locktypes).
-LOCK_TYPES: frozenset[str] = frozenset({
-    # media / content
-    "photo", "video", "gif", "audio", "document", "sticker", "voice", "videonote",
-    "poll", "dice", "game", "location", "venue", "contact", "media",
-    # manba / uzatish
-    "forward", "inline",
-    # matn-entity
-    "url", "email", "phone", "mention", "hashtag", "cashtag", "command", "customemoji",
-    "invitelink",
-    # skript / matn
-    "rtl", "cyrillic", "arabic", "text", "all",
-})
+LOCK_TYPES: frozenset[str] = frozenset(
+    {
+        # media / content
+        "photo",
+        "video",
+        "gif",
+        "audio",
+        "document",
+        "sticker",
+        "voice",
+        "videonote",
+        "poll",
+        "dice",
+        "game",
+        "location",
+        "venue",
+        "contact",
+        "media",
+        # manba / uzatish
+        "forward",
+        "inline",
+        # matn-entity
+        "url",
+        "email",
+        "phone",
+        "mention",
+        "hashtag",
+        "cashtag",
+        "command",
+        "customemoji",
+        "invitelink",
+        # skript / matn
+        "rtl",
+        "cyrillic",
+        "arabic",
+        "text",
+        "all",
+    }
+)
 
 _MEDIA_SUBTYPES = {"photo", "video", "gif", "audio", "document", "sticker", "voice", "videonote"}
 
@@ -140,6 +167,7 @@ def _message_locks(msg: Message) -> set[str]:
 
 # ── Per-guruh qulf keshi ──────────────────────────────────────────────────────
 
+
 class LockCache:
     def __init__(self, ttl: float = 60.0) -> None:
         self._ttl = ttl
@@ -151,14 +179,13 @@ class LockCache:
         if entry is not None and entry[2] > now:
             return entry[0], entry[1]
         locks = frozenset(
-            lt for (lt,) in (
-                await session.execute(
-                    select(Lock.lock_type).where(Lock.group_id == chat_id)
-                )
+            lt
+            for (lt,) in (
+                await session.execute(select(Lock.lock_type).where(Lock.group_id == chat_id))
             ).all()
         )
         grp = await session.get(Group, chat_id)
-        action = (grp.lock_action if grp and grp.lock_action else "delete")
+        action = grp.lock_action if grp and grp.lock_action else "delete"
         self._cache[chat_id] = (locks, action, now + self._ttl)
         return locks, action
 
@@ -172,6 +199,7 @@ lock_cache = LockCache()
 # ── Buyruqlar: /lock /unlock /locks /locktypes /lockaction ────────────────────
 # (Command handlerlar broad lock_scan'dan OLDIN ro'yxatlanadi — /lock kabi buyruqlar
 # to'g'ridan-to'g'ri o'z handleriga tushsin, admin-check propagatsiyasiga bog'liq bo'lmasin.)
+
 
 def _parse_types(raw: list[str]) -> tuple[list[str], list[str]]:
     """(valid, unknown) — kichik harf, 'media/all' ham valid."""
@@ -200,7 +228,8 @@ async def cmd_lock(msg: Message, bot: Bot, session: AsyncSession) -> None:
     group = await _ensure_group(session, msg)
     limit = limit_for(effective_tier(group), "locks")
     existing = {
-        lt for (lt,) in (
+        lt
+        for (lt,) in (
             await session.execute(select(Lock.lock_type).where(Lock.group_id == msg.chat.id))
         ).all()
     }
@@ -232,7 +261,7 @@ async def cmd_unlock(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     lang, _ = g
     parts = (msg.text or "").split()
-    valid, unknown = _parse_types(parts[1:])
+    valid, _unknown = _parse_types(parts[1:])
     if not valid:
         await msg.answer(t("lock_usage", lang))
         return
@@ -257,9 +286,7 @@ async def cmd_locks(msg: Message, session: AsyncSession) -> None:
     if not locks:
         await msg.answer(t("locks_none", lang))
         return
-    await msg.answer(
-        t("locks_list", lang, locks=", ".join(sorted(locks)), action=action)
-    )
+    await msg.answer(t("locks_list", lang, locks=", ".join(sorted(locks)), action=action))
 
 
 @router.message(Command("locktypes"))
@@ -286,6 +313,7 @@ async def cmd_lockaction(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 
 # ── Enforcement skaneri (buyruqlardan KEYIN ro'yxatlangan) ────────────────────
+
 
 def _is_command(msg: Message) -> bool:
     """Haqiqiy bot-buyruq (offset 0 da bot_command entity)."""
@@ -317,7 +345,9 @@ async def _enforce(
 
 
 @router.message(F.chat.type.in_(_GROUP))
-@router.edited_message(F.chat.type.in_(_GROUP))  # tahrir qilingan xabarlar ham qulf tekshiruvidan o'tadi
+@router.edited_message(
+    F.chat.type.in_(_GROUP)
+)  # tahrir qilingan xabarlar ham qulf tekshiruvidan o'tadi
 async def lock_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     # SkipHandler — qulf topilmasa keyingi router (filters.scan / commands) ishlashi uchun.
     if msg.from_user is None or msg.from_user.is_bot:

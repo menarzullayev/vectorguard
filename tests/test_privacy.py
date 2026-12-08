@@ -26,6 +26,7 @@ from vectorguard.db.models import (
 
 # ── Siyosat kontenti ──────────────────────────────────────────────────────────
 
+
 def test_full_document_chunks_under_limit():
     """To'liq hujjat bo'laklarga bo'linadi, har biri Telegram chegarasida."""
     for lang in ("uz", "ru", "en"):
@@ -48,8 +49,8 @@ def test_full_document_covers_all_sections():
 
 def test_section_message_has_heading_and_body():
     msg = pc.section_message("en", "collect")
-    assert "What we collect" in msg          # sarlavha
-    assert "Telegram user ID" in msg          # tana
+    assert "What we collect" in msg  # sarlavha
+    assert "Telegram user ID" in msg  # tana
 
 
 def test_section_html_is_rich():
@@ -94,14 +95,16 @@ def test_privacy_menu_keyboard_buttons():
 def test_forgetme_confirm_custom_emoji():
     """O'chirish tasdiq tugmalari (Ha/Yo'q) ham custom-emoji ikonli."""
     from vectorguard.bot.handlers.admin_ux import _confirm_kb
+
     kb = _confirm_kb("uz")
     icons = [b.icon_custom_emoji_id for row in kb.inline_keyboard for b in row]
-    assert len(icons) == 2 and all(icons)   # ikkalasida ham custom emoji
+    assert len(icons) == 2 and all(icons)  # ikkalasida ham custom emoji
 
 
 def test_privacy_menu_button_styles():
     """To'liq rangli: Siyosat/WebApp=primary, collect/rights/eksport=success, o'chirish=danger."""
     from aiogram.enums import ButtonStyle
+
     kb = _privacy_menu_kb("uz")
     styled: dict[str, object] = {}
     for row in kb.inline_keyboard:
@@ -113,29 +116,39 @@ def test_privacy_menu_button_styles():
     assert styled["pv:collect"] == ButtonStyle.SUCCESS
     assert styled["pv:rights"] == ButtonStyle.SUCCESS
     assert styled["pv:getdata"] == ButtonStyle.SUCCESS
-    assert styled["pv:delete"] == ButtonStyle.DANGER      # 🔴 buzg'unchi
-    assert styled.get("webapp") == ButtonStyle.PRIMARY    # WebApp (webhook_base_url bor)
+    assert styled["pv:delete"] == ButtonStyle.DANGER  # 🔴 buzg'unchi
+    assert styled.get("webapp") == ButtonStyle.PRIMARY  # WebApp (webhook_base_url bor)
 
 
 # ── /getdata GDPR eksporti (Rose'dan kuchliroq) ───────────────────────────────
+
 
 async def test_build_export_full(session: AsyncSession):
     uid = 555
     session.add(User(id=uid, language="uz"))
     session.add(Group(id=-100, title="UZ Dev", owner_user_id=uid))
-    session.add(JoinRequest(
-        group_id=-100, bot_id=1, user_id=uid, username="tester", full_name="Test User",
-        query_id="q1", nonce="n1", status="approved", slide_ms=1840,
-    ))
+    session.add(
+        JoinRequest(
+            group_id=-100,
+            bot_id=1,
+            user_id=uid,
+            username="tester",
+            full_name="Test User",
+            query_id="q1",
+            nonce="n1",
+            status="approved",
+            slide_ms=1840,
+        )
+    )
     session.add(Warn(group_id=-100, user_id=uid, admin_id=42, reason="spam", active=True))
     session.add(Warn(group_id=-100, user_id=222, admin_id=uid, reason="flood", active=True))
     session.add(ApprovedUser(group_id=-100, user_id=uid))
     session.add(Federation(id="f1", name="DevFed", owner_user_id=uid))
     session.add(FedAdmin(fed_id="f1", user_id=uid))
-    session.add(FedBan(fed_id="f1", user_id=uid, banned_by=999, reason="raid"))     # olingan
-    session.add(FedBan(fed_id="f1", user_id=888, banned_by=uid, reason="bot"))      # berilgan
-    session.add(ModLog(group_id=-100, actor_id=uid, target_id=222, action="ban"))   # actor
-    session.add(ModLog(group_id=-100, actor_id=1, target_id=uid, action="warn"))    # target
+    session.add(FedBan(fed_id="f1", user_id=uid, banned_by=999, reason="raid"))  # olingan
+    session.add(FedBan(fed_id="f1", user_id=888, banned_by=uid, reason="bot"))  # berilgan
+    session.add(ModLog(group_id=-100, actor_id=uid, target_id=222, action="ban"))  # actor
+    session.add(ModLog(group_id=-100, actor_id=1, target_id=uid, action="warn"))  # target
     await session.commit()
 
     data, summary, summary_html = await build_export(session, uid, name="Test User", lang="uz")
@@ -203,6 +216,7 @@ def test_policy_sections_use_real_newlines():
 
 # ── DM-only leak guard (callback path — review HIGH topilma regressiyasi) ─────
 
+
 def _cb(chat_type: str, data: str, uid: int = 555) -> CallbackQuery:
     chat = Chat.model_construct(id=(-100 if chat_type != "private" else uid), type=chat_type)
     message = TgMessage.model_construct(message_id=1, chat=chat)
@@ -219,8 +233,8 @@ async def test_pv_getdata_blocked_in_group(session: AsyncSession, monkeypatch):
     answered = AsyncMock()
     monkeypatch.setattr(CallbackQuery, "answer", answered)
     await ax.cb_pv_getdata(_cb("supergroup", "pv:getdata"), AsyncMock(), session)
-    sent.assert_not_awaited()                       # ma'lumot guruhga to'kilmadi
-    answered.assert_awaited()                       # DM-only alert
+    sent.assert_not_awaited()  # ma'lumot guruhga to'kilmadi
+    answered.assert_awaited()  # DM-only alert
     assert answered.await_args.kwargs.get("show_alert") is True
 
 
@@ -240,21 +254,23 @@ async def test_start_privacy_menu_not_posted_in_group(session: AsyncSession, mon
     posted = AsyncMock()
     monkeypatch.setattr(TgMessage, "answer", posted)
     await ax.cb_start_privacy(_cb("supergroup", "start:privacy"), session)
-    posted.assert_not_called()                      # menyu guruhga chiqmadi
+    posted.assert_not_called()  # menyu guruhga chiqmadi
     assert answered.await_args.kwargs.get("show_alert") is True
 
 
 # ── Telegraph Instant View — /policy BITTA rich post (2 emas) ──────────────────
 
+
 def test_telegraph_build_content_structure():
     from vectorguard.bot import telegraph
+
     for lang in ("uz", "ru", "en"):
         c = telegraph.build_content(lang)
         assert isinstance(c, list) and len(c) > 5
         for node in c:
             assert isinstance(node, (str, dict))
             if isinstance(node, dict):
-                assert "tag" in node                # har element valid Node
+                assert "tag" in node  # har element valid Node
         tags = [n["tag"] for n in c if isinstance(n, dict)]
         assert "h4" in tags and "p" in tags and "ul" in tags
 
@@ -262,7 +278,7 @@ def test_telegraph_build_content_structure():
 def test_telegraph_url_shipped():
     pc.reload_content()
     url = pc.telegraph_url("uz")
-    assert url and "telegra.ph" in url               # data/policy_telegraph.json ship qilingan
+    assert url and "telegra.ph" in url  # data/policy_telegraph.json ship qilingan
 
 
 def test_full_html_one_rich_message():
@@ -276,11 +292,12 @@ def test_full_html_one_rich_message():
         assert h.count("<details>") == len(pc.SECTION_ORDER) + 1
         # custom emoji: sarlavha shield + har bo'lim summary ikoni (1 + 8 = 9)
         assert h.count("<tg-emoji") == len(pc.SECTION_ORDER) + 2
-        assert len(h) > 4096                          # oddiy xabar limitidan katta
+        assert len(h) > 4096  # oddiy xabar limitidan katta
 
 
 def _api_err():
     from aiogram.exceptions import TelegramAPIError
+
     return TelegramAPIError(method=None, message="fail")
 
 
@@ -290,7 +307,7 @@ async def test_send_policy_native_rich():
     target = SimpleNamespace(chat=SimpleNamespace(id=555), answer=AsyncMock())
     await ax._send_policy(target, bot, "uz")
     bot.send_rich_message.assert_awaited_once()
-    target.answer.assert_not_awaited()               # rich ishladi
+    target.answer.assert_not_awaited()  # rich ishladi
     assert bot.send_rich_message.await_args.kwargs.get("rich_message") is not None
 
 
@@ -311,4 +328,4 @@ async def test_send_policy_fallback_chunks(monkeypatch):
     monkeypatch.setattr(pc, "telegraph_url", lambda _l: None)
     target = SimpleNamespace(chat=SimpleNamespace(id=555), answer=AsyncMock())
     await ax._send_policy(target, bot, "uz")
-    assert target.answer.await_count >= 2            # bo'laklarga bo'lindi
+    assert target.answer.await_count >= 2  # bo'laklarga bo'lindi

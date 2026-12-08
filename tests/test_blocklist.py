@@ -15,11 +15,13 @@ from vectorguard.services.blocklist import compile_item, match, normalize_lookal
 
 
 def _mk(text: str | None = None, **kw) -> Message:  # type: ignore[no-untyped-def]
-    base = dict(
-        message_id=1, date=datetime.now(UTC), chat=Chat(id=-1, type="supergroup"),
-        from_user=TgUser(id=5, is_bot=False, first_name="U", username="spammer123"),
-        text=text,
-    )
+    base = {
+        "message_id": 1,
+        "date": datetime.now(UTC),
+        "chat": Chat(id=-1, type="supergroup"),
+        "from_user": TgUser(id=5, is_bot=False, first_name="U", username="spammer123"),
+        "text": text,
+    }
     base.update(kw)
     return Message.model_construct(**base)
 
@@ -30,6 +32,7 @@ def _item(spec: str):  # type: ignore[no-untyped-def]
 
 
 # ── parse_add ─────────────────────────────────────────────────────────────────
+
 
 def test_parse_plain_word():
     assert parse_add("spam") == ("spam", "word", None, None)
@@ -57,6 +60,7 @@ def test_parse_empty():
 
 
 # ── match rejimlari ───────────────────────────────────────────────────────────
+
 
 def test_word_boundary():
     assert match(_mk("this is spam"), [_item("spam")]) is not None
@@ -98,6 +102,7 @@ def test_caption_matched():
 
 # ── scan integratsiya ─────────────────────────────────────────────────────────
 
+
 async def test_scan_blocklist_deletes_and_bans(session: AsyncSession, mock_bot: AsyncMock):
     gid = -9400
     session.add(Group(id=gid, title="T", blocklist_action="ban"))
@@ -113,9 +118,7 @@ async def test_scan_blocklist_deletes_and_bans(session: AsyncSession, mock_bot: 
     mock_bot.ban_chat_member.assert_awaited_once()  # blocklist_action=ban
 
 
-async def test_scan_per_item_action_overrides_default(
-    session: AsyncSession, mock_bot: AsyncMock
-):
+async def test_scan_per_item_action_overrides_default(session: AsyncSession, mock_bot: AsyncMock):
     gid = -9401
     session.add(Group(id=gid, title="T", blocklist_action="delete"))
     session.add(BlacklistWord(group_id=gid, word="scam", match_mode="word", action="mute"))
@@ -147,9 +150,11 @@ async def test_scan_clean_message_untouched(session: AsyncSession, mock_bot: Asy
 
 # ── Verify regressiyalari (W3) ────────────────────────────────────────────────
 
+
 def test_glob_redos_bounded():
     """HIGH regressiya: pathologik glob 4000-char xabarda tez (ReDoS yo'q)."""
     import time
+
     p, m, a, r = parse_add("*a*a*a*a*a*a*a*a*a*a*az")  # auto-glob  # type: ignore[misc]
     it = compile_item(p, m, a, r)
     t0 = time.perf_counter()
@@ -184,7 +189,12 @@ async def test_caption_command_not_swallowed(session: AsyncSession, mock_bot: As
     from aiogram.dispatcher.event.bases import SkipHandler
     from aiogram.types import MessageEntity
 
-    msg = _mk(None, chat=Chat(id=-9404, type="supergroup"), caption="/report", photo=[1],
-              caption_entities=[MessageEntity(type="bot_command", offset=0, length=7)])
+    msg = _mk(
+        None,
+        chat=Chat(id=-9404, type="supergroup"),
+        caption="/report",
+        photo=[1],
+        caption_entities=[MessageEntity(type="bot_command", offset=0, length=7)],
+    )
     with pytest.raises(SkipHandler):
         await scan(msg, mock_bot, session)
