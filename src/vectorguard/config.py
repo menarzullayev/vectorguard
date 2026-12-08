@@ -70,14 +70,9 @@ class Settings(BaseSettings):
     # biz qisqaroq (1 soat) — ushlangan initData abadiy qayta ishlatilmasligi uchun.
     init_data_max_age_sec: int = 3600
 
-    # Logging: level (DEBUG/INFO/WARNING) va format.
-    # log_json=False → rangli console (dev); True → JSON qatorlar (prod, parse oson).
+    # Logging level; the format is LOG_FORMAT (json default, console for local runs), see
+    # core/logging.py.
     log_level: str = "INFO"
-    log_json: bool = False
-    # Bo'sh emas → loglar shu faylga ham yoziladi (rotatsiya: log_file_max_mb × backups).
-    log_file: str = ""
-    log_file_max_mb: int = 20
-    log_file_backups: int = 5
 
     # mod_logs saqlash muddati (kun). 0 = abadiy. Kuniga bir marta tozalanadi.
     modlog_retention_days: int = 365

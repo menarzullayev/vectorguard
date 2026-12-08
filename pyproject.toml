@@ -113,6 +113,9 @@ module = [
 ]
 disable_error_code = ["type-arg", "union-attr", "no-untyped-def", "unused-ignore", "arg-type", "no-any-return", "no-untyped-call", "import-not-found", "list-item", "misc", "return-value", "index", "assignment", "attr-defined"]
 
+[tool.tg-standard]
+logging = "vectorguard.core.logging:configure_logging"
+
 [tool.pytest.ini_options]
 timeout = 60
 asyncio_mode = "auto"

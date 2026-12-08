@@ -50,7 +50,9 @@ from vectorguard.bot.middleware import DbSessionMiddleware
 from vectorguard.config import settings
 from vectorguard.core import registry
 from vectorguard.core.cache import close_cache
-from vectorguard.core.logging import setup_logging
+from vectorguard.core.context_aiogram import HandlerLogContext, UpdateLogContext
+from vectorguard.core.context_asgi import RequestLogContext
+from vectorguard.core.logging import configure_logging
 from vectorguard.core.metrics import active_groups, reach_users_30d
 from vectorguard.core.metrics import active_users as active_users_g
 from vectorguard.core.registry import all_bots, build_bots, close_bots, get_bot
@@ -77,6 +79,10 @@ WEBHOOK_PATH_TMPL = "/webhook/{bot_id}"
 
 def _build_dispatcher() -> Dispatcher:
     dp = Dispatcher()
+    # Log context (request/update ids on every line): outermost, before the other middlewares
+    dp.update.outer_middleware(UpdateLogContext())
+    dp.message.middleware(HandlerLogContext())
+    dp.callback_query.middleware(HandlerLogContext())
     # O'z MAU/DAU hisoblagichimiz (Telegram MAU'ni API'da bermaydi) — OUTER, fail-open
     dp.update.outer_middleware(ActivityMiddleware())
     dp.update.middleware(DbSessionMiddleware())
@@ -115,7 +121,7 @@ def create_app() -> FastAPI:
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        setup_logging()  # structured logging (JSON/console)
+        configure_logging(settings.log_level)  # structlog JSON; LOG_FORMAT=console locally
 
         # DB — alembic migratsiyalarni head'gacha qo'llaydi (schema versioning)
         await upgrade_to_head()
@@ -209,6 +215,7 @@ def create_app() -> FastAPI:
 
     # Xavfsizlik header'lari (C13/C14/C15) — eng tashqi qatlam: har javobga qo'llanadi.
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestLogContext)
 
     app.add_middleware(
         CORSMiddleware,
