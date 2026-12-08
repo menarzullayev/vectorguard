@@ -30,6 +30,9 @@ dev = [
     "pytest-cov>=7.1.0,<8",
     "pytest-timeout==2.4.0",
     "pytest-randomly==5.1.0",
+    "hypothesis==6.170.34",
+    "pytest-socket==0.8.1",
+    "time-machine==3.6.0",
     "pytest-xdist==3.8.0",
     "diff-cover>=12.0.0,<13",
 ]
@@ -116,6 +119,7 @@ disable_error_code = ["type-arg", "union-attr", "no-untyped-def", "unused-ignore
 logging = "vectorguard.core.logging:configure_logging"
 
 [tool.pytest.ini_options]
+addopts = ["--allow-hosts=127.0.0.1,::1"]  # 0008.84: no real network in tests
 timeout = 60
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
