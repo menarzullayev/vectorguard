@@ -47,10 +47,10 @@ from vectorguard.modules.announcements.application.announcements import (
 from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
 from vectorguard.modules.audit.application.audit import audit_admin
 from vectorguard.modules.member_tags.application.member_tags import sanitize_tag, tag_member
+from vectorguard.modules.presets.application.presets import PRESETS, apply_preset
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 from vectorguard.modules.verification.application.verification import ban_member, unban_member
 from vectorguard.services.analytics import extended_stats
-from vectorguard.services.presets import PRESETS, apply_preset
 
 log = logging.getLogger(__name__)
 router = Router(name="panel")
@@ -858,7 +858,11 @@ async def welcome_media_received(
 @router.callback_query(F.data.startswith("wp:"))
 async def cb_welcome_preview(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
     """Welcome preview — adminga yangi a'zo ko'radigan welcome'ni DM'da yuboradi."""
-    from vectorguard.services.fillings import apply_fillings, build_context, has_greeting
+    from vectorguard.modules.fillings.application.fillings import (
+        apply_fillings,
+        build_context,
+        has_greeting,
+    )
     from vectorguard.shared.emoji import ce
 
     group_id = int(_cb_data(query).split(":", 1)[1])

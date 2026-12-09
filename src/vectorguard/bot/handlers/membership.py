@@ -14,12 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.core.metrics import members_left_total
 from vectorguard.db.models import Group
 from vectorguard.modules.federation.application.federation import enforce_check
+from vectorguard.modules.fillings.application.fillings import apply_fillings, build_context
 from vectorguard.modules.verification.application.verification import (
     ban_member,
     get_pending_by_user,
     restrict_member,
 )
-from vectorguard.services.fillings import apply_fillings, build_context
 
 log = logging.getLogger(__name__)
 router = Router(name="membership")
@@ -97,8 +97,12 @@ async def _notify_setup(
 
     from vectorguard.bot.keyboards import setup_dm_keyboard
     from vectorguard.i18n import normalize_lang, t
+    from vectorguard.modules.setup_health.application.setup_health import (
+        check_group,
+        has_critical,
+        render,
+    )
     from vectorguard.services.growth import add_to_group_url
-    from vectorguard.services.setup_health import check_group, has_critical, render
 
     lang = normalize_lang(language_code)
     safe_title = _html.escape(title)

@@ -296,7 +296,7 @@ async def test_setting_writes_audit_row(
 async def test_preset_rejects_unknown_level_and_applies_known(
     client: TestClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
-    from vectorguard.services.presets import PRESETS
+    from vectorguard.modules.presets.application.presets import PRESETS
 
     await _group(db)
     bad = client.post(
