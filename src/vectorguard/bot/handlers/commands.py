@@ -314,7 +314,7 @@ async def cmd_branding(
     elif arg in ("on", "1", "yes"):
         group.show_branding = True
     await session.commit()
-    from vectorguard.services.antiad_cache import antiad_cache
+    from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
 
     antiad_cache.invalidate(msg.chat.id)
     state = "ON" if growth.branding_enabled(group) else "OFF"
