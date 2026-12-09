@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.db.models import Group, User, UserActivity
 from vectorguard.services.tiers import as_utc
+from vectorguard.shared.admin_rights import ADMIN_RIGHTS
 
 log = logging.getLogger(__name__)
 
@@ -42,8 +43,6 @@ def parse_ref(payload: str | None) -> tuple[str | None, int | None]:
 
 def add_to_group_url(bot_username: str, ref: str = "true") -> str:
     """Admin huquqlari oldindan belgilangan "guruhga qo'shish" havolasi (+ kanal belgisi)."""
-    from vectorguard.bot.keyboards import ADMIN_RIGHTS
-
     return f"https://t.me/{bot_username}?startgroup={ref}&admin={ADMIN_RIGHTS}"
 
 

@@ -17,27 +17,6 @@ from vectorguard.config import settings
 from vectorguard.db.models import Announcement
 from vectorguard.i18n import t
 
-# "Guruhga qo'shish" deep-link'da so'raladigan admin huquqlari (startgroup admin=).
-# invite_users — join request'larni boshqarish (approve/decline) uchun ZARUR.
-# manage_tags — a'zo teglarini tahrirlash (Bot API 9.5). anonymous YO'Q (anonimlik o'chiq).
-ADMIN_RIGHTS = "+".join(
-    [
-        "change_info",
-        "delete_messages",
-        "invite_users",
-        "restrict_members",
-        "pin_messages",
-        "promote_members",
-        "manage_video_chats",
-        "manage_chat",
-        "manage_topics",
-        "post_stories",
-        "edit_stories",
-        "delete_stories",
-        "manage_tags",
-    ]
-)
-
 
 def antiad_keyboard(ad_msg_id: int, language_code: str | None) -> InlineKeyboardMarkup:
     """Anti-reklama ogohlantirishidagi admin tugmalari (muhlat davomida).
