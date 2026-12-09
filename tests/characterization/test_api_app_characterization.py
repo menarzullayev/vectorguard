@@ -15,7 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tests.conftest import TEST_BOT_ID
 from vectorguard.api import app as app_mod
 from vectorguard.config import settings
-from vectorguard.db.models import Group
+from vectorguard.modules.dashboard.presentation import widget_query
+from vectorguard.shared.infrastructure.db.models import Group
 
 SECRET = "char-webhook-secret"
 UPDATE = {
@@ -89,10 +90,9 @@ async def test_webhook_handler_failure_returns_200_and_alerts_admin(
 async def test_webhook_widget_query_branch_skips_dispatcher(
     client: httpx2.AsyncClient, mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import vectorguard.shared.application.widgets as widgets
 
     handle = AsyncMock()
-    monkeypatch.setattr(widgets, "handle_widget_query", handle)
+    monkeypatch.setattr(widget_query, "handle_widget_query", handle)
     feed = AsyncMock()
     monkeypatch.setattr(client.app.state, "dp", AsyncMock(feed_update=feed), raising=False)
     body = {"widget_query": {"id": "q1"}}

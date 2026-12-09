@@ -4,7 +4,11 @@ from unittest.mock import AsyncMock
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.core.crypto import decrypt_secret, encrypt_secret, is_encrypted
+from vectorguard.shared.infrastructure.core.crypto import (
+    decrypt_secret,
+    encrypt_secret,
+    is_encrypted,
+)
 
 
 def test_encrypt_decrypt_roundtrip():
@@ -31,8 +35,8 @@ def test_encrypt_is_nondeterministic_but_decryptable():
 
 async def test_provision_clone_stores_encrypted(session: AsyncSession, monkeypatch):
     """provision_clone DB'ga SHIFRLANGAN token yozadi; registry esa plaintext oladi."""
-    from vectorguard.db.models import CloneBot
     from vectorguard.modules.clone.application import clone
+    from vectorguard.shared.infrastructure.db.models import CloneBot
 
     monkeypatch.setattr(clone.registry, "register_bot", lambda t: AsyncMock(token=t))
     monkeypatch.setattr(clone, "_activate", AsyncMock(return_value=True))

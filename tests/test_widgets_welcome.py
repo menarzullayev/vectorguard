@@ -19,10 +19,11 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Group, JoinRequest, ModLog
-from vectorguard.modules.presets.application.presets import PRESETS
+from vectorguard.modules.dashboard.presentation import widget_query
 from vectorguard.shared.application import welcome as wlc
 from vectorguard.shared.application import widgets
+from vectorguard.shared.application.presets import PRESETS
+from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog
 
 GID = -1005600
 ADMIN = 5601
@@ -154,7 +155,7 @@ async def test_verified_tag_is_applied_to_the_new_member(
     tag = AsyncMock(return_value=True)
     monkeypatch.setattr(wlc, "send_welcome", send)
     monkeypatch.setattr(wlc, "branding_enabled", lambda g: False)
-    import vectorguard.modules.member_tags.application.member_tags as member_tags
+    import vectorguard.shared.application.member_tags as member_tags
 
     monkeypatch.setattr(member_tags, "tag_member", tag)
     await wlc.deliver_welcome(1, GID, dict(MEMBER), group)
@@ -261,7 +262,7 @@ async def test_widget_refresh_by_admin_answers_with_state(
     session: AsyncSession, bot: AsyncMock
 ) -> None:
     await _group(session)
-    await widgets.handle_widget_query(
+    await widget_query.handle_widget_query(
         bot, {"id": "q1", "data": f"r:{GID}", "from": {"id": ADMIN}}, session
     )
     (payload,) = _sent_answers(bot)
@@ -273,7 +274,7 @@ async def test_widget_query_from_a_non_admin_gets_empty_answer(
     session: AsyncSession, bot: AsyncMock
 ) -> None:
     await _group(session, warn_limit=3)
-    await widgets.handle_widget_query(
+    await widget_query.handle_widget_query(
         bot, {"id": "q2", "data": f"p:strict:{GID}", "from": {"id": PLAIN}}, session
     )
     assert _sent_answers(bot) == ["{}"]
@@ -283,7 +284,7 @@ async def test_widget_query_from_a_non_admin_gets_empty_answer(
 
 async def test_widget_preset_by_admin_applies_it(session: AsyncSession, bot: AsyncMock) -> None:
     group = await _group(session, warn_limit=99)
-    await widgets.handle_widget_query(
+    await widget_query.handle_widget_query(
         bot, {"id": "q3", "data": f"p:strict:{GID}", "from": {"id": ADMIN}}, session
     )
     assert group.warn_limit == PRESETS["strict"].warn_limit
@@ -292,7 +293,7 @@ async def test_widget_preset_by_admin_applies_it(session: AsyncSession, bot: Asy
 
 async def test_widget_toggle_flips_the_setting(session: AsyncSession, bot: AsyncMock) -> None:
     group = await _group(session, antiad_enabled=False)
-    await widgets.handle_widget_query(
+    await widget_query.handle_widget_query(
         bot, {"id": "q4", "data": f"t:ad:{GID}", "from": {"id": ADMIN}}, session
     )
     assert group.antiad_enabled is True
@@ -302,7 +303,7 @@ async def test_widget_language_sets_the_group_language(
     session: AsyncSession, bot: AsyncMock
 ) -> None:
     group = await _group(session)
-    await widgets.handle_widget_query(
+    await widget_query.handle_widget_query(
         bot, {"id": "q5", "data": f"l:uz:{GID}", "from": {"id": ADMIN}}, session
     )
     assert group.language == "uz"
@@ -312,7 +313,7 @@ async def test_widget_unknown_operation_changes_nothing(
     session: AsyncSession, bot: AsyncMock
 ) -> None:
     group = await _group(session, antiad_enabled=False)
-    await widgets.handle_widget_query(
+    await widget_query.handle_widget_query(
         bot, {"id": "q6", "data": f"x:ad:{GID}", "from": {"id": ADMIN}}, session
     )
     assert group.antiad_enabled is False
@@ -323,14 +324,14 @@ async def test_widget_query_without_a_user_gets_empty_answer(
     session: AsyncSession, bot: AsyncMock
 ) -> None:
     await _group(session)
-    await widgets.handle_widget_query(bot, {"id": "q7", "data": f"r:{GID}"}, session)
+    await widget_query.handle_widget_query(bot, {"id": "q7", "data": f"r:{GID}"}, session)
     assert _sent_answers(bot) == ["{}"]
 
 
 async def test_widget_for_a_missing_group_gets_empty_answer(
     session: AsyncSession, bot: AsyncMock
 ) -> None:
-    await widgets.handle_widget_query(
+    await widget_query.handle_widget_query(
         bot, {"id": "q8", "data": f"r:{GID}", "from": {"id": ADMIN}}, session
     )
     assert _sent_answers(bot) == ["{}"]

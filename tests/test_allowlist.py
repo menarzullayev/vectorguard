@@ -7,13 +7,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.db.models import AllowedChannel
 from vectorguard.modules.allowlist.application.allowlist import (
     allowed_channel_cache,
     is_allowed_origin,
     origin_channel_id,
 )
 from vectorguard.modules.antiad.presentation import handlers as antiad
+from vectorguard.shared.infrastructure.db.models import AllowedChannel
 
 GID = -1009990
 CHAN = -1001234567

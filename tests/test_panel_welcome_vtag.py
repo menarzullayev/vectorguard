@@ -14,10 +14,10 @@ import pytest
 from aiogram.types import CallbackQuery, Chat, Message, User
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Group
 from vectorguard.i18n import t
 from vectorguard.modules.panel.presentation import handlers as panel
 from vectorguard.modules.panel.presentation.handlers import VTagFSM, WelcomeFSM
+from vectorguard.shared.infrastructure.db.models import Group
 
 GID = -1005500
 ADMIN = 5501

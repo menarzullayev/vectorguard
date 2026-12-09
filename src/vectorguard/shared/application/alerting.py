@@ -24,7 +24,7 @@ async def alert_admin(
     True = yuborildi; False = throttled yoki admin/bot yo'q yoki yuborish imkonsiz.
     """
     from vectorguard.config import settings
-    from vectorguard.core.registry import all_bots
+    from vectorguard.shared.infrastructure.core.registry import all_bots
 
     key = dedup_key or text
     now = time.monotonic()

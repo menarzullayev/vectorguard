@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from vectorguard.db.models import Group
+from vectorguard.shared.infrastructure.db.models import Group
 
 LEVELS = ("soft", "medium", "strict")
 

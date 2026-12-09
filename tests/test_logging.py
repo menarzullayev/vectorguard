@@ -14,9 +14,12 @@ from typing import Any
 import pytest
 import structlog
 
-from vectorguard.core.context_aiogram import HandlerLogContext, UpdateLogContext
-from vectorguard.core.context_asgi import RequestLogContext
-from vectorguard.core.logging import MASK, configure_logging
+from vectorguard.shared.infrastructure.core.context_aiogram import (
+    HandlerLogContext,
+    UpdateLogContext,
+)
+from vectorguard.shared.infrastructure.core.context_asgi import RequestLogContext
+from vectorguard.shared.infrastructure.core.logging import MASK, configure_logging
 
 # Built at run time so no token-shaped literal sits in the source (secret scanners).
 FAKE_BOT_TOKEN = "12345678" + ":" + "fake" * 9

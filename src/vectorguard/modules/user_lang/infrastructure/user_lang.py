@@ -3,8 +3,8 @@
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import User
 from vectorguard.i18n import normalize_lang
+from vectorguard.shared.infrastructure.db.models import User
 
 
 async def resolve_lang(session: AsyncSession, tg_user: TgUser | None) -> str:

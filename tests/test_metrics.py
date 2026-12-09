@@ -24,7 +24,7 @@ async def test_metrics_endpoint_prometheus_format(client: httpx2.AsyncClient):
 
 
 async def test_metrics_reflect_increment(client: httpx2.AsyncClient):
-    from vectorguard.core.metrics import verify_total
+    from vectorguard.shared.infrastructure.core.metrics import verify_total
 
     verify_total.labels(result="success").inc()
     body = (await client.get("/metrics")).text

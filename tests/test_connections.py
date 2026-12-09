@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Connection, Group
 from vectorguard.modules.connections.presentation import handlers as connections
+from vectorguard.shared.infrastructure.db.models import Connection, Group
 
 
 def _dm(text: str, uid: int = 555):

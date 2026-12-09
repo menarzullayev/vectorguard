@@ -17,9 +17,9 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.db.models import Group, ModLog, Warn
 from vectorguard.i18n import t
 from vectorguard.modules.moderation.presentation import handlers as mod
+from vectorguard.shared.infrastructure.db.models import Group, ModLog, Warn
 
 GID = -1005300
 ADMIN = 5301

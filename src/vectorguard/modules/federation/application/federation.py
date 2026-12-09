@@ -9,7 +9,13 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import FedAdmin, FedBan, FedChat, Federation, FedSub
+from vectorguard.shared.infrastructure.db.models import (
+    FedAdmin,
+    FedBan,
+    FedChat,
+    Federation,
+    FedSub,
+)
 
 MAX_SUBS = 5
 

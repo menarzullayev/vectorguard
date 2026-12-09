@@ -3,7 +3,7 @@
 import asyncio
 import time
 
-from vectorguard.core.limiter import TelegramSendLimiter
+from vectorguard.shared.infrastructure.core.limiter import TelegramSendLimiter
 
 
 async def test_limiter_spaces_sends_to_one_chat() -> None:

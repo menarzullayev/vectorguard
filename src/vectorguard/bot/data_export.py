@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import (
+from vectorguard.shared.infrastructure.db.models import (
     ApprovedUser,
     FedAdmin,
     FedBan,

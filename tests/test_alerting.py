@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import vectorguard.core.registry as registry
+import vectorguard.shared.infrastructure.core.registry as registry
 from vectorguard.shared.application import alerting
 
 

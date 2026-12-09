@@ -23,11 +23,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.db.models import BlacklistWord, Group, KeywordFilter, Note
 from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
-from vectorguard.modules.approval.application.approval import approved_cache
-from vectorguard.modules.fillings.application.fillings import apply_fillings, build_context
+from vectorguard.modules.approval.infrastructure.approval import approved_cache
 from vectorguard.modules.filters.application.blocklist import (
     MODES,
     TEXT_MODES,
@@ -40,7 +38,7 @@ from vectorguard.modules.filters.application.blocklist import (
 from vectorguard.modules.filters.application.blocklist import (
     parse_add as block_parse,
 )
-from vectorguard.modules.filters.application.filter_cache import filter_cache
+from vectorguard.modules.filters.infrastructure.filter_cache import filter_cache
 from vectorguard.modules.moderation.presentation.handlers import (
     REPORT_TAG_RE,
     _apply_warn,
@@ -50,12 +48,14 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _log,
     _notify_admins,
 )
-from vectorguard.modules.tiers.application.tiers import at_limit
 from vectorguard.modules.verification.application.verification import (
     ban_member,
     kick_member,
     restrict_member,
 )
+from vectorguard.shared.application.fillings import apply_fillings, build_context
+from vectorguard.shared.application.tiers import at_limit
+from vectorguard.shared.infrastructure.db.models import BlacklistWord, Group, KeywordFilter, Note
 
 log = logging.getLogger(__name__)
 router = Router(name="filters")

@@ -5,7 +5,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
 from vectorguard.config import settings
-from vectorguard.core.telegram_resilience import resilient_middleware
+from vectorguard.shared.infrastructure.core.telegram_resilience import resilient_middleware
 
 _bots: dict[int, Bot] = {}
 

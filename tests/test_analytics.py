@@ -2,13 +2,13 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import ModLog
 from vectorguard.modules.verification.application.verification import (
     resolve_request,
     store_join_request,
     upsert_group,
 )
-from vectorguard.shared.application.analytics import extended_stats
+from vectorguard.shared.infrastructure.analytics import extended_stats
+from vectorguard.shared.infrastructure.db.models import ModLog
 
 GID = -1004000
 

@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
 from vectorguard.config import settings
-from vectorguard.db.models import Base
+from vectorguard.shared.infrastructure.db.models import Base
 
 config = context.config
 # CLI (`alembic upgrade`) o'z logging'ini sozlaydi. Ilova ichidan (startup migratsiya)

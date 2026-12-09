@@ -31,7 +31,7 @@ from aiogram.exceptions import (
 from aiogram.methods.base import TelegramMethod, TelegramType
 
 from vectorguard.config import settings
-from vectorguard.core.metrics import circuit_opens_total, tg_retries_total
+from vectorguard.shared.infrastructure.core.metrics import circuit_opens_total, tg_retries_total
 
 if TYPE_CHECKING:
     from aiogram import Bot

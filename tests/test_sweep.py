@@ -7,12 +7,12 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.db.models import JoinRequest
 from vectorguard.modules.verification.application.verification import (
     store_join_request,
     timeout_sweep,
     upsert_group,
 )
+from vectorguard.shared.infrastructure.db.models import JoinRequest
 
 GID = -1009999999999
 

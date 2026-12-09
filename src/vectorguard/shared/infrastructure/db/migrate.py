@@ -11,7 +11,7 @@ import pathlib
 log = logging.getLogger(__name__)
 
 # alembic.ini loyiha ildizida (src/vectorguard/db/migrate.py → 4 daraja yuqori)
-_ALEMBIC_INI = pathlib.Path(__file__).resolve().parents[3] / "alembic.ini"
+_ALEMBIC_INI = pathlib.Path(__file__).resolve().parents[5] / "alembic.ini"  # repo root
 
 
 async def upgrade_to_head() -> None:

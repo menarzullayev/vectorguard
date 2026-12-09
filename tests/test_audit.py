@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from vectorguard.db.models import ModLog
-from vectorguard.modules.audit.application.audit import audit_admin
+from vectorguard.modules.audit.infrastructure.audit import audit_admin
+from vectorguard.shared.infrastructure.db.models import ModLog
 
 
 async def _rows(session) -> list[ModLog]:

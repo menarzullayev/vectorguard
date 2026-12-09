@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Group, Lock
-from vectorguard.modules.tiers.application import tiers
-from vectorguard.modules.tiers.application.tiers import at_limit, effective_tier, limit_for
+from vectorguard.shared.application import tiers
+from vectorguard.shared.application.tiers import at_limit, effective_tier, limit_for
+from vectorguard.shared.infrastructure.db.models import Group, Lock
 
 # ── effective_tier ────────────────────────────────────────────────────────────
 
@@ -103,8 +103,8 @@ async def test_on_paid_dedupe_and_ledger(session: AsyncSession):
     """Bir xil charge_id qayta kelsa — 2x tarif bermaydi + bitta ledger yozuvi."""
     from sqlalchemy import select
 
-    from vectorguard.db.models import Payment
     from vectorguard.modules.monetize.presentation.handlers import on_paid
+    from vectorguard.shared.infrastructure.db.models import Payment
 
     session.add(Group(id=-9010, title="G"))
     await session.commit()
@@ -156,7 +156,7 @@ async def test_on_paid_core_does_not_downgrade_active_premium(session: AsyncSess
         ),
         answer=AsyncMock(),
     )
-    from vectorguard.modules.tiers.application.tiers import as_utc
+    from vectorguard.shared.application.tiers import as_utc
 
     await on_paid(msg, session)
     g2 = await session.get(Group, -9011)
@@ -205,8 +205,8 @@ async def test_lock_batch_respects_limit(
     monkeypatch.setitem(tiers.TIER_LIMITS["free"], "locks", 2)
     from sqlalchemy import select
 
-    from vectorguard.db.models import Lock as LockModel
     from vectorguard.modules.locks.presentation.handlers import cmd_lock
+    from vectorguard.shared.infrastructure.db.models import Lock as LockModel
 
     gid = -9510
     mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))
@@ -293,9 +293,9 @@ async def test_managed_bot_created_gated(session, mock_bot, monkeypatch):
 async def test_provision_clone_persists_and_registers(session, monkeypatch):
     from types import SimpleNamespace
 
-    from vectorguard.core import registry
-    from vectorguard.db.models import CloneBot
     from vectorguard.modules.clone.application import clone
+    from vectorguard.shared.infrastructure.core import registry
+    from vectorguard.shared.infrastructure.db.models import CloneBot
 
     monkeypatch.setattr(clone, "_activate", AsyncMock(return_value=True))
     monkeypatch.setattr(registry, "register_bot", lambda tok: SimpleNamespace(id=990099))
@@ -303,7 +303,7 @@ async def test_provision_clone_persists_and_registers(session, monkeypatch):
         session, "990099:AAtok", owner_user_id=555, username="c"
     )
     assert bot.id == 990099 and activated is True
-    from vectorguard.core.crypto import decrypt_secret, is_encrypted
+    from vectorguard.shared.infrastructure.core.crypto import decrypt_secret, is_encrypted
 
     row = await session.get(CloneBot, 990099)
     assert row is not None and row.owner_user_id == 555
@@ -333,9 +333,9 @@ async def test_managed_bot_created_pending_when_webhook_fails(session, mock_bot,
 
 async def test_load_clones_skips_bad_token(session, monkeypatch):
     """Bitta buzuq token qolganlarini to'xtatmaydi (per-row izolyatsiya)."""
-    from vectorguard.core import registry
-    from vectorguard.db.models import CloneBot
     from vectorguard.modules.clone.application import clone
+    from vectorguard.shared.infrastructure.core import registry
+    from vectorguard.shared.infrastructure.db.models import CloneBot
 
     session.add(CloneBot(bot_id=111, owner_user_id=1, token="brokentoken"))
     session.add(CloneBot(bot_id=222, owner_user_id=1, token="222:AAgood"))

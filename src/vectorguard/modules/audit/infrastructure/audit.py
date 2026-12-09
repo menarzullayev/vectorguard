@@ -11,7 +11,7 @@ import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import ModLog
+from vectorguard.shared.infrastructure.db.models import ModLog
 
 log = logging.getLogger(__name__)
 

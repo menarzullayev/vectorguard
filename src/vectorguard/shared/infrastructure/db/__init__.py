@@ -1,5 +1,5 @@
-from vectorguard.db.engine import async_session_factory, engine, get_session
-from vectorguard.db.models import (
+from vectorguard.shared.infrastructure.db.engine import async_session_factory, engine, get_session
+from vectorguard.shared.infrastructure.db.models import (
     Base,
     BlacklistWord,
     Group,

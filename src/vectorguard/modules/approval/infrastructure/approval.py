@@ -7,7 +7,7 @@ import time
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import ApprovedUser
+from vectorguard.shared.infrastructure.db.models import ApprovedUser
 
 
 class ApprovedCache:

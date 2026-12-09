@@ -17,10 +17,10 @@ from aiogram.exceptions import TelegramAPIError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Group, ModLog, Warn
 from vectorguard.i18n import t
 from vectorguard.modules.moderation.presentation import handlers as mod
 from vectorguard.modules.verification.application import verification
+from vectorguard.shared.infrastructure.db.models import Group, ModLog, Warn
 
 GID = -1005100
 ADMIN = 5101

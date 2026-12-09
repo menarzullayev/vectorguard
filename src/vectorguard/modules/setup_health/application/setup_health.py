@@ -14,8 +14,8 @@ from aiogram import Bot
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import JoinRequest
 from vectorguard.i18n import t
+from vectorguard.shared.infrastructure.db.models import JoinRequest
 
 # Kritik huquqlar: ularsiz asosiy himoya ishlamaydi.
 _RIGHTS = (

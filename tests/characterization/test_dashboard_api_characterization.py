@@ -15,8 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_TOKEN, make_init_data
 from vectorguard.config import settings
-from vectorguard.db.models import Group
 from vectorguard.modules.dashboard.presentation import routes as dashboard
+from vectorguard.shared.infrastructure.db.models import Group
 
 GID = -1004001
 ADMIN = 61001
@@ -280,7 +280,7 @@ async def test_setting_writes_audit_row(
 ) -> None:
     from sqlalchemy import select
 
-    from vectorguard.db.models import ModLog
+    from vectorguard.shared.infrastructure.db.models import ModLog
 
     await _group(db)
     await client.post(
@@ -296,7 +296,7 @@ async def test_setting_writes_audit_row(
 async def test_preset_rejects_unknown_level_and_applies_known(
     client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
-    from vectorguard.modules.presets.application.presets import PRESETS
+    from vectorguard.shared.application.presets import PRESETS
 
     await _group(db)
     bad = await client.post(

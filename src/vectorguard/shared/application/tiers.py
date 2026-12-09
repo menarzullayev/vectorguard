@@ -12,7 +12,13 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import BlacklistWord, Group, KeywordFilter, Lock, Note
+from vectorguard.shared.infrastructure.db.models import (
+    BlacklistWord,
+    Group,
+    KeywordFilter,
+    Lock,
+    Note,
+)
 
 TIERS = ("free", "core", "premium")
 

@@ -13,7 +13,7 @@ from aiogram.types import Chat, Message
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import AllowedChannel
+from vectorguard.shared.infrastructure.db.models import AllowedChannel
 
 
 class AllowedChannelCache:

@@ -8,13 +8,13 @@ from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.db.models import Group, KeywordFilter
-from vectorguard.modules.fillings.application.fillings import (
+from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
+from vectorguard.shared.application.fillings import (
     apply_fillings,
     build_context,
     has_greeting,
 )
-from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
+from vectorguard.shared.infrastructure.db.models import Group, KeywordFilter
 
 # ── Fillings engine ───────────────────────────────────────────────────────────
 

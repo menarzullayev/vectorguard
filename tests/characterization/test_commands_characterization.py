@@ -17,9 +17,9 @@ from aiogram.types import InlineKeyboardMarkup, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
-from vectorguard.db.models import Group
 from vectorguard.i18n import t
 from vectorguard.modules.commands.presentation import handlers as commands
+from vectorguard.shared.infrastructure.db.models import Group
 
 GID = -1002700
 
@@ -151,7 +151,7 @@ async def test_guide_inaccessible_message_only_acks(session: AsyncSession) -> No
 
 
 async def test_user_lang_persists_and_edits_start_message(session: AsyncSession) -> None:
-    from vectorguard.modules.user_lang.application.user_lang import resolve_lang
+    from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
 
     message = MagicMock(spec=Message)
     message.edit_text = AsyncMock()
@@ -208,7 +208,7 @@ async def test_help_category_without_message_only_acks(session: AsyncSession) ->
 
 
 async def test_start_premium_and_clone_info_texts(session: AsyncSession) -> None:
-    from vectorguard.modules.tiers.application.tiers import STAR_PRICES
+    from vectorguard.shared.application.tiers import STAR_PRICES
 
     message = MagicMock(spec=Message)
     message.answer = AsyncMock()
@@ -305,7 +305,7 @@ async def test_branding_admin_unknown_group_refused(session: AsyncSession) -> No
 
 
 async def test_branding_off_is_premium_only_for_free_group(session: AsyncSession) -> None:
-    from vectorguard.modules.tiers.application.tiers import effective_tier
+    from vectorguard.shared.application.tiers import effective_tier
 
     g = await _add_group(session)
     assert effective_tier(g) != "premium"
