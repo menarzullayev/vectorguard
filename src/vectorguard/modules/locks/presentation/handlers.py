@@ -12,7 +12,6 @@ from __future__ import annotations
 import contextlib
 import logging
 import re
-import time
 
 from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
@@ -22,11 +21,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.shared.application.tiers import effective_tier, limit_for
+from vectorguard.shared.domain.locks import LOCK_TYPES
+from vectorguard.shared.domain.tiers import effective_tier, limit_for
 from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.approval import approved_cache
-from vectorguard.shared.infrastructure.db.models import Group, Lock
+from vectorguard.shared.infrastructure.db.models import Lock
+from vectorguard.shared.infrastructure.lock_cache import lock_cache
 from vectorguard.shared.infrastructure.member_actions import (
     ban_member,
     kick_member,
@@ -43,45 +44,6 @@ _GROUP = {"group", "supergroup"}
 _ACTIONS = ("delete", "warn", "mute", "ban", "kick")
 
 # Qo'llab-quvvatlanadigan qulf turlari (validatsiya + /locktypes).
-LOCK_TYPES: frozenset[str] = frozenset(
-    {
-        # media / content
-        "photo",
-        "video",
-        "gif",
-        "audio",
-        "document",
-        "sticker",
-        "voice",
-        "videonote",
-        "poll",
-        "dice",
-        "game",
-        "location",
-        "venue",
-        "contact",
-        "media",
-        # manba / uzatish
-        "forward",
-        "inline",
-        # matn-entity
-        "url",
-        "email",
-        "phone",
-        "mention",
-        "hashtag",
-        "cashtag",
-        "command",
-        "customemoji",
-        "invitelink",
-        # skript / matn
-        "rtl",
-        "cyrillic",
-        "arabic",
-        "text",
-        "all",
-    }
-)
 
 _MEDIA_SUBTYPES = {"photo", "video", "gif", "audio", "document", "sticker", "voice", "videonote"}
 
@@ -166,34 +128,6 @@ def _message_locks(msg: Message) -> set[str]:
 
 
 # ── Per-guruh qulf keshi ──────────────────────────────────────────────────────
-
-
-class LockCache:
-    def __init__(self, ttl: float = 60.0) -> None:
-        self._ttl = ttl
-        self._cache: dict[int, tuple[frozenset[str], str, float]] = {}
-
-    async def get(self, session: AsyncSession, chat_id: int) -> tuple[frozenset[str], str]:
-        now = time.monotonic()
-        entry = self._cache.get(chat_id)
-        if entry is not None and entry[2] > now:
-            return entry[0], entry[1]
-        locks = frozenset(
-            lt
-            for (lt,) in (
-                await session.execute(select(Lock.lock_type).where(Lock.group_id == chat_id))
-            ).all()
-        )
-        grp = await session.get(Group, chat_id)
-        action = grp.lock_action if grp and grp.lock_action else "delete"
-        self._cache[chat_id] = (locks, action, now + self._ttl)
-        return locks, action
-
-    def invalidate(self, chat_id: int) -> None:
-        self._cache.pop(chat_id, None)
-
-
-lock_cache = LockCache()
 
 
 # ── Buyruqlar: /lock /unlock /locks /locktypes /lockaction ────────────────────

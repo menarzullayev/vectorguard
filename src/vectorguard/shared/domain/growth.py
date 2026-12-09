@@ -5,8 +5,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Protocol
 
 from vectorguard.shared.admin_rights import ADMIN_RIGHTS
+from vectorguard.shared.domain.tiers import TierHolder, effective_tier
 
 RETAIN_DAYS = 14
 
@@ -47,3 +49,15 @@ class Cohort:
     present: int = 0
     eligible: int = 0  # ≥14 kun oldin qo'shilgan
     retained: int = 0  # eligible + hali guruhda + oxirgi 7 kunda faol
+
+
+class BrandingHolder(TierHolder, Protocol):
+    @property
+    def show_branding(self) -> bool | None: ...
+
+
+def branding_enabled(group: BrandingHolder | None) -> bool:
+    """ "@bot himoyasida" yozuvi: faqat amaldagi Premium o'chira oladi (muddati tugasa qaytadi)."""
+    if group is None or group.show_branding:
+        return True
+    return effective_tier(group) != "premium"

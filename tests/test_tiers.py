@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.shared.application import tiers
-from vectorguard.shared.application.tiers import effective_tier, limit_for
+from vectorguard.shared.domain import tiers
+from vectorguard.shared.domain.tiers import effective_tier, limit_for
 from vectorguard.shared.infrastructure.db.models import Group, Lock
 from vectorguard.shared.presentation.tiers import at_limit
 

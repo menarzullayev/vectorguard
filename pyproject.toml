@@ -67,7 +67,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "src/vectorguard/i18n/__init__.py" = ["RUF001", "RUF002", "RUF003", "E501"]
 # shortcut: spam pattern word lists contain look-alike characters on purpose, bound: data file review
 "src/vectorguard/shared/domain/blocklist.py" = ["RUF001", "RUF002", "RUF003"]
-"src/vectorguard/modules/antiad/domain/antiad.py" = ["RUF001", "RUF002", "RUF003"]
+"src/vectorguard/shared/domain/antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_blocklist.py" = ["RUF001", "RUF002", "RUF003"]
 # shortcut: UI text and comments written in Uzbek/Russian (Cyrillic letters), intentional, bound: PR3 Fluent move
@@ -247,11 +247,6 @@ ignore_imports = [
     "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.announcements.infrastructure.announcements",
     "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.announcements.presentation.add",
     # uses the antiad feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.antiad.infrastructure.antiad_cache",
-    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.antiad.infrastructure.antiad_cache",
-    "vectorguard.modules.dashboard.presentation.widget_query -> vectorguard.modules.antiad.infrastructure.antiad_cache",
-    "vectorguard.modules.guest.presentation.handlers -> vectorguard.modules.antiad.domain.antiad",
-    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.antiad.infrastructure.antiad_cache",
     # uses the antiraid feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.antiraid.application.antiraid",
     "vectorguard.modules.security.presentation.handlers -> vectorguard.modules.antiraid.application.antiraid",
@@ -262,16 +257,16 @@ ignore_imports = [
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.federation.presentation.enforce",
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.federation.presentation.enforce",
     "vectorguard.modules.verification.presentation.routes -> vectorguard.modules.federation.presentation.enforce",
+    "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.open_captcha.presentation.captcha",
+    "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.open_captcha.presentation.captcha",
+    # the challenge uses the verification feature (named exception: verification)
+    "vectorguard.modules.open_captcha.presentation.captcha -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.open_captcha.presentation.captcha -> vectorguard.modules.verification.infrastructure.verification",
     # uses the filters feature's service; extract it to shared/ (L3 debt)
     # uses the locks feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.locks.presentation.handlers",
-    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.locks.presentation.handlers",
     # uses the moderation feature's service; extract it to shared/ (L3 debt)
     # uses the open_captcha feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.open_captcha.presentation.handlers",
-    "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.open_captcha.presentation.handlers",
     # uses the panel feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.connections.presentation.handlers -> vectorguard.modules.panel.presentation.handlers",
     # uses the setup_health feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.setup_health.application.setup_health",
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.setup_health.application.setup_health",

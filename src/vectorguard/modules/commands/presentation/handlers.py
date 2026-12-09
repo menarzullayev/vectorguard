@@ -21,9 +21,8 @@ from vectorguard.config import settings
 from vectorguard.i18n import t
 from vectorguard.modules.setup_health.application import setup_health
 from vectorguard.modules.setup_health.presentation.checks import check_group
-from vectorguard.shared.application import growth as growth_app
-from vectorguard.shared.application.tiers import effective_tier
 from vectorguard.shared.domain import growth as growth_rules
+from vectorguard.shared.domain.tiers import effective_tier
 from vectorguard.shared.infrastructure import activity
 from vectorguard.shared.infrastructure import growth as growth_db
 from vectorguard.shared.infrastructure.analytics import extended_stats
@@ -156,7 +155,7 @@ async def cb_help_category(query: CallbackQuery, bot: Bot, session: AsyncSession
 
 @router.callback_query(lambda c: c.data == "start:premium")
 async def cb_start_premium(query: CallbackQuery, session: AsyncSession) -> None:
-    from vectorguard.shared.application.tiers import STAR_PRICES
+    from vectorguard.shared.domain.tiers import STAR_PRICES
 
     lang = await resolve_lang(session, query.from_user)
     if isinstance(query.message, Message):
@@ -321,10 +320,10 @@ async def cmd_branding(
     elif arg in ("on", "1", "yes"):
         group.show_branding = True
     await session.commit()
-    from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
+    from vectorguard.shared.infrastructure.antiad_cache import antiad_cache
 
     antiad_cache.invalidate(msg.chat.id)
-    state = "ON" if growth_app.branding_enabled(group) else "OFF"
+    state = "ON" if growth_rules.branding_enabled(group) else "OFF"
     await reply_private(msg, t("branding_state", lang, state=state))
 
 

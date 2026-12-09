@@ -11,8 +11,10 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
+from vectorguard.modules.open_captcha.presentation import captcha
 from vectorguard.modules.open_captcha.presentation import handlers as open_captcha
 from vectorguard.modules.verification.presentation.sweep import timeout_sweep
+from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.db.models import Group, JoinRequest
 
 GID = -3001
@@ -23,7 +25,7 @@ ADMIN = TgUser(id=900, is_bot=False, first_name="Admin")
 @pytest.fixture(autouse=True)
 def _not_admin(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
-        open_captcha.admin_cache, "is_admin", AsyncMock(side_effect=lambda b, c, u: u == ADMIN.id)
+        admin_cache, "is_admin", AsyncMock(side_effect=lambda b, c, u: u == ADMIN.id)
     )
     open_captcha._wrong.clear()
 
@@ -61,7 +63,7 @@ async def test_open_join_mutes_and_challenges(session: AsyncSession, mock_bot: A
     await _group(session)
     bot = _bot(mock_bot)
 
-    assert await open_captcha.maybe_challenge(_joined(), bot, session) is True
+    assert await captcha.maybe_challenge(_joined(), bot, session) is True
 
     mock_bot.restrict_chat_member.assert_awaited()  # mute
     req = await _req(session)
@@ -89,7 +91,7 @@ async def test_skips(case: str, session: AsyncSession, mock_bot: AsyncMock):
         await session.commit()
     event = _joined(actor=ADMIN if case == "admin_added" else None)
 
-    assert await open_captcha.maybe_challenge(event, _bot(mock_bot), session) is False
+    assert await captcha.maybe_challenge(event, _bot(mock_bot), session) is False
     mock_bot.restrict_chat_member.assert_not_awaited()
 
 
@@ -104,7 +106,7 @@ def _cb(req: JoinRequest, value: int, user: TgUser = NEW) -> CallbackQuery:
 async def test_only_target_user_can_answer(session: AsyncSession, mock_bot: AsyncMock):
     await _group(session)
     bot = _bot(mock_bot)
-    await open_captcha.maybe_challenge(_joined(), bot, session)
+    await captcha.maybe_challenge(_joined(), bot, session)
     req = await _req(session)
 
     q = _cb(req, req.challenge_answer, user=ADMIN)
@@ -123,7 +125,7 @@ async def test_correct_answer_unmutes_and_welcomes(
     monkeypatch.setattr("vectorguard.shared.presentation.welcome.deliver_welcome", welcome)
     await _group(session)
     bot = _bot(mock_bot)
-    await open_captcha.maybe_challenge(_joined(), bot, session)
+    await captcha.maybe_challenge(_joined(), bot, session)
     req = await _req(session)
     mock_bot.restrict_chat_member.reset_mock()
 
@@ -139,7 +141,7 @@ async def test_correct_answer_unmutes_and_welcomes(
 async def test_three_wrong_answers_kick(session: AsyncSession, mock_bot: AsyncMock):
     await _group(session)
     bot = _bot(mock_bot)
-    await open_captcha.maybe_challenge(_joined(), bot, session)
+    await captcha.maybe_challenge(_joined(), bot, session)
     req = await _req(session)
 
     first_answer = req.challenge_answer
@@ -156,7 +158,7 @@ async def test_three_wrong_answers_kick(session: AsyncSession, mock_bot: AsyncMo
 async def test_timeout_kicks_and_deletes_captcha(session: AsyncSession, mock_bot: AsyncMock):
     await _group(session)
     bot = _bot(mock_bot)
-    await open_captcha.maybe_challenge(_joined(), bot, session)
+    await captcha.maybe_challenge(_joined(), bot, session)
     req = await _req(session)
     await session.execute(
         update(JoinRequest)

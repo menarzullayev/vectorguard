@@ -2,8 +2,8 @@
 
 import pytest
 
-from vectorguard.modules.antiad.domain.antiad import ACTIONS as ANTIAD_ACTIONS
 from vectorguard.shared.application.presets import LEVELS, PRESETS
+from vectorguard.shared.domain.antiad import ACTIONS as ANTIAD_ACTIONS
 from vectorguard.shared.infrastructure.db.models import Group
 from vectorguard.shared.presentation.presets import apply_preset
 

@@ -5,22 +5,7 @@ DB: shared/infrastructure/growth.py. Konstantalar, ref, kogorta: shared/domain/g
 
 from __future__ import annotations
 
-from typing import Protocol
-
-from vectorguard.shared.application.tiers import TierHolder, effective_tier
 from vectorguard.shared.domain.growth import add_to_group_url
-
-
-class BrandingHolder(TierHolder, Protocol):
-    @property
-    def show_branding(self) -> bool | None: ...
-
-
-def branding_enabled(group: BrandingHolder | None) -> bool:
-    """ "@bot himoyasida" yozuvi: faqat amaldagi Premium o'chira oladi (muddati tugasa qaytadi)."""
-    if group is None or group.show_branding:
-        return True
-    return effective_tier(group) != "premium"
 
 
 def branding_html(lang: str | None, bot_username: str, ref: str) -> str:

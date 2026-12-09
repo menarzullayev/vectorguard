@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.config import settings
 from vectorguard.i18n import t
 from vectorguard.modules.clone.infrastructure.clone import provision_clone
-from vectorguard.shared.application.tiers import STAR_PRICES, TIER_LIMITS, effective_tier
+from vectorguard.shared.domain.tiers import STAR_PRICES, TIER_LIMITS, effective_tier
 from vectorguard.shared.domain.time import as_utc
 from vectorguard.shared.infrastructure.db.models import Group, Payment
 from vectorguard.shared.infrastructure.moderation_helpers import _GROUP, _ensure_group, _lang

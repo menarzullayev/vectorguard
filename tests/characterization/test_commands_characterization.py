@@ -208,7 +208,7 @@ async def test_help_category_without_message_only_acks(session: AsyncSession) ->
 
 
 async def test_start_premium_and_clone_info_texts(session: AsyncSession) -> None:
-    from vectorguard.shared.application.tiers import STAR_PRICES
+    from vectorguard.shared.domain.tiers import STAR_PRICES
 
     message = MagicMock(spec=Message)
     message.answer = AsyncMock()
@@ -305,7 +305,7 @@ async def test_branding_admin_unknown_group_refused(session: AsyncSession) -> No
 
 
 async def test_branding_off_is_premium_only_for_free_group(session: AsyncSession) -> None:
-    from vectorguard.shared.application.tiers import effective_tier
+    from vectorguard.shared.domain.tiers import effective_tier
 
     g = await _add_group(session)
     assert effective_tier(g) != "premium"
@@ -319,7 +319,7 @@ async def test_branding_off_is_premium_only_for_free_group(session: AsyncSession
 
 
 async def test_branding_on_state_reported(session: AsyncSession) -> None:
-    from vectorguard.shared.application import growth as growth_app
+    from vectorguard.shared.domain import growth as growth_rules
 
     g = await _add_group(session)
     bot = _bot_mock()
@@ -328,7 +328,7 @@ async def test_branding_on_state_reported(session: AsyncSession) -> None:
     await commands.cmd_branding(msg, session, SimpleNamespace(args="on"))
     await session.refresh(g)
     assert g.show_branding is True
-    expected_state = "ON" if growth_app.branding_enabled(g) else "OFF"
+    expected_state = "ON" if growth_rules.branding_enabled(g) else "OFF"
     assert bot.send_message.await_args.args[1] == t("branding_state", "en", state=expected_state)
 
 

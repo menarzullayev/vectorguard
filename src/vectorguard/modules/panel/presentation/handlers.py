@@ -14,7 +14,7 @@ from aiogram import BaseMiddleware, Bot, F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message, TelegramObject
+from aiogram.types import CallbackQuery, Message, TelegramObject
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,10 +27,10 @@ from vectorguard.modules.announcements.infrastructure.announcements import (
     toggle_announcement,
 )
 from vectorguard.modules.announcements.presentation.add import add_announcement
-from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
 from vectorguard.shared.application.member_tags import sanitize_tag
 from vectorguard.shared.application.presets import PRESETS
 from vectorguard.shared.infrastructure.analytics import extended_stats
+from vectorguard.shared.infrastructure.antiad_cache import antiad_cache
 from vectorguard.shared.infrastructure.audit import audit_admin
 from vectorguard.shared.infrastructure.db.models import (
     RULES_TEXT_MAX,
@@ -49,7 +49,6 @@ from vectorguard.shared.presentation.keyboards import (
     locks_keyboard,
     ma_actions_keyboard,
     member_pick_keyboard,
-    panel_keyboard,
     rules_keyboard,
     stats_keyboard,
     timeout_keyboard,
@@ -59,6 +58,7 @@ from vectorguard.shared.presentation.keyboards import (
     wizard_lang_keyboard,
     wizard_preset_keyboard,
 )
+from vectorguard.shared.presentation.panel_helpers import _is_group_admin, _panel_kb
 from vectorguard.shared.presentation.presets import apply_preset
 
 log = logging.getLogger(__name__)
@@ -107,14 +107,6 @@ async def _admin_groups(session: AsyncSession, bot: Bot, user_id: int) -> list[t
 def _cb_data(query: CallbackQuery) -> str:
     """callback_data; the router filters guarantee it is set."""
     return query.data or ""
-
-
-async def _is_group_admin(bot: Bot, group_id: int, user_id: int) -> bool:
-    try:
-        member = await bot.get_chat_member(group_id, user_id)
-    except Exception:
-        return False
-    return member.status in ("administrator", "creator")
 
 
 # Guruh-doir panel callback prefikslari — presser HAR SAFAR admin ekani tekshiriladi
@@ -249,18 +241,6 @@ async def cb_group(query: CallbackQuery, bot: Bot, session: AsyncSession) -> Non
             reply_markup=_panel_kb(group_id, lang, group),
         )
     await query.answer()
-
-
-def _panel_kb(group_id: int, lang: str, group: Group | None) -> InlineKeyboardMarkup:
-    return panel_keyboard(
-        group_id,
-        lang,
-        group.clean_service if group else False,
-        group.filter_links if group else False,
-        group.admin_error if group else True,
-        group.anon_admin if group else False,
-        group.antiad_enabled if group else False,
-    )
 
 
 @router.callback_query(F.data.startswith("wiz:"))
@@ -484,7 +464,7 @@ async def cb_locks(query: CallbackQuery, bot: Bot, session: AsyncSession) -> Non
 
 @router.callback_query(F.data.startswith("lk:"))
 async def cb_lock_toggle(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
-    from vectorguard.modules.locks.presentation.handlers import lock_cache
+    from vectorguard.shared.infrastructure.lock_cache import lock_cache
 
     _, gid, lt = _cb_data(query).split(":")
     group_id = int(gid)
