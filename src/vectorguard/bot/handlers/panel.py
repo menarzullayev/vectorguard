@@ -18,7 +18,6 @@ from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message, Telegram
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.handlers.antiad import antiad_cache
 from vectorguard.bot.keyboards import (
     announcements_keyboard,
     groups_keyboard,
@@ -46,6 +45,7 @@ from vectorguard.services.announcements import (
     remove_announcement,
     toggle_announcement,
 )
+from vectorguard.services.antiad_cache import antiad_cache
 from vectorguard.services.audit import audit_admin
 from vectorguard.services.member_tags import sanitize_tag, tag_member
 from vectorguard.services.presets import PRESETS, apply_preset
@@ -385,7 +385,7 @@ async def cb_clean(query: CallbackQuery, bot: Bot, session: AsyncSession) -> Non
 
 @router.callback_query(F.data.startswith("fl:"))
 async def cb_links(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
-    from vectorguard.bot.handlers.filters import filter_cache
+    from vectorguard.services.filter_cache import filter_cache
 
     group_id = int(_cb_data(query).split(":", 1)[1])
     lang = await _lang(query, session)

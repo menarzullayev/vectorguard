@@ -242,13 +242,13 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
         await audit_admin(session, body.group_id, uid, f"cfg_{field}", reason=str(value)[:100])
 
     if field == "antiad_enabled":
-        from vectorguard.bot.handlers.antiad import antiad_cache
+        from vectorguard.services.antiad_cache import antiad_cache
 
         antiad_cache.invalidate(body.group_id)
 
     # filter_links o'zgarsa — filtr keshini yangilaymiz
     if field == "filter_links":
-        from vectorguard.bot.handlers.filters import filter_cache
+        from vectorguard.services.filter_cache import filter_cache
 
         filter_cache.invalidate(body.group_id)
     return {"ok": True}
@@ -269,7 +269,7 @@ async def api_preset(body: PresetReq) -> dict[str, bool]:
     if not await _is_admin_of(uid, body.group_id):
         raise HTTPException(status_code=403, detail="Not an admin")
     _rate_limit(uid)
-    from vectorguard.bot.handlers.antiad import antiad_cache
+    from vectorguard.services.antiad_cache import antiad_cache
     from vectorguard.services.presets import PRESETS, apply_preset
 
     if body.level not in PRESETS:

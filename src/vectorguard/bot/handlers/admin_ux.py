@@ -31,7 +31,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.bot import privacy_content as pc
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.bot.data_export import build_export
-from vectorguard.bot.handlers.filters import filter_cache
 from vectorguard.bot.handlers.locks import LOCK_TYPES, lock_cache
 from vectorguard.bot.handlers.moderation import (
     _ensure_group,
@@ -62,6 +61,7 @@ from vectorguard.services.approval import approved_cache
 from vectorguard.services.blocklist import ACTIONS as BL_ACTIONS
 from vectorguard.services.blocklist import MODES as BL_MODES
 from vectorguard.services.blocklist import TEXT_MODES
+from vectorguard.services.filter_cache import filter_cache
 from vectorguard.services.tiers import effective_tier, limit_for
 from vectorguard.services.user_lang import resolve_lang
 from vectorguard.shared.emoji import icon as _emoji_icon
