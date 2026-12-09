@@ -28,6 +28,7 @@ from vectorguard.bot.menu import setup_commands
 from vectorguard.config import settings
 from vectorguard.db.models import Group, Payment
 from vectorguard.i18n import t
+from vectorguard.modules.clone.application.clone import provision_clone
 from vectorguard.modules.tiers.application.tiers import (
     STAR_PRICES,
     TIER_LIMITS,
@@ -35,7 +36,6 @@ from vectorguard.modules.tiers.application.tiers import (
     effective_tier,
 )
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang
-from vectorguard.services.clone import provision_clone
 
 log = logging.getLogger(__name__)
 router = Router(name="monetize")
