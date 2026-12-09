@@ -13,7 +13,7 @@ import pytest
 import pytest_asyncio
 from hypothesis import HealthCheck, settings
 from sqlalchemy import MetaData
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 import vectorguard.core.registry as registry
 from tests.db_fixtures import db_engine, db_schema, db_session
@@ -45,7 +45,23 @@ def db_metadata() -> MetaData:
 
 
 @pytest_asyncio.fixture
-async def session(db_session: AsyncSession) -> AsyncGenerator[AsyncSession]:
+async def db_clean(db_engine: AsyncEngine, db_metadata: MetaData) -> AsyncGenerator[None]:
+    """Empties every table before and after a DB test. Code under test may commit through the app's
+    own session factory, which the rollback of db_session does not reach, and tests that do not use
+    a DB fixture may leave such rows behind; this keeps DB tests independent."""
+
+    async def _clear() -> None:
+        async with db_engine.begin() as conn:
+            for table in reversed(db_metadata.sorted_tables):
+                await conn.execute(table.delete())
+
+    await _clear()
+    yield
+    await _clear()
+
+
+@pytest_asyncio.fixture
+async def session(db_clean: None, db_session: AsyncSession) -> AsyncGenerator[AsyncSession]:
     """Per-test session on the db_session fixtures (rolled back at the end of each test)."""
     yield db_session
 
