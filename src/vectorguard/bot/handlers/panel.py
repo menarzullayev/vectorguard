@@ -475,7 +475,7 @@ async def cb_locks(query: CallbackQuery, bot: Bot, session: AsyncSession) -> Non
 
 @router.callback_query(F.data.startswith("lk:"))
 async def cb_lock_toggle(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
-    from vectorguard.bot.handlers.locks import lock_cache
+    from vectorguard.modules.locks.presentation.handlers import lock_cache
 
     _, gid, lt = _cb_data(query).split(":")
     group_id = int(gid)

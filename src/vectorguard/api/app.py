@@ -31,11 +31,8 @@ from vectorguard.bot.cleancmd import CleanCommandMiddleware
 from vectorguard.bot.handlers import (
     admin_ux,
     commands,
-    emoji_admin,
     filters,
     join_request,
-    locks,
-    membership,
     moderation,
     monetize,
     open_captcha,
@@ -58,8 +55,11 @@ from vectorguard.db.migrate import upgrade_to_head
 from vectorguard.i18n import t
 from vectorguard.modules.antiad.presentation import handlers as antiad
 from vectorguard.modules.connections.presentation import handlers as connections
+from vectorguard.modules.emoji_admin.presentation import handlers as emoji_admin
 from vectorguard.modules.federation.presentation import handlers as federation
 from vectorguard.modules.guest.presentation import handlers as guest
+from vectorguard.modules.locks.presentation import handlers as locks
+from vectorguard.modules.membership.presentation import handlers as membership
 from vectorguard.modules.security.presentation import handlers as security
 from vectorguard.modules.verification.application.verification import (
     purge_old_modlogs,

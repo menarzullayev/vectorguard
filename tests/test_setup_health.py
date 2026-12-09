@@ -63,7 +63,7 @@ async def test_render_marks_and_fix_link():
 
 
 async def test_onboarding_dm_contains_checklist():
-    from vectorguard.bot.handlers.membership import _notify_setup
+    from vectorguard.modules.membership.presentation.handlers import _notify_setup
 
     bot = _bot("member")
     await _notify_setup(bot, -1, "G", 7, "uz", admin=False)
@@ -73,7 +73,7 @@ async def test_onboarding_dm_contains_checklist():
 
 
 async def test_onboarding_falls_back_to_group_hint_with_checklist():
-    from vectorguard.bot.handlers.membership import _notify_setup
+    from vectorguard.modules.membership.presentation.handlers import _notify_setup
 
     bot = _bot("member")
     bot.send_message.side_effect = [RuntimeError("bot can't initiate conversation"), None]
