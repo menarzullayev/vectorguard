@@ -38,7 +38,7 @@ from vectorguard.modules.verification.application.verification import (
     restrict_member,
     store_join_request,
 )
-from vectorguard.services import activity
+from vectorguard.shared.application import activity
 
 log = logging.getLogger(__name__)
 router = Router(name="open_captcha")
