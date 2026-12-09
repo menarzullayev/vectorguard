@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from fluent.runtime import FluentBundle
+from fluent.runtime.resolver import Pattern as RuntimePattern
 from fluent.syntax import parse
 from fluent.syntax.ast import (
     Message,
@@ -37,8 +38,10 @@ _UNICODE_ESCAPE = re.compile(r"\\u([0-9A-Fa-f]{4})")
 
 @dataclass(frozen=True)
 class _Entry:
+    pattern: RuntimePattern  # the compiled Fluent pattern
     variables: frozenset[str]  # placeholder names the message needs
     raw: str  # python-format source, returned when a placeholder has no value
+    static: str | None  # the rendered text when the message has no variables
 
 
 @dataclass(frozen=True)
@@ -79,7 +82,12 @@ def _locale(lang: str) -> _Locale:
     entries: dict[str, _Entry] = {}
     for entry in resource.body:
         if isinstance(entry, Message) and entry.value is not None:
-            entries[entry.id.name] = _Entry(_variables(entry.value), _raw_source(entry.value))
+            pattern = bundle.get_message(entry.id.name).value
+            if pattern is None:
+                continue
+            names = _variables(entry.value)
+            static = None if names else str(bundle.format_pattern(pattern, {})[0])
+            entries[entry.id.name] = _Entry(pattern, names, _raw_source(entry.value), static)
     return _Locale(bundle, entries)
 
 
@@ -101,15 +109,14 @@ def t(key: str, language_code: str | None = None, **kwargs: object) -> str:
         found = locale.entries.get(key)
         if found is None:
             continue
-        pattern = locale.bundle.get_message(key).value
-        if pattern is None:
-            continue
+        if found.static is not None:
+            return found.static
         args: dict[str, str] = {}
         for name in found.variables:
             if name not in fmt:
                 return found.raw
             args[name] = format(fmt[name], "")
-        value, _errors = locale.bundle.format_pattern(pattern, args)
+        value, _errors = locale.bundle.format_pattern(found.pattern, args)
         return str(value)
     # Unknown key: the key itself, formatted with the same values as before.
     try:
