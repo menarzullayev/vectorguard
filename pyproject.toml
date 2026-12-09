@@ -27,7 +27,6 @@ redis = ["redis>=5.3.1,<6"]  # 0008.47: arq needs redis<6
 dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
-    "httpx2>=2.16.2",  # starlette.testclient (httpx'li TestClient deprecated)
     "ruff>=0.17.6",
     "mypy>=2.4.1",
     "pytest-cov>=7.1.0,<8",
@@ -135,5 +134,15 @@ known_first_party = ["vectorguard"]
 exclude = [".git", ".mypy_cache", ".ruff_cache", ".tox", ".venv", "build", "dist", "node_modules", "venv", "marketing"]
 
 [tool.deptry.per_rule_ignores]
-# loaded by name from DATABASE_URL (0008.43), never imported
-DEP002 = ["asyncpg", "asyncmy", "aiosqlite"]
+DEP002 = [
+    "asyncpg", "asyncmy", "aiosqlite",  # loaded by name from DATABASE_URL (0008.43)
+    "uvicorn",  # started as CLI by deploy/run_api.sh and vectorguard-api.service
+    "pytest-cov", "pytest-timeout", "pytest-randomly", "pytest-socket", "pytest-xdist",
+    "time-machine", "mypy", "ruff", "diff-cover",  # dev tools, loaded by name or run as CLI
+    "httpx2",  # used by starlette.testclient (imported by starlette, not by our code)
+]
+
+[dependency-groups]
+dev = [
+    "httpx2==2.16.2",
+]

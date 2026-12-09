@@ -1804,7 +1804,6 @@ dependencies = [
 [package.optional-dependencies]
 dev = [
     { name = "diff-cover" },
-    { name = "httpx2" },
     { name = "hypothesis" },
     { name = "mypy" },
     { name = "pytest" },
@@ -1827,6 +1826,11 @@ redis = [
     { name = "redis" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "httpx2" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "aiogram", specifier = ">=3.34.0,<4" },
@@ -1839,7 +1843,6 @@ requires-dist = [
     { name = "cryptography", specifier = ">=51.0.1,<52" },
     { name = "diff-cover", marker = "extra == 'dev'", specifier = ">=12.0.0,<13" },
     { name = "fastapi", specifier = ">=0.165.2,<0.166" },
-    { name = "httpx2", marker = "extra == 'dev'", specifier = ">=2.16.2" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = "==6.170.34" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=2.4.1" },
     { name = "prometheus-client", specifier = ">=0.26.0" },
@@ -1861,6 +1864,9 @@ requires-dist = [
     { name = "uvicorn", specifier = ">=0.56.0,<0.57" },
 ]
 provides-extras = ["postgres", "mysql", "redis", "dev"]
+
+[package.metadata.requires-dev]
+dev = [{ name = "httpx2", specifier = "==2.16.2" }]
 
 [[package]]
 name = "yarl"
