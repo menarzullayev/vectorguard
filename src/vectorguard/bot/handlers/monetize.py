@@ -61,7 +61,7 @@ async def cmd_subscription(msg: Message, session: AsyncSession) -> None:
 
 
 def _upgrade_kb(lang: str) -> InlineKeyboardMarkup:
-    from vectorguard.bot.emoji import icon
+    from vectorguard.shared.emoji import icon
 
     rows = [
         [

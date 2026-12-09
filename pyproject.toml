@@ -68,7 +68,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "tests/test_antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_blocklist.py" = ["RUF001", "RUF002", "RUF003"]
 # shortcut: UI text and comments written in Uzbek/Russian (Cyrillic letters), intentional, bound: PR3 Fluent move
-"src/vectorguard/bot/emoji.py" = ["RUF001"]
+"src/vectorguard/shared/emoji.py" = ["RUF001"]
 "src/vectorguard/bot/help_content.py" = ["RUF001"]
 "src/vectorguard/bot/handlers/monetize.py" = ["RUF001"]
 "src/vectorguard/bot/handlers/antiad.py" = ["RUF003"]

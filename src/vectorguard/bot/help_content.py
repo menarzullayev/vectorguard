@@ -15,9 +15,9 @@ from typing import Any
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from vectorguard.bot.emoji import ce
-from vectorguard.bot.emoji import icon as _icon
 from vectorguard.i18n import normalize_lang
+from vectorguard.shared.emoji import ce
+from vectorguard.shared.emoji import icon as _icon
 
 _CMDS_FILE = pathlib.Path(__file__).parent.parent / "data" / "help_commands.json"
 
