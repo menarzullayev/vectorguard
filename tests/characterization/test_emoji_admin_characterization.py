@@ -1,4 +1,4 @@
-"""Characterization of bot/handlers/emoji_admin.py, services/member_tags.tag_member and bot/menu.py.
+"""Characterization of modules/emoji_admin/presentation/handlers.py, services/member_tags.tag_member and bot/menu.py.
 
 Pins who may run the ROOT emoji commands, the reply texts they send, the DB rows they write and
 the registry they update; the member tag call; and the command menu each language gets.
@@ -17,10 +17,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot import menu
-from vectorguard.bot.handlers import emoji_admin as ea
 from vectorguard.config import settings
 from vectorguard.db.models import EmojiPackItem, EmojiSlot
 from vectorguard.i18n import SUPPORTED
+from vectorguard.modules.emoji_admin.presentation import handlers as ea
 from vectorguard.modules.member_tags.application import member_tags
 from vectorguard.shared import emoji as em
 
