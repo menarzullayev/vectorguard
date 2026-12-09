@@ -7,7 +7,7 @@ stored in the repository.
 
 | Item | Value |
 |---|---|
-| Minimum SHA for this release | the commit on `main` that contains this page (`docs/DEPLOY.md`); the code is identical to `66e224b` |
+| Target for this release | the final `main` after PR #74 (this page) and PR #75 (removal of an unused webapp backup) have merged. The code is identical to `5167979` except that one file. The merge commit of the last of the two PRs is the target. |
 | Version on the server | in the operator's internal deploy notes |
 
 ## 2. New environment variables
