@@ -12,25 +12,42 @@ from unittest.mock import AsyncMock
 import pytest
 import pytest_asyncio
 from hypothesis import HealthCheck, settings
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy import MetaData
+from sqlalchemy.ext.asyncio import AsyncSession
 
 import vectorguard.core.registry as registry
+from tests.db_fixtures import db_engine, db_schema, db_session
+from tests.db_marker import pytest_addoption, pytest_collection_modifyitems, pytest_configure
 from vectorguard.db.models import Base
+
+__all__ = [
+    "db_engine",
+    "db_schema",
+    "db_session",
+    "pytest_addoption",
+    "pytest_collection_modifyitems",
+    "pytest_configure",
+]
 
 TEST_BOT_ID = 111222333
 TEST_BOT_TOKEN = f"{TEST_BOT_ID}:AAtest-token-for-hmac-checks-only"
 
 
+@pytest.fixture(scope="session")
+def db_url(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """The matrix leg's URL (DATABASE_URL); locally a temp SQLite file, never a shared server."""
+    return os.environ.get("DATABASE_URL") or f"sqlite+aiosqlite:///{tmp_path_factory.mktemp('db') / 'test.db'}"
+
+
+@pytest.fixture(scope="session")
+def db_metadata() -> MetaData:
+    return Base.metadata
+
+
 @pytest_asyncio.fixture
-async def session() -> AsyncGenerator[AsyncSession]:
-    """Har test uchun toza in-memory SQLite sessiyasi."""
-    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    factory = async_sessionmaker(engine, expire_on_commit=False)
-    async with factory() as s:
-        yield s
-    await engine.dispose()
+async def session(db_session: AsyncSession) -> AsyncGenerator[AsyncSession]:
+    """Per-test session on the db_session fixtures (rolled back at the end of each test)."""
+    yield db_session
 
 
 @pytest.fixture(scope="session")
