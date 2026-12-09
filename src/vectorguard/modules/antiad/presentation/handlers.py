@@ -56,6 +56,7 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _apply_warn,
     _ensure_group,
     _guard,
+    _is_admin,
     _lang,
     _log,
     _mention,
@@ -421,7 +422,7 @@ async def _cb_guard(query: CallbackQuery, bot: Bot, session: AsyncSession) -> st
     if not isinstance(query.message, Message) or query.from_user is None:
         return None
     lang = await resolve_lang(session, query.from_user)
-    if not await admin_cache.is_admin(bot, query.message.chat.id, query.from_user.id):
+    if not await _is_admin(bot, query.message.chat.id, query.from_user.id):
         await query.answer(t("antiad_cb_admin_only", lang), show_alert=True)
         return None
     return lang
