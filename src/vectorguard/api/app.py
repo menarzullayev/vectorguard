@@ -30,7 +30,6 @@ from vectorguard.bot.antiflood import AntiFloodMiddleware
 from vectorguard.bot.cleancmd import CleanCommandMiddleware
 from vectorguard.bot.handlers import (
     admin_ux,
-    filters,
     moderation,
     panel,
 )
@@ -54,6 +53,7 @@ from vectorguard.modules.commands.presentation import handlers as commands
 from vectorguard.modules.connections.presentation import handlers as connections
 from vectorguard.modules.emoji_admin.presentation import handlers as emoji_admin
 from vectorguard.modules.federation.presentation import handlers as federation
+from vectorguard.modules.filters.presentation import handlers as filters
 from vectorguard.modules.guest.presentation import handlers as guest
 from vectorguard.modules.join_request.presentation import handlers as join_request
 from vectorguard.modules.locks.presentation import handlers as locks
