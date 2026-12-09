@@ -68,10 +68,6 @@ from vectorguard.shared.infrastructure.core.registry import (
 )
 from vectorguard.shared.infrastructure.db import Group, async_session_factory
 from vectorguard.shared.infrastructure.db.migrate import upgrade_to_head
-from vectorguard.shared.presentation.activity import ActivityMiddleware
-from vectorguard.shared.presentation.cleancmd import CleanCommandMiddleware
-from vectorguard.shared.presentation.menu import setup_commands
-from vectorguard.shared.presentation.middleware import DbSessionMiddleware
 from vectorguard.shared.infrastructure.monitoring.ops import (
     build_ops_app,
     health_payload,
@@ -79,6 +75,10 @@ from vectorguard.shared.infrastructure.monitoring.ops import (
     start_ops_server,
     stop_ops_server,
 )
+from vectorguard.shared.presentation.activity import ActivityMiddleware
+from vectorguard.shared.presentation.cleancmd import CleanCommandMiddleware
+from vectorguard.shared.presentation.menu import setup_commands
+from vectorguard.shared.presentation.middleware import DbSessionMiddleware
 from vectorguard.shared.presentation.security_headers import SecurityHeadersMiddleware
 
 log = logging.getLogger(__name__)

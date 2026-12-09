@@ -103,3 +103,18 @@ def test_healthchecks_url_is_redacted(transport: _Transport) -> None:
 
 def test_no_dsn_starts_nothing() -> None:
     assert errors.init_sentry("") is False
+
+
+def test_logged_exception_is_one_event_with_its_type_and_no_values(transport: _Transport) -> None:
+    s = _secrets()
+    logger = logging.getLogger("vectorguard.test")
+    try:
+        raise_with_locals(s["token"], s["name"], s["init_data"], s["text"])
+    except RuntimeError:
+        logger.exception("handler failed")
+    sentry_sdk.flush()
+    assert len(transport.envelopes) == 1
+    sent = transport.envelopes[0]
+    assert "RuntimeError" in sent
+    for value in s.values():
+        assert value not in sent
