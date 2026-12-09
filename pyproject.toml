@@ -133,7 +133,6 @@ include_external_packages = false
 name = "Inner layers do not import presentation (bot handlers, API routes, feature presentation)"
 type = "forbidden"
 source_modules = [
-    "vectorguard.services",
     "vectorguard.db",
     "vectorguard.core",
     "vectorguard.i18n",
@@ -148,9 +147,9 @@ type = "forbidden"
 source_modules = ["vectorguard.modules.*.application"]
 forbidden_modules = ["vectorguard.modules.*.presentation"]
 
-# Domain layers are pure (0007 PR2c): no imports from application, presentation, infrastructure, bot, api, db or services.
+# Domain layers are pure (0007 PR2c): no imports from application, presentation, infrastructure, bot, api or db.
 [[tool.importlinter.contracts]]
-name = "Domain layers are pure: no application, presentation, infrastructure, bot, api, db or services imports"
+name = "Domain layers are pure: no application, presentation, infrastructure, bot, api or db imports"
 type = "forbidden"
 source_modules = ["vectorguard.modules.*.domain"]
 forbidden_modules = [
@@ -160,5 +159,4 @@ forbidden_modules = [
     "vectorguard.bot",
     "vectorguard.api",
     "vectorguard.db",
-    "vectorguard.services",
 ]
