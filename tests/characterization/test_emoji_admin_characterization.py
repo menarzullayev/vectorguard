@@ -21,7 +21,7 @@ from vectorguard.bot.handlers import emoji_admin as ea
 from vectorguard.config import settings
 from vectorguard.db.models import EmojiPackItem, EmojiSlot
 from vectorguard.i18n import SUPPORTED
-from vectorguard.services import member_tags
+from vectorguard.modules.member_tags.application import member_tags
 from vectorguard.shared import emoji as em
 
 ROOT = 777

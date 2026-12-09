@@ -136,7 +136,7 @@ async def _dashboard_lang(init_data: str, user_id: int) -> str:
     """Same rule as the bot: the language picked in /start, else Telegram's language_code."""
     from types import SimpleNamespace
 
-    from vectorguard.services.user_lang import resolve_lang
+    from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 
     params = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True))
     try:
@@ -216,7 +216,7 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
         if field in _STR_FIELDS:
             setattr(g, field, (str(value)[:2000]) or None)
         elif field == "verified_tag":
-            from vectorguard.services.member_tags import sanitize_tag
+            from vectorguard.modules.member_tags.application.member_tags import sanitize_tag
 
             g.verified_tag = sanitize_tag(str(value)) or None
         elif field in _INT_FIELDS:

@@ -27,8 +27,8 @@ from vectorguard.core import registry
 from vectorguard.core.metrics import mod_actions_total
 from vectorguard.db.models import Group, ModLog, ReportAdmin, Warn
 from vectorguard.i18n import t
+from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 from vectorguard.services.tiers import as_utc
-from vectorguard.services.user_lang import resolve_lang
 from vectorguard.services.verification import (
     ban_member,
     demote_member,
