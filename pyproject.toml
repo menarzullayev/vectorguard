@@ -125,6 +125,8 @@ dev = [
 ]
 
 # Layering (0007 PR2c): inner layers never import presentation; feature application never imports its presentation.
+# vectorguard.api (app.py) is the composition root: it wires routers and middleware and is the uvicorn
+# entrypoint (deploy/*). It is not a source or target of the contracts below.
 [tool.importlinter]
 root_packages = ["vectorguard"]
 include_external_packages = false

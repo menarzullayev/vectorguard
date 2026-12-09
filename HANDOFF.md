@@ -71,13 +71,13 @@ uzilishi mumkin (hozircha uzilmadi). Uzilsa — GitHub'dan lokal klon qilib ishl
 - **Panel:** `/panel` (DM) → `groups_keyboard` → `cb_group` → `panel_keyboard` (18 tugma).
   `modules/panel/presentation/handlers.py`. `PanelAuthMiddleware` har bosishda admin tekshiradi.
   `_PANEL_PREFIXES` — guruh-doir callback prefikslari.
-- **Presetlar:** `services/presets.py` PRESETS{soft,medium,strict} + `apply_preset`. callback
+- **Presetlar:** `modules/presets/application/presets.py` PRESETS{soft,medium,strict} + `apply_preset`. callback
   `pre:{gid}:{level}`. Enum: warn/flood_action=mute|ban|kick, captcha=slider|button|math,
   antiad DEFAULT_THRESHOLD=65.
-- **Member Tags (B2):** `services/member_tags.py` sanitize_tag (≤16, emojisiz) + tag_member.
+- **Member Tags (B2):** `modules/member_tags/application/member_tags.py` sanitize_tag (≤16, emojisiz) + tag_member.
   `group.verified_tag`. **`can_manage_tags` huquqi kerak** (MCP edit_admin_rights qamramaydi —
   egasi Telegram ilovasidан beradi).
-- **Widget (C1):** `services/widgets.py`. `sendWidget`/`answerWidgetQuery` = custom aiogram
+- **Widget (C1):** `shared/application/widgets.py`. `sendWidget`/`answerWidgetQuery` = custom aiogram
   `TelegramMethod` (aiogram qamramaydi; raw aiohttp Kerio SSL'да yiqiladi, aiogram sessiyasi ishlaydi).
   QuickJS sandbox (tarmoq yo'q, inline script/style, custom emoji YO'Q, ≤4096 siqilgan HTML,
   ≤1024 javob). Webhook `widget_query`ни aiogram'dan OLDIN ushlaydi. **MUHIM:** `registry.ALLOWED_UPDATES`ga
@@ -86,10 +86,10 @@ uzilishi mumkin (hozircha uzilmadi). Uzilsa — GitHub'dan lokal klon qilib ishl
 - **Native picker:** `KeyboardButtonRequestUsers` reply-klaviatura → `users_shared` → inline
   tag/ban/unban (`ma:action:gid:uid`, self-authz). FSM `MemberFSM.picking`. **Restart MemoryStorage
   FSM holatini o'chiradi** (picking yo'qoladi).
-- **Jadvalli e'lonlar:** `services/announcements.py` (CRUD, due, reschedule, 1–720h, max 10) +
+- **Jadvalli e'lonlar:** `modules/announcements/application/announcements.py` (CRUD, due, reschedule, 1–720h, max 10) +
   `_announce_loop` (app.py, har ~60s) + panel `📢 E'lonlar` (`p:ann:`/`ana:`/`ant:`/`anr:`).
   Model `Announcement`, alembic `a1b2c3d4e5f6`. E'lon xom matn (`parse_mode=None`).
-- **Mini App:** `webapp/dashboard.html` + `api/dashboard.py` (initData HMAC auth). Endpointlar:
+- **Mini App:** `webapp/dashboard.html` + `modules/dashboard/presentation/routes.py` (initData HMAC auth). Endpointlar:
   groups/group/setting/preset + announcements/announce_add/toggle/remove. WebApp button
   `/start` → "Boshqaruv paneli".
 - **Emoji:** `bot/emoji.py` `_REGISTRY=dict(DEFAULT_SLOTS)`, `load_registry` DB ustiga qo'shadi.
