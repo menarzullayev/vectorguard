@@ -40,7 +40,6 @@ from vectorguard.bot.handlers import (
     monetize,
     open_captcha,
     panel,
-    security,
 )
 from vectorguard.bot.menu import setup_commands
 from vectorguard.bot.middleware import DbSessionMiddleware
@@ -61,6 +60,7 @@ from vectorguard.modules.antiad.presentation import handlers as antiad
 from vectorguard.modules.connections.presentation import handlers as connections
 from vectorguard.modules.federation.presentation import handlers as federation
 from vectorguard.modules.guest.presentation import handlers as guest
+from vectorguard.modules.security.presentation import handlers as security
 from vectorguard.modules.verification.application.verification import (
     purge_old_modlogs,
     timeout_sweep,
