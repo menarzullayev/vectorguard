@@ -26,7 +26,6 @@ import asyncio
 import contextlib
 import html
 import logging
-import time
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
@@ -52,7 +51,7 @@ from vectorguard.bot.handlers.moderation import (
 )
 from vectorguard.bot.keyboards import antiad_keyboard, antiad_undo_keyboard
 from vectorguard.db import async_session_factory
-from vectorguard.db.models import AllowedChannel, Group, JoinRequest, SpamSample, Warn
+from vectorguard.db.models import AllowedChannel, JoinRequest, SpamSample, Warn
 from vectorguard.i18n import t
 from vectorguard.services import antiad as engine
 from vectorguard.services.allowlist import (
@@ -60,8 +59,9 @@ from vectorguard.services.allowlist import (
     is_allowed_origin,
     origin_channel_id,
 )
+from vectorguard.services.antiad_cache import antiad_cache
 from vectorguard.services.approval import approved_cache
-from vectorguard.services.growth import branding_enabled, branding_html
+from vectorguard.services.growth import branding_html
 from vectorguard.services.tiers import as_utc
 from vectorguard.services.user_lang import resolve_lang
 from vectorguard.services.verification import ban_member, kick_member, restrict_member
@@ -80,74 +80,6 @@ _FORGIVEN_TTL = 5
 
 # ── Konfiguratsiya + model keshi ─────────────────────────────────────────────
 
-
-class _Config:
-    def __init__(
-        self,
-        enabled: bool,
-        action: str,
-        threshold: int,
-        grace: int,
-        model: engine.AdModel | None,
-        branding: bool = True,
-    ) -> None:
-        self.enabled = enabled
-        self.branding = branding
-        self.action = action
-        self.threshold = threshold
-        self.grace = grace
-        self.model = model
-
-
-class AntiAdCache:
-    """Per-guruh sozlama + o'rgatilgan model (TTL kesh — har xabarda DB/train qilmaslik)."""
-
-    def __init__(self, ttl: float = 60.0) -> None:
-        self._ttl = ttl
-        self._cache: dict[int, tuple[_Config, float]] = {}
-
-    async def get(self, session: AsyncSession, chat_id: int) -> _Config:
-        now = time.monotonic()
-        entry = self._cache.get(chat_id)
-        if entry is not None and entry[1] > now:
-            return entry[0]
-        group = await session.get(Group, chat_id)
-        enabled = bool(group and group.antiad_enabled)
-        model = None
-        if enabled:
-            # Guruh namunalari + global (group_id IS NULL) namunalar.
-            rows = (
-                await session.execute(
-                    select(SpamSample.text, SpamSample.is_spam).where(
-                        (SpamSample.group_id == chat_id) | (SpamSample.group_id.is_(None))
-                    )
-                )
-            ).all()
-            model = engine.train([(txt, bool(sp)) for txt, sp in rows])
-        cfg = _Config(
-            enabled,
-            (group.antiad_action if group and group.antiad_action else "warn"),
-            (
-                group.antiad_threshold
-                if group and group.antiad_threshold is not None
-                else engine.DEFAULT_THRESHOLD
-            ),
-            (
-                group.antiad_grace_sec
-                if group and group.antiad_grace_sec is not None
-                else engine.DEFAULT_GRACE_SEC
-            ),
-            model,
-            branding_enabled(group),
-        )
-        self._cache[chat_id] = (cfg, now + self._ttl)
-        return cfg
-
-    def invalidate(self, chat_id: int) -> None:
-        self._cache.pop(chat_id, None)
-
-
-antiad_cache = AntiAdCache()
 
 # Muhlat kutayotgan xabarlar — bir xabar uchun ikki vazifa ochilmasin.
 _pending: set[tuple[int, int]] = set()

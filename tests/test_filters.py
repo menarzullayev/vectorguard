@@ -10,8 +10,9 @@ from aiogram.types import Chat, Message, MessageEntity
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.handlers.filters import FilterCache, _has_link
+from vectorguard.bot.handlers.filters import _has_link
 from vectorguard.db.models import BlacklistWord, Group, Note
+from vectorguard.services.filter_cache import FilterCache
 
 GID = -1003000
 
