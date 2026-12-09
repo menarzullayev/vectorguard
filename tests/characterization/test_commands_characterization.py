@@ -1,4 +1,4 @@
-"""Characterization of bot/handlers/commands.py: pins the current reply and state changes.
+"""Characterization of the commands handler (modules/commands/presentation): reply and state changes.
 
 Written before PR2c moves the module. Expected texts are the t() keys the handlers render for
 lang "en"; the fallbacks and keyboards are pinned as they are produced now. A change here means

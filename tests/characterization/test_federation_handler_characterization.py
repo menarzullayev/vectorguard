@@ -1,4 +1,4 @@
-"""Characterization of bot/handlers/federation.py: fed commands not covered by test_federation.py.
+"""Characterization of the federation handler (modules/federation/presentation): fed commands not covered
 
 Pins the reply key, the database rows and the Telegram ban/unban calls each command makes today.
 Written before PR2c moves the handler; a change here changes fed behaviour for group owners.
