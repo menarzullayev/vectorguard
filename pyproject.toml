@@ -70,7 +70,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 # shortcut: UI text and comments written in Uzbek/Russian (Cyrillic letters), intentional, bound: PR3 Fluent move
 "src/vectorguard/shared/emoji.py" = ["RUF001"]
 "src/vectorguard/bot/help_content.py" = ["RUF001"]
-"src/vectorguard/bot/handlers/monetize.py" = ["RUF001"]
+"src/vectorguard/modules/monetize/presentation/handlers.py" = ["RUF001"]
 "src/vectorguard/modules/antiad/presentation/handlers.py" = ["RUF003"]
 "src/vectorguard/api/verify.py" = ["RUF003"]
 "src/vectorguard/config.py" = ["S104", "RUF003"]

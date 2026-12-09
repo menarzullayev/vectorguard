@@ -198,8 +198,8 @@ async def test_join_request_generates_math_challenge(session, mock_bot):
 
     from sqlalchemy import select
 
-    from vectorguard.bot.handlers.join_request import handle_join_request
     from vectorguard.db.models import JoinRequest
+    from vectorguard.modules.join_request.presentation.handlers import handle_join_request
 
     mock_bot.id = TEST_BOT_ID
     gid = -1009999000

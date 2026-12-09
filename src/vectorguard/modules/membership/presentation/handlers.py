@@ -176,7 +176,7 @@ async def on_chat_member(event: ChatMemberUpdated, bot: Bot, session: AsyncSessi
     req = await get_pending_by_user(session, group_id=event.chat.id, user_id=user_id)
     if req is None:
         # Ochiq kirish (join request'siz) — guruh ichidagi captcha (G2-A).
-        from vectorguard.bot.handlers.open_captcha import maybe_challenge
+        from vectorguard.modules.open_captcha.presentation.handlers import maybe_challenge
 
         await maybe_challenge(event, bot, session)
         return

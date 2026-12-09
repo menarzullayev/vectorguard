@@ -32,10 +32,7 @@ from vectorguard.bot.handlers import (
     admin_ux,
     commands,
     filters,
-    join_request,
     moderation,
-    monetize,
-    open_captcha,
     panel,
 )
 from vectorguard.bot.menu import setup_commands
@@ -58,8 +55,11 @@ from vectorguard.modules.connections.presentation import handlers as connections
 from vectorguard.modules.emoji_admin.presentation import handlers as emoji_admin
 from vectorguard.modules.federation.presentation import handlers as federation
 from vectorguard.modules.guest.presentation import handlers as guest
+from vectorguard.modules.join_request.presentation import handlers as join_request
 from vectorguard.modules.locks.presentation import handlers as locks
 from vectorguard.modules.membership.presentation import handlers as membership
+from vectorguard.modules.monetize.presentation import handlers as monetize
+from vectorguard.modules.open_captcha.presentation import handlers as open_captcha
 from vectorguard.modules.security.presentation import handlers as security
 from vectorguard.modules.verification.application.verification import (
     purge_old_modlogs,

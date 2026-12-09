@@ -11,8 +11,8 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.bot.handlers import open_captcha
 from vectorguard.db.models import Group, JoinRequest
+from vectorguard.modules.open_captcha.presentation import handlers as open_captcha
 from vectorguard.modules.verification.application.verification import timeout_sweep
 
 GID = -3001

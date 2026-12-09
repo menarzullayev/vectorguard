@@ -64,7 +64,7 @@ async def test_at_limit_core_higher(session: AsyncSession, monkeypatch: pytest.M
 
 
 async def test_on_paid_grants_tier(session: AsyncSession):
-    from vectorguard.bot.handlers.monetize import on_paid
+    from vectorguard.modules.monetize.presentation.handlers import on_paid
 
     g = Group(id=-9001, title="G")
     session.add(g)
@@ -83,7 +83,7 @@ async def test_on_paid_grants_tier(session: AsyncSession):
 
 
 async def test_on_paid_ignores_bad_tier(session: AsyncSession):
-    from vectorguard.bot.handlers.monetize import on_paid
+    from vectorguard.modules.monetize.presentation.handlers import on_paid
 
     g = Group(id=-9002, title="G")
     session.add(g)
@@ -103,8 +103,8 @@ async def test_on_paid_dedupe_and_ledger(session: AsyncSession):
     """Bir xil charge_id qayta kelsa — 2x tarif bermaydi + bitta ledger yozuvi."""
     from sqlalchemy import select
 
-    from vectorguard.bot.handlers.monetize import on_paid
     from vectorguard.db.models import Payment
+    from vectorguard.modules.monetize.presentation.handlers import on_paid
 
     session.add(Group(id=-9010, title="G"))
     await session.commit()
@@ -138,7 +138,7 @@ async def test_on_paid_dedupe_and_ledger(session: AsyncSession):
 
 async def test_on_paid_core_does_not_downgrade_active_premium(session: AsyncSession):
     """Faol PREMIUM ustiga CORE to'lansa — tarif pasaymaydi, muddat uzayadi."""
-    from vectorguard.bot.handlers.monetize import on_paid
+    from vectorguard.modules.monetize.presentation.handlers import on_paid
 
     session.add(
         Group(
@@ -179,7 +179,7 @@ async def test_effective_tier_sqlite_naive_no_crash(session: AsyncSession):
 
 async def test_on_paid_renewal_extends_no_crash(session: AsyncSession):
     """HIGH regressiya: 2-to'lov (mavjud naive tier_until) crash bermay uzaytiradi."""
-    from vectorguard.bot.handlers.monetize import on_paid
+    from vectorguard.modules.monetize.presentation.handlers import on_paid
 
     g = Group(id=-9501, title="G", tier="core", tier_until=datetime.now(UTC) + timedelta(days=10))
     session.add(g)
@@ -232,7 +232,7 @@ async def test_lock_batch_respects_limit(
 async def test_starbalance_root_gate(session, mock_bot):
     from types import SimpleNamespace
 
-    from vectorguard.bot.handlers.monetize import cmd_starbalance
+    from vectorguard.modules.monetize.presentation.handlers import cmd_starbalance
 
     mock_bot.get_my_star_balance = AsyncMock(
         return_value=SimpleNamespace(amount=42, nanostar_amount=None)
@@ -256,7 +256,7 @@ async def test_starbalance_root_gate(session, mock_bot):
 async def test_managed_bot_created_provisions(session, mock_bot, monkeypatch):
     from types import SimpleNamespace
 
-    from vectorguard.bot.handlers import monetize
+    from vectorguard.modules.monetize.presentation import handlers as monetize
 
     prov = AsyncMock(return_value=(SimpleNamespace(id=99), True))  # (bot, activated)
     monkeypatch.setattr(monetize, "provision_clone", prov)
@@ -276,7 +276,7 @@ async def test_managed_bot_created_provisions(session, mock_bot, monkeypatch):
 async def test_managed_bot_created_gated(session, mock_bot, monkeypatch):
     from types import SimpleNamespace
 
-    from vectorguard.bot.handlers import monetize
+    from vectorguard.modules.monetize.presentation import handlers as monetize
 
     prov = AsyncMock()
     monkeypatch.setattr(monetize, "provision_clone", prov)
@@ -315,8 +315,8 @@ async def test_managed_bot_created_pending_when_webhook_fails(session, mock_bot,
     """Webhook o'rnatilmasa (activated=False) → clone_pending (clone_done EMAS)."""
     from types import SimpleNamespace
 
-    from vectorguard.bot.handlers import monetize
     from vectorguard.i18n import t
+    from vectorguard.modules.monetize.presentation import handlers as monetize
 
     monkeypatch.setattr(
         monetize, "provision_clone", AsyncMock(return_value=(SimpleNamespace(id=99), False))
