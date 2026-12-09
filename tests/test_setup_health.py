@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.db.models import Group, JoinRequest
-from vectorguard.services import setup_health
+from vectorguard.modules.setup_health.application import setup_health
 
 ALL_RIGHTS = {"can_restrict_members": True, "can_delete_messages": True, "can_invite_users": True}
 

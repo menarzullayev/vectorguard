@@ -344,7 +344,7 @@ async def test_health_non_admin_refused(session: AsyncSession) -> None:
 async def test_health_admin_gets_rendered_checks(
     session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from vectorguard.services import setup_health
+    from vectorguard.modules.setup_health.application import setup_health
 
     monkeypatch.setattr(setup_health, "check_group", AsyncMock(return_value=["c"]))
     render = MagicMock(return_value="HEALTH-TEXT")

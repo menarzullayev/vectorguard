@@ -97,8 +97,12 @@ async def _notify_setup(
 
     from vectorguard.bot.keyboards import setup_dm_keyboard
     from vectorguard.i18n import normalize_lang, t
+    from vectorguard.modules.setup_health.application.setup_health import (
+        check_group,
+        has_critical,
+        render,
+    )
     from vectorguard.services.growth import add_to_group_url
-    from vectorguard.services.setup_health import check_group, has_critical, render
 
     lang = normalize_lang(language_code)
     safe_title = _html.escape(title)
