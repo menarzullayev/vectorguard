@@ -80,11 +80,11 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "src/vectorguard/config.py" = ["S104", "RUF003"]
 "src/vectorguard/db/models.py" = ["RUF003"]
 "src/vectorguard/services/announcements.py" = ["RUF002"]
-"src/vectorguard/services/widgets.py" = ["E501", "RUF001", "RUF002"]
+"src/vectorguard/services/widgets.py" = ["RUF001", "RUF002"]
 # shortcut: best-effort loops and nested ifs, behaviour pinned by tests, bound: PR2 characterization then rewrite of these handlers
 
 
-"src/vectorguard/bot/handlers/panel.py" = ["S112", "SIM102"]
+"src/vectorguard/bot/handlers/panel.py" = ["SIM102"]
 
 
 # shortcut: fire-and-forget task kept as is, bound: PR2 keeps a strong reference to the task
