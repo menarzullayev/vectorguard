@@ -204,6 +204,14 @@ def create_app() -> FastAPI:
             log.info("WEBHOOK_BASE_URL bo'sh — webhook o'rnatilmadi (API-only rejim)")
 
         # Timeout sweeper + haftalik digest
+        # Monitoring (0007): Sentry when SENTRY_DSN is set; heartbeat of the main bot.
+        from vectorguard.shared.infrastructure.monitoring.wiring import build_heartbeat, init_sentry
+
+        init_sentry()
+        heartbeat = build_heartbeat()
+        app.state.heartbeat = heartbeat
+        heartbeat_stop = asyncio.Event()
+        heartbeat_task = asyncio.create_task(heartbeat.run(heartbeat_stop))
         sweep_task = asyncio.create_task(_sweep_loop())
         digest_task = asyncio.create_task(_digest_loop())
         announce_task = asyncio.create_task(_announce_loop())
@@ -211,7 +219,8 @@ def create_app() -> FastAPI:
         try:
             yield
         finally:
-            for task in (sweep_task, digest_task, announce_task):
+            heartbeat_stop.set()
+            for task in (heartbeat_task, sweep_task, digest_task, announce_task):
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await task
@@ -365,6 +374,15 @@ def create_app() -> FastAPI:
         except Exception:
             db_ok = False
         return {"ok": db_ok, "db": "up" if db_ok else "down", "bots": len(all_bots())}
+
+    @app.get("/ready")
+    async def ready() -> Response:
+        # Readiness for the process supervisor and Healthchecks: DB and Telegram (see monitoring).
+        heartbeat = getattr(app.state, "heartbeat", None)
+        if heartbeat is None:
+            return JSONResponse({"ok": False, "starting": True}, status_code=503)
+        state = await heartbeat.readiness()
+        return JSONResponse(state.as_dict(), status_code=200 if state.ok else 503)
 
     @app.get("/metrics")
     async def metrics() -> Response:
