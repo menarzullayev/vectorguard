@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     # Redis (rate-limit/cache uchun). Bo'sh bo'lsa in-memory ishlatiladi.
     # Masalan: redis://localhost:6379/0
     redis_url: str = ""
+    # Monitoring (0007): Healthchecks check slug; key empty = no pings. Sentry: empty = off.
+    hc_ping_key: str = ""
+    hc_slug: str = "vectorguard-api"
+    sentry_dsn: str = ""
+    # Ops port (127.0.0.1): /health, /ready, /metrics. Empty = off.
+    ops_port: str = ""
 
     # Rate-limit: bir user_id oynada nechta /verify urinishi
     rate_limit_max: int = 5
