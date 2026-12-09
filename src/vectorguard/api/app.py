@@ -31,7 +31,6 @@ from vectorguard.bot.cleancmd import CleanCommandMiddleware
 from vectorguard.bot.handlers import (
     admin_ux,
     commands,
-    connections,
     emoji_admin,
     filters,
     guest,
@@ -60,6 +59,7 @@ from vectorguard.db import Group, async_session_factory
 from vectorguard.db.migrate import upgrade_to_head
 from vectorguard.i18n import t
 from vectorguard.modules.antiad.presentation import handlers as antiad
+from vectorguard.modules.connections.presentation import handlers as connections
 from vectorguard.modules.federation.presentation import handlers as federation
 from vectorguard.modules.verification.application.verification import (
     purge_old_modlogs,
