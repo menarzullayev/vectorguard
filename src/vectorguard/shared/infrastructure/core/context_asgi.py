@@ -58,7 +58,7 @@ class RequestLogContext:
         structlog.contextvars.bind_contextvars(
             request_id=rid, method=scope.get("method"), path=scope.get("path")
         )
-        try:
-            await self.app(scope, receive, send_with_id)
-        finally:
-            structlog.contextvars.clear_contextvars()
+        await self.app(scope, receive, send_with_id)
+        # On an error the context stays: the framework logs the exception after this frame, and the
+        # next update or request starts clean.
+        structlog.contextvars.clear_contextvars()

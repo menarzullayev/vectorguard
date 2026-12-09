@@ -1,8 +1,8 @@
 """Bind the update context to every log line of an aiogram bot (decision 0008.76).
 
     dp.update.outer_middleware(UpdateLogContext())
-    # and callback_query, inline_query, ... as used
-    dp.message.middleware(HandlerLogContext())
+    dp.message.middleware(HandlerLogContext())          # and callback_query, inline_query, ... as
+    used
 
 Only numeric ids are bound: never username, phone or message text.
 """
@@ -35,10 +35,11 @@ class UpdateLogContext(BaseMiddleware):
             user_id=getattr(user, "id", None),
             chat_id=getattr(chat, "id", None),
         )
-        try:
-            return await handler(event, data)
-        finally:
-            structlog.contextvars.clear_contextvars()
+        result = await handler(event, data)
+        # On an error the context stays: the framework logs the exception after this frame, and the
+        # next update or request starts clean.
+        structlog.contextvars.clear_contextvars()
+        return result
 
 
 class HandlerLogContext(BaseMiddleware):
