@@ -169,7 +169,7 @@ async def test_setting_text_field_truncates_and_empty_becomes_null(
     )
     assert r.json() == {"ok": True}
     await db.refresh(await db.get(Group, GID))
-    assert (await db.get(Group, GID)).welcome_message == "x" * 2000
+    assert (await db.get(Group, GID)).welcome_message == "x" * 1000  # the column length
 
     await client.post(
         "/api/dashboard/setting",

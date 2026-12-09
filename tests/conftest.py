@@ -82,11 +82,15 @@ def app() -> FastAPI:
 @pytest_asyncio.fixture
 async def client(app: FastAPI) -> AsyncGenerator[httpx2.AsyncClient]:
     """Requests run on the test's own event loop, so DB connections from the db fixtures work."""
+    from vectorguard.db import engine as app_engine
+
+    await app_engine.dispose()  # pooled connections from an earlier test's loop cannot be reused
     async with httpx2.AsyncClient(
         transport=httpx2.ASGITransport(app=app), base_url="http://test"
     ) as c:
         c.app = app  # tests read client.app.state
         yield c
+    await app_engine.dispose()
 
 
 @pytest.fixture

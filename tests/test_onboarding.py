@@ -13,6 +13,7 @@ from vectorguard.db.models import (
     FedChat,
     Federation,
     FedSub,
+    Group,
     JoinRequest,
     Warn,
 )
@@ -67,6 +68,7 @@ def test_start_keyboard_button_styles():
 
 async def test_forgetme_deletes_personal_keeps_warns(session: AsyncSession):
     uid = 555
+    session.add(Group(id=-100, title="G"))  # FK parent of the rows below (PostgreSQL, MySQL)
     session.add(ApprovedUser(group_id=-100, user_id=uid))
     session.add(
         JoinRequest(group_id=-100, bot_id=1, user_id=uid, full_name="X", query_id="q1", nonce="n1")
