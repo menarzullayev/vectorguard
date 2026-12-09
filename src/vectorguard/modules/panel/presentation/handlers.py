@@ -823,7 +823,7 @@ async def welcome_received(
     if msg.from_user is None or not await _is_group_admin(bot, group_id, msg.from_user.id):
         return  # FSM'ga kirgandan keyin demote qilingan bo'lishi mumkin — yozishni bloklaymiz
     # Matnli welcome — mavjud media almashtiriladi (toza matn rejimiga o'tadi).
-    group.welcome_message = (msg.text or "")[:WELCOME_MESSAGE_MAX]
+    group.welcome_message = msg.text[:WELCOME_MESSAGE_MAX] if msg.text is not None else None
     group.welcome_media_id = None
     group.welcome_media_type = None
     await session.commit()
@@ -954,7 +954,7 @@ async def rules_received(msg: Message, state: FSMContext, session: AsyncSession,
     group_id = group.id
     if msg.from_user is None or not await _is_group_admin(bot, group_id, msg.from_user.id):
         return  # demote-mid-FSM himoyasi
-    group.rules_text = (msg.text or "")[:RULES_TEXT_MAX]
+    group.rules_text = msg.text[:RULES_TEXT_MAX] if msg.text is not None else None
     await session.commit()
     await msg.answer(t("rules_saved", lang))
 
