@@ -147,3 +147,18 @@ name = "Feature application layer does not import its presentation"
 type = "forbidden"
 source_modules = ["vectorguard.modules.*.application"]
 forbidden_modules = ["vectorguard.modules.*.presentation"]
+
+# Domain layers are pure (0007 PR2c): no imports from application, presentation, infrastructure, bot, api, db or services.
+[[tool.importlinter.contracts]]
+name = "Domain layers are pure: no application, presentation, infrastructure, bot, api, db or services imports"
+type = "forbidden"
+source_modules = ["vectorguard.modules.*.domain"]
+forbidden_modules = [
+    "vectorguard.modules.*.application",
+    "vectorguard.modules.*.presentation",
+    "vectorguard.modules.*.infrastructure",
+    "vectorguard.bot",
+    "vectorguard.api",
+    "vectorguard.db",
+    "vectorguard.services",
+]
