@@ -65,9 +65,7 @@ async def toggle_announcement(session: AsyncSession, ann_id: int, group_id: int)
     return a.enabled
 
 
-async def due_announcements(
-    session: AsyncSession, now: datetime
-) -> list[Announcement]:
+async def due_announcements(session: AsyncSession, now: datetime) -> list[Announcement]:
     rows = await session.execute(
         select(Announcement).where(Announcement.enabled.is_(True), Announcement.next_run_at <= now)
     )

@@ -1,6 +1,7 @@
-"""Federation enforcement: chat fed'i + obunalarida user fbanmi? (presentation: DB + qoida birlashtiriladi).
+"""Federation enforcement: chat fed'i va obunalarida user fbanmi? (DB + qoida birlashtiriladi).
 
-Boshqa feature'lar (join_request, membership, verification) shu funksiyani chaqiradi — named exception.
+Boshqa feature lar (join_request, membership, verification) shu funksiyani chaqiradi
+(named exception).
 """
 
 from __future__ import annotations

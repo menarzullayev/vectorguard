@@ -1,7 +1,8 @@
 """Guruh sozlamasi tekshiruvi (qaror G2-B): bot jim ishlamay qoladigan holatlarni topadi.
 
 Begona guruhlardagi churn'ning asosiy sabablari: bot oddiy a'zo sifatida qo'shilgan (huquqsiz)
-yoki kerakli admin huquqi yo'q. Qoidalar shu yerda (pure); o'qish: infrastructure; birlashtirish: presentation/checks.py.
+yoki kerakli admin huquqi yo'q. Qoidalar shu yerda (pure); o'qish: infrastructure;
+birlashtirish: presentation/checks.py.
 """
 
 from __future__ import annotations

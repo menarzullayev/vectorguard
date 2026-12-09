@@ -24,7 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import origin_channel_id
-from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.modules.filters.application.blocklist import (
     MODES,
     TEXT_MODES,
@@ -44,7 +43,7 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _notify_admins,
 )
 from vectorguard.shared.application.fillings import apply_fillings, build_context
-from vectorguard.shared.presentation.tiers import at_limit
+from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.db.models import BlacklistWord, Group, KeywordFilter, Note
@@ -53,6 +52,7 @@ from vectorguard.shared.infrastructure.member_actions import (
     kick_member,
     restrict_member,
 )
+from vectorguard.shared.presentation.tiers import at_limit
 
 log = logging.getLogger(__name__)
 router = Router(name="filters")

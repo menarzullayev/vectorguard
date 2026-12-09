@@ -357,7 +357,7 @@ async def build_export(
     }
 
     # ── inson-o'qishbop xulosa (plain + rich HTML) ────────────────────────────
-    from vectorguard.shared.emoji import ce
+    from vectorguard.shared.domain.emoji import ce
 
     active_recv = sum(1 for w in warns_recv if w.active)
     approved_jr = sum(1 for jr in jrs if jr.status == "approved")

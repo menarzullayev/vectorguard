@@ -21,9 +21,11 @@ from vectorguard.config import settings
 from vectorguard.i18n import t
 from vectorguard.modules.setup_health.application import setup_health
 from vectorguard.modules.setup_health.presentation.checks import check_group
-from vectorguard.shared.application import growth
-from vectorguard.shared.infrastructure import activity
+from vectorguard.shared.application import growth as growth_app
 from vectorguard.shared.application.tiers import effective_tier
+from vectorguard.shared.domain import growth as growth_rules
+from vectorguard.shared.infrastructure import activity
+from vectorguard.shared.infrastructure import growth as growth_db
 from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX, Group
 from vectorguard.shared.infrastructure.user_lang import resolve_lang, set_user_lang
@@ -57,7 +59,7 @@ async def cmd_start(
         # (sozlash xabari egaga my_chat_member'da boradi).
         group = await session.get(Group, msg.chat.id)
         if group is not None:
-            await growth.record_source(
+            await growth_db.record_source(
                 session, group, command.args, msg.from_user.id if msg.from_user else None
             )
         return
@@ -237,7 +239,7 @@ async def cmd_mau(msg: Message, bot: Bot, session: AsyncSession) -> None:
         head, [(esc(titles.get(gid, gid)), esc(n)) for gid, n in await activity.top_groups(session)]
     )
     # Asosiy metrika (G1): manba bo'yicha ushlab qolingan begona guruhlar.
-    cohorts = await growth.cohort_report(session, exclude_owners=settings.root_admins)
+    cohorts = await growth_db.cohort_report(session, exclude_owners=settings.root_admins)
     cohort_tbl = table(
         t("mau_cohort_head", lang).split("|"),
         [
@@ -266,8 +268,10 @@ async def cmd_referral(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     lang = await _lang(msg, session)
     me = await bot.me()
-    link = growth.add_to_group_url(me.username or "", growth.referral_ref(msg.from_user.id))
-    total, rewarded = await growth.referral_count(session, msg.from_user.id)
+    link = growth_rules.add_to_group_url(
+        me.username or "", growth_rules.referral_ref(msg.from_user.id)
+    )
+    total, rewarded = await growth_db.referral_count(session, msg.from_user.id)
     share = (
         "https://t.me/share/url?url="
         + urllib.parse.quote(link, safe="")
@@ -282,9 +286,9 @@ async def cmd_referral(msg: Message, bot: Bot, session: AsyncSession) -> None:
             "referral_info",
             lang,
             link=html.escape(link),
-            min=growth.REFERRAL_MIN_MEMBERS,
-            days=growth.RETAIN_DAYS,
-            reward=growth.REFERRAL_REWARD_DAYS,
+            min=growth_rules.REFERRAL_MIN_MEMBERS,
+            days=growth_rules.RETAIN_DAYS,
+            reward=growth_rules.REFERRAL_REWARD_DAYS,
             total=total,
             rewarded=rewarded,
         ),
@@ -320,7 +324,7 @@ async def cmd_branding(
     from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
 
     antiad_cache.invalidate(msg.chat.id)
-    state = "ON" if growth.branding_enabled(group) else "OFF"
+    state = "ON" if growth_app.branding_enabled(group) else "OFF"
     await reply_private(msg, t("branding_state", lang, state=state))
 
 
@@ -337,7 +341,7 @@ async def cmd_health(msg: Message, bot: Bot, session: AsyncSession) -> None:
     checks = await check_group(bot, msg.chat.id, session)
     me = await bot.me()
     text = setup_health.render(
-        checks, lang, msg.chat.title or "", growth.add_to_group_url(me.username or "", "fix")
+        checks, lang, msg.chat.title or "", growth_rules.add_to_group_url(me.username or "", "fix")
     )
     await reply_private(msg, text)
 

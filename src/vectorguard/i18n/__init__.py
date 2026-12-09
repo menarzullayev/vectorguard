@@ -104,7 +104,7 @@ def normalize_lang(language_code: str | None) -> str:
 
 
 def t(key: str, language_code: str | None = None, **kwargs: object) -> str:
-    from vectorguard.shared.emoji import emoji_map
+    from vectorguard.shared.domain.emoji import emoji_map
 
     fmt = {**emoji_map(), **kwargs}
     lang = normalize_lang(language_code)

@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.modules.allowlist.application.allowlist import origin_channel_id
-from vectorguard.shared.infrastructure.allowlist import allowed_channel_cache, is_allowed_origin
 from vectorguard.modules.antiad.presentation import handlers as antiad
+from vectorguard.shared.infrastructure.allowlist import allowed_channel_cache, is_allowed_origin
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.db.models import AllowedChannel
 
@@ -54,9 +54,19 @@ async def test_is_allowed_origin(session: AsyncSession):
     await session.commit()
     allowed_channel_cache.invalidate(GID)
     fwd = _msg(forward_from_chat=SimpleNamespace(id=CHAN))
-    assert await is_allowed_origin(session, GID, origin_channel_id(_msg(sender_chat=SimpleNamespace(id=CHAN)))) is True
+    assert (
+        await is_allowed_origin(
+            session, GID, origin_channel_id(_msg(sender_chat=SimpleNamespace(id=CHAN)))
+        )
+        is True
+    )
     assert await is_allowed_origin(session, GID, origin_channel_id(fwd)) is True
-    assert await is_allowed_origin(session, GID, origin_channel_id(_msg(sender_chat=SimpleNamespace(id=-777)))) is False
+    assert (
+        await is_allowed_origin(
+            session, GID, origin_channel_id(_msg(sender_chat=SimpleNamespace(id=-777)))
+        )
+        is False
+    )
     assert await is_allowed_origin(session, GID, origin_channel_id(_msg())) is False
 
 
@@ -91,4 +101,9 @@ async def test_disallowchannel_removes(session: AsyncSession, mock_bot, monkeypa
     mock_bot.get_chat = AsyncMock(return_value=SimpleNamespace(id=CHAN, title="x"))
     await antiad.cmd_disallowchannel(_cmd("/disallowchannel @IamAYTIshnik"), mock_bot, session)
     allowed_channel_cache.invalidate(GID)
-    assert await is_allowed_origin(session, GID, origin_channel_id(_msg(sender_chat=SimpleNamespace(id=CHAN)))) is False
+    assert (
+        await is_allowed_origin(
+            session, GID, origin_channel_id(_msg(sender_chat=SimpleNamespace(id=CHAN)))
+        )
+        is False
+    )

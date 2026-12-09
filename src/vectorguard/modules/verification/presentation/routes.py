@@ -27,7 +27,6 @@ from vectorguard.modules.verification.application.verification import (
     validate_init_data,
 )
 from vectorguard.shared.infrastructure import activity
-from vectorguard.shared.presentation.welcome import deliver_welcome
 from vectorguard.shared.infrastructure.core.metrics import (
     join_requests_total,
     slide_ms,
@@ -36,6 +35,7 @@ from vectorguard.shared.infrastructure.core.metrics import (
 from vectorguard.shared.infrastructure.core.registry import get_bot
 from vectorguard.shared.infrastructure.db import Group, async_session_factory
 from vectorguard.shared.infrastructure.member_actions import restrict_member
+from vectorguard.shared.presentation.welcome import deliver_welcome
 
 log = logging.getLogger(__name__)
 router = APIRouter()

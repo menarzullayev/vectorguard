@@ -30,9 +30,7 @@ from vectorguard.modules.announcements.presentation.add import add_announcement
 from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
 from vectorguard.modules.audit.infrastructure.audit import audit_admin
 from vectorguard.shared.application.member_tags import sanitize_tag
-from vectorguard.shared.infrastructure.member_tags import tag_member
 from vectorguard.shared.application.presets import PRESETS
-from vectorguard.shared.presentation.presets import apply_preset
 from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.db.models import (
     RULES_TEXT_MAX,
@@ -42,6 +40,7 @@ from vectorguard.shared.infrastructure.db.models import (
     Lock,
 )
 from vectorguard.shared.infrastructure.member_actions import ban_member, unban_member
+from vectorguard.shared.infrastructure.member_tags import tag_member
 from vectorguard.shared.infrastructure.user_lang import resolve_lang
 from vectorguard.shared.presentation.keyboards import (
     announcements_keyboard,
@@ -60,6 +59,7 @@ from vectorguard.shared.presentation.keyboards import (
     wizard_lang_keyboard,
     wizard_preset_keyboard,
 )
+from vectorguard.shared.presentation.presets import apply_preset
 
 log = logging.getLogger(__name__)
 router = Router(name="panel")
@@ -870,7 +870,7 @@ async def welcome_media_received(
 async def cb_welcome_preview(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
     """Welcome preview — adminga yangi a'zo ko'radigan welcome'ni DM'da yuboradi."""
     from vectorguard.shared.application.fillings import apply_fillings, build_context, has_greeting
-    from vectorguard.shared.emoji import ce
+    from vectorguard.shared.domain.emoji import ce
 
     group_id = int(_cb_data(query).split(":", 1)[1])
     lang = await _lang(query, session)

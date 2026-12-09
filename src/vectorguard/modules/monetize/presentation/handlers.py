@@ -32,7 +32,8 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _guard,
     _lang,
 )
-from vectorguard.shared.application.tiers import STAR_PRICES, TIER_LIMITS, as_utc, effective_tier
+from vectorguard.shared.application.tiers import STAR_PRICES, TIER_LIMITS, effective_tier
+from vectorguard.shared.domain.time import as_utc
 from vectorguard.shared.infrastructure.db.models import Group, Payment
 from vectorguard.shared.infrastructure.user_lang import resolve_lang
 from vectorguard.shared.presentation.menu import setup_commands
@@ -67,7 +68,7 @@ async def cmd_subscription(msg: Message, session: AsyncSession) -> None:
 
 
 def _upgrade_kb(lang: str) -> InlineKeyboardMarkup:
-    from vectorguard.shared.emoji import icon
+    from vectorguard.shared.domain.emoji import icon
 
     rows = [
         [

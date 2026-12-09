@@ -8,5 +8,8 @@ from vectorguard.shared.infrastructure.presets import write_values
 
 
 def apply_preset(group: Group, level: str) -> None:
-    """Preset qiymatlarini Group obyektiga yozadi (commit chaqiruvchida). ValueError — noma'lum level."""
+    """Preset qiymatlarini Group obyektiga yozadi (commit chaqiruvchida).
+
+    ValueError — noma'lum level.
+    """
     write_values(group, preset_values(level))

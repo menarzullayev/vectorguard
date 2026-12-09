@@ -46,7 +46,9 @@ async def is_fed_admin(session: AsyncSession, fed_id: str, user_id: int) -> bool
     return r is not None
 
 
-async def banned_in(session: AsyncSession, fed_ids: Sequence[str], user_id: int) -> dict[str, str | None]:
+async def banned_in(
+    session: AsyncSession, fed_ids: Sequence[str], user_id: int
+) -> dict[str, str | None]:
     """fed_id -> sabab: user shu fedlarda fban qilingan bo'lsa (ro'yxat tartibisiz)."""
     if not fed_ids:
         return {}

@@ -122,7 +122,7 @@ def create_app() -> FastAPI:
 
         # Emoji registry — katalog + slotlarni seed qiladi va DB'dan yuklaydi (custom emoji)
         try:
-            from vectorguard.shared.emoji import seed_emoji
+            from vectorguard.shared.infrastructure.emoji import seed_emoji
 
             async with async_session_factory() as s:
                 await seed_emoji(s)

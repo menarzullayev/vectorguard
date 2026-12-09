@@ -190,16 +190,16 @@ async def test_referral_job_rewards_due_referrer_once(monkeypatch: pytest.Monkey
         sent.append((uid, text))
         return True
 
-    from vectorguard.shared.application import growth
-
     async def due_referrals(_s: Any) -> list[Any]:
         return [group]
 
     async def grant(_s: Any, _referrer: int, _days: int) -> bool:
         return True
 
-    monkeypatch.setattr(growth, "due_referrals", due_referrals)
-    monkeypatch.setattr(growth, "grant_referral_reward", grant)
+    from vectorguard.shared.infrastructure import growth as growth_db
+
+    monkeypatch.setattr(growth_db, "due_referrals", due_referrals)
+    monkeypatch.setattr(growth_db, "grant_referral_reward", grant)
     monkeypatch.setattr(jobs, "_send_to_owner", record_owner)
 
     await jobs._referral_job()

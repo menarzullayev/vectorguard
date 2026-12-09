@@ -20,10 +20,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.modules.dashboard.presentation import widget_query
-from vectorguard.shared.presentation import welcome as wlc
 from vectorguard.shared.application import widgets
 from vectorguard.shared.application.presets import PRESETS
 from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog
+from vectorguard.shared.presentation import welcome as wlc
 
 GID = -1005600
 ADMIN = 5601

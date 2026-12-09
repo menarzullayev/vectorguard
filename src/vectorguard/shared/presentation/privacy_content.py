@@ -11,7 +11,7 @@ import pathlib
 from typing import Any
 
 from vectorguard.i18n import normalize_lang
-from vectorguard.shared.emoji import ce
+from vectorguard.shared.domain.emoji import ce
 
 # src/vectorguard/data (JSON files), resolved from this file's location.
 DATA_DIR = pathlib.Path(__file__).resolve().parents[2] / "data"

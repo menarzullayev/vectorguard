@@ -8,8 +8,11 @@ from aiogram.types import Chat, Message
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.shared.application import growth
-from vectorguard.shared.application.tiers import as_utc, effective_tier
+from vectorguard.shared.application import growth as growth_app
+from vectorguard.shared.application.tiers import effective_tier
+from vectorguard.shared.domain import growth as growth_rules
+from vectorguard.shared.domain.time import as_utc
+from vectorguard.shared.infrastructure import growth as growth_db
 from vectorguard.shared.infrastructure.db.models import Group, User, UserActivity
 
 NOW = datetime.now(UTC)
@@ -32,31 +35,33 @@ async def _active(session: AsyncSession, gid: int, days_ago: int = 1) -> None:
 
 
 def test_parse_ref():
-    assert growth.parse_ref("r12345") == ("r12345", 12345)
-    assert growth.parse_ref("tg_dev") == ("tg_dev", None)
-    assert growth.parse_ref("true") == (None, None)  # oddiy startgroup
-    assert growth.parse_ref("bad ref!") == (None, None)
-    assert growth.parse_ref(None) == (None, None)
+    assert growth_rules.parse_ref("r12345") == ("r12345", 12345)
+    assert growth_rules.parse_ref("tg_dev") == ("tg_dev", None)
+    assert growth_rules.parse_ref("true") == (None, None)  # oddiy startgroup
+    assert growth_rules.parse_ref("bad ref!") == (None, None)
+    assert growth_rules.parse_ref(None) == (None, None)
 
 
 def test_add_to_group_url_carries_ref_and_admin_rights():
-    url = growth.add_to_group_url("joinentrybot", "r7")
+    url = growth_rules.add_to_group_url("joinentrybot", "r7")
     assert url.startswith("https://t.me/joinentrybot?startgroup=r7&admin=")
     assert "restrict_members" in url and "invite_users" in url and "delete_messages" in url
 
 
 async def test_record_source_only_new_group_and_no_self_referral(session: AsyncSession):
     g = await _group(session, -1)
-    assert await growth.record_source(session, g, "r99", adder_id=99) is True
+    assert await growth_db.record_source(session, g, "r99", adder_id=99) is True
     assert g.source_ref == "r99" and g.referred_by is None  # o'zini o'zi tavsiya — yo'q
-    assert await growth.record_source(session, g, "tg_x", adder_id=5) is False  # birinchisi qoladi
+    assert (
+        await growth_db.record_source(session, g, "tg_x", adder_id=5) is False
+    )  # birinchisi qoladi
 
     fresh = await _group(session, -2)
-    await growth.record_source(session, fresh, "r42", adder_id=7)
+    await growth_db.record_source(session, fresh, "r42", adder_id=7)
     assert fresh.referred_by == 42
 
     old = await _group(session, -3, days_ago=3)  # eski guruh qayta qo'shildi
-    assert await growth.record_source(session, old, "r42", adder_id=7) is False
+    assert await growth_db.record_source(session, old, "r42", adder_id=7) is False
     assert old.referred_by is None
 
 
@@ -69,7 +74,7 @@ async def test_cohort_report_retention(session: AsyncSession):
     await _active(session, -13)
     await _group(session, -14, days_ago=30, owner_user_id=777, bot_present=True)  # o'zimizniki
 
-    rep = await growth.cohort_report(session, exclude_owners={777})
+    rep = await growth_db.cohort_report(session, exclude_owners={777})
 
     (a,) = rep
     assert (a.ref, a.added, a.present, a.eligible, a.retained) == ("tg_a", 4, 3, 3, 1)
@@ -98,7 +103,7 @@ async def test_due_referrals_requires_all_conditions(session: AsyncSession):
     )
     await _active(session, -24)
 
-    due = await growth.due_referrals(session)
+    due = await growth_db.due_referrals(session)
 
     assert [g.id for g in due] == [ok.id]
     assert small not in due and young not in due
@@ -115,7 +120,7 @@ async def test_grant_reward_extends_premium_on_referrer_groups(session: AsyncSes
     )
     gone = await _group(session, -31, owner_user_id=5, bot_present=False)
 
-    assert await growth.grant_referral_reward(session, 5, 30) == 1
+    assert await growth_db.grant_referral_reward(session, 5, 30) == 1
 
     left = as_utc(mine.tier_until) - NOW
     assert timedelta(days=39) < left <= timedelta(days=40)
@@ -123,11 +128,11 @@ async def test_grant_reward_extends_premium_on_referrer_groups(session: AsyncSes
 
 
 async def test_reward_saved_as_credit_then_applied_to_new_group(session: AsyncSession):
-    assert await growth.grant_referral_reward(session, 8, 30) == 0
+    assert await growth_db.grant_referral_reward(session, 8, 30) == 0
     assert (await session.get(User, 8)).premium_credit_days == 30
 
     g = await _group(session, -40, owner_user_id=8, bot_present=True)
-    assert await growth.apply_premium_credit(session, 8, g) == 30
+    assert await growth_db.apply_premium_credit(session, 8, g) == 30
     assert effective_tier(g) == "premium"
     assert (await session.get(User, 8)).premium_credit_days == 0
 
@@ -153,16 +158,16 @@ async def test_start_payload_in_group_records_source(session: AsyncSession):
 
 def test_branding_only_premium_can_hide():
     g = Group(id=-60, title="g", show_branding=False, tier="free")
-    assert growth.branding_enabled(g) is True  # free — o'chirolmaydi
+    assert growth_app.branding_enabled(g) is True  # free — o'chirolmaydi
     g.tier, g.tier_until = "premium", NOW + timedelta(days=5)
-    assert growth.branding_enabled(g) is False
+    assert growth_app.branding_enabled(g) is False
     g.tier_until = NOW - timedelta(days=1)  # muddati tugadi — qaytadi
-    assert growth.branding_enabled(g) is True
-    assert growth.branding_enabled(None) is True
+    assert growth_app.branding_enabled(g) is True
+    assert growth_app.branding_enabled(None) is True
 
 
 def test_branding_html_has_ref_link():
-    html_ = growth.branding_html("uz", "joinentrybot", "welcome")
+    html_ = growth_app.branding_html("uz", "joinentrybot", "welcome")
     assert "@joinentrybot" in html_ and "startgroup=welcome" in html_
 
 
@@ -184,7 +189,7 @@ def test_webapp_url_carries_add_link():
     from vectorguard.modules.join_request.presentation.handlers import _webapp_url
 
     ev = ChatJoinRequest.model_construct(chat=Chat(id=-1, type="supergroup", title="G"))
-    url = _webapp_url(ev, 1, "n", "math", 5, "2+3", growth.add_to_group_url("vg", "verify"))
+    url = _webapp_url(ev, 1, "n", "math", 5, "2+3", growth_rules.add_to_group_url("vg", "verify"))
     assert "add=https%3A%2F%2Ft.me%2Fvg%3Fstartgroup%3Dverify" in url
 
 

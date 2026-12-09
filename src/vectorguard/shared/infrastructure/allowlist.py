@@ -1,6 +1,7 @@
 """Kanal oq ro'yxati: DB kesh (per-guruh TTL). Shu bitta obyekt — boshqa import yo'li yo'q.
 
-origin_channel_id() (xabar qaysi kanaldan kelgani) application qatlamida; bu yerga id argument bo'lib keladi.
+origin_channel_id() (xabar qaysi kanaldan kelgani) application qatlamida; bu yerga id
+argument bo'lib keladi.
 """
 
 from __future__ import annotations

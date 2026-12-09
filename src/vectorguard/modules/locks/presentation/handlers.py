@@ -23,7 +23,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import origin_channel_id
-from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.modules.moderation.presentation.handlers import (
     _apply_warn,
     _ensure_group,
@@ -32,6 +31,7 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _log,
 )
 from vectorguard.shared.application.tiers import effective_tier, limit_for
+from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.db.models import Group, Lock

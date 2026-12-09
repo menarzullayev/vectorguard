@@ -151,7 +151,7 @@ async def _dashboard_lang(init_data: str, user_id: int) -> str:
 
 async def _add_url() -> str | None:
     """G5: Main Mini App'dan "guruhga qo'shish" (admin huquqlari + ref=app)."""
-    from vectorguard.shared.application.growth import add_to_group_url
+    from vectorguard.shared.domain.growth import add_to_group_url
     from vectorguard.shared.infrastructure.core.registry import all_bots
 
     for bot in all_bots():

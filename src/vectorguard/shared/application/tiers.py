@@ -9,6 +9,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Protocol
 
+from vectorguard.shared.domain.time import as_utc
+
 TIERS = ("free", "core", "premium")
 
 # Har tarif uchun kontent limitlari (kalit = limit turi).
@@ -30,14 +32,6 @@ class TierHolder(Protocol):
 
     @property
     def tier_until(self) -> datetime | None: ...
-
-
-def as_utc(dt: datetime | None) -> datetime | None:
-    """SQLite DateTime(timezone=True) tzinfo'ni yo'qotadi → UTC-aware qilib qaytaramiz
-    (aks holda naive vs aware taqqoslash TypeError beradi)."""
-    if dt is None:
-        return None
-    return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
 
 
 def effective_tier(group: TierHolder | None) -> str:
