@@ -10,7 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.bot.handlers.filters import filter_cache, scan
 from vectorguard.db.models import Group, KeywordFilter
-from vectorguard.services.fillings import apply_fillings, build_context, has_greeting
+from vectorguard.modules.fillings.application.fillings import (
+    apply_fillings,
+    build_context,
+    has_greeting,
+)
 
 # ── Fillings engine ───────────────────────────────────────────────────────────
 

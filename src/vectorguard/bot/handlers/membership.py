@@ -14,12 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.core.metrics import members_left_total
 from vectorguard.db.models import Group
 from vectorguard.modules.federation.application.federation import enforce_check
+from vectorguard.modules.fillings.application.fillings import apply_fillings, build_context
 from vectorguard.modules.verification.application.verification import (
     ban_member,
     get_pending_by_user,
     restrict_member,
 )
-from vectorguard.services.fillings import apply_fillings, build_context
 
 log = logging.getLogger(__name__)
 router = Router(name="membership")
