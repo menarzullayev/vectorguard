@@ -10,7 +10,8 @@ from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.bot.handlers.locks import (
+from vectorguard.db.models import Group, Lock
+from vectorguard.modules.locks.presentation.handlers import (
     LOCK_TYPES,
     LockCache,
     _message_locks,
@@ -18,7 +19,6 @@ from vectorguard.bot.handlers.locks import (
     lock_cache,
     lock_scan,
 )
-from vectorguard.db.models import Group, Lock
 
 
 def _m(**kw) -> Message:
@@ -219,7 +219,7 @@ async def test_lock_no_duplicate_rows(session: AsyncSession, mock_bot: AsyncMock
 
     from sqlalchemy import select
 
-    from vectorguard.bot.handlers.locks import cmd_lock
+    from vectorguard.modules.locks.presentation.handlers import cmd_lock
 
     gid = -9302
     mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))

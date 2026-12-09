@@ -205,8 +205,8 @@ async def test_lock_batch_respects_limit(
     monkeypatch.setitem(tiers.TIER_LIMITS["free"], "locks", 2)
     from sqlalchemy import select
 
-    from vectorguard.bot.handlers.locks import cmd_lock
     from vectorguard.db.models import Lock as LockModel
+    from vectorguard.modules.locks.presentation.handlers import cmd_lock
 
     gid = -9510
     mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))
