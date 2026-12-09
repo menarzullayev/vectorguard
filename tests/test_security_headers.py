@@ -7,7 +7,7 @@ from starlette.applications import Starlette
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 
-from vectorguard.api.security_headers import SecurityHeadersMiddleware
+from vectorguard.shared.presentation.security_headers import SecurityHeadersMiddleware
 
 
 def test_health_has_security_headers(client: TestClient) -> None:

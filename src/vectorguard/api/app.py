@@ -22,7 +22,6 @@ from fastapi.routing import APIRoute
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import func, select, text
 
-from vectorguard.api.security_headers import SecurityHeadersMiddleware
 from vectorguard.bot.activity import ActivityMiddleware
 from vectorguard.bot.antiflood import AntiFloodMiddleware
 from vectorguard.bot.cleancmd import CleanCommandMiddleware
@@ -66,6 +65,7 @@ from vectorguard.modules.verification.presentation.routes import router as verif
 from vectorguard.shared.application import activity
 from vectorguard.shared.application.alerting import alert_admin
 from vectorguard.shared.application.analytics import extended_stats
+from vectorguard.shared.presentation.security_headers import SecurityHeadersMiddleware
 
 log = logging.getLogger(__name__)
 
