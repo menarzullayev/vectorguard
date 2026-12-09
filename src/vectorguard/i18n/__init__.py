@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from fluent.runtime import FluentBundle
-from fluent.runtime.resolver import MAX_PART_LENGTH
+from fluent.runtime import resolver as _fluent_resolver
 from fluent.runtime.resolver import Pattern as RuntimePattern
 from fluent.syntax import parse
 from fluent.syntax.ast import (
@@ -33,6 +33,10 @@ from fluent.syntax.ast import (
 
 DEFAULT_LANG = "en"
 SUPPORTED = ("uz", "ru", "en")
+
+# fluent.runtime turns an argument longer than MAX_PART_LENGTH (2500) into {???}: the limit is raised
+# so every value renders in full. Long values are covered by tests/test_i18n_long_values.py.
+_fluent_resolver.MAX_PART_LENGTH = 1_000_000
 
 log = logging.getLogger(__name__)
 
@@ -120,10 +124,6 @@ def t(key: str, language_code: str | None = None, **kwargs: object) -> str:
             if name not in fmt:
                 return found.raw
             args[name] = format(fmt[name], "")
-        # fluent.runtime turns an argument longer than MAX_PART_LENGTH into {???}. The python
-        # source formats it exactly as the old templates did, so use that for such values.
-        if any(len(value) > MAX_PART_LENGTH for value in args.values()):
-            return found.raw.format(**args)
         value, errors = locale.bundle.format_pattern(found.pattern, args)
         if errors:
             log.warning("i18n %s (%s): %d render error(s)", key, code, len(errors))
