@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.shared.application.tiers import (
+from vectorguard.shared.domain.tiers import (
     TierHolder,
     effective_tier,
     limit_for,

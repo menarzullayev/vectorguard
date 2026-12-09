@@ -11,8 +11,9 @@ from typing import Any
 from aiogram.exceptions import TelegramAPIError
 
 from vectorguard.shared.application.fillings import apply_fillings, build_context, has_greeting
-from vectorguard.shared.application.growth import branding_enabled, branding_html
+from vectorguard.shared.application.growth import branding_html
 from vectorguard.shared.domain.emoji import ce
+from vectorguard.shared.domain.growth import branding_enabled
 from vectorguard.shared.infrastructure.core.registry import get_bot
 from vectorguard.shared.infrastructure.db.models import Group
 

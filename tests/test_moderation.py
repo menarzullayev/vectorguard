@@ -9,17 +9,11 @@ from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.modules.moderation.presentation.handlers import (
-    _active_warns,
-    _fmt_dur,
-    _mention,
-    _resolve,
-    cmd_delreaction,
-    cmd_purgereactions,
-    parse_duration,
-)
+from vectorguard.modules.moderation.presentation.handlers import cmd_delreaction, cmd_purgereactions
 from vectorguard.shared.infrastructure.db.models import Warn
 from vectorguard.shared.infrastructure.member_actions import ban_member, unban_member
+from vectorguard.shared.infrastructure.moderation_helpers import _active_warns, _mention, _resolve
+from vectorguard.shared.presentation.moderation_helpers import _fmt_dur, parse_duration
 
 GID = -1002000
 
@@ -195,9 +189,10 @@ async def test_setlog_stores_channel(session: AsyncSession, mock_bot: AsyncMock)
 
 async def test_log_mirrors_to_channel(session: AsyncSession, mock_bot: AsyncMock, monkeypatch):
     from vectorguard.modules.moderation.presentation import handlers as moderation
+    from vectorguard.shared.infrastructure.core import registry
     from vectorguard.shared.infrastructure.db.models import Group
 
-    monkeypatch.setattr(moderation.registry, "get_bot", lambda _bid: mock_bot)
+    monkeypatch.setattr(registry, "get_bot", lambda _bid: mock_bot)
     mock_bot.send_message = AsyncMock()
     session.add(Group(id=GID, title="G", log_chat_id=-100777, log_bot_id=TEST_BOT_ID))
     await session.commit()
@@ -208,9 +203,10 @@ async def test_log_mirrors_to_channel(session: AsyncSession, mock_bot: AsyncMock
 
 async def test_log_no_mirror_when_off(session: AsyncSession, mock_bot: AsyncMock, monkeypatch):
     from vectorguard.modules.moderation.presentation import handlers as moderation
+    from vectorguard.shared.infrastructure.core import registry
     from vectorguard.shared.infrastructure.db.models import Group
 
-    monkeypatch.setattr(moderation.registry, "get_bot", lambda _bid: mock_bot)
+    monkeypatch.setattr(registry, "get_bot", lambda _bid: mock_bot)
     mock_bot.send_message = AsyncMock()
     session.add(Group(id=GID, title="G"))  # log_chat_id yo'q
     await session.commit()

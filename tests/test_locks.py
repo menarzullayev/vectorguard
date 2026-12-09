@@ -9,16 +9,11 @@ from aiogram.types import Chat, Message, MessageEntity
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.modules.locks.presentation.handlers import (
-    LOCK_TYPES,
-    LockCache,
-    _message_locks,
-    _parse_types,
-    lock_cache,
-    lock_scan,
-)
+from vectorguard.modules.locks.presentation.handlers import _message_locks, _parse_types, lock_scan
+from vectorguard.shared.domain.locks import LOCK_TYPES
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.db.models import Group, Lock
+from vectorguard.shared.infrastructure.lock_cache import LockCache, lock_cache
 
 
 def _m(**kw) -> Message:

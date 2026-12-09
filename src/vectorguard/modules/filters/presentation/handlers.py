@@ -23,35 +23,33 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.modules.allowlist.application.allowlist import origin_channel_id
-from vectorguard.modules.filters.application.blocklist import (
+from vectorguard.shared.application.fillings import apply_fillings, build_context
+from vectorguard.shared.domain.blocklist import (
     MODES,
     TEXT_MODES,
     BlockItem,
     text_matches,
 )
-from vectorguard.modules.filters.application.blocklist import match as block_match
-from vectorguard.modules.filters.application.blocklist import parse_add as block_parse
-from vectorguard.modules.filters.infrastructure.filter_cache import filter_cache
-from vectorguard.modules.moderation.presentation.handlers import (
-    REPORT_TAG_RE,
-    _apply_warn,
-    _ensure_group,
-    _guard,
-    _lang,
-    _log,
-    _notify_admins,
-)
-from vectorguard.shared.application.fillings import apply_fillings, build_context
+from vectorguard.shared.domain.blocklist import match as block_match
+from vectorguard.shared.domain.blocklist import parse_add as block_parse
 from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.db.models import BlacklistWord, Group, KeywordFilter, Note
+from vectorguard.shared.infrastructure.filter_cache import filter_cache
 from vectorguard.shared.infrastructure.member_actions import (
     ban_member,
     kick_member,
     restrict_member,
 )
+from vectorguard.shared.infrastructure.moderation_helpers import (
+    _ensure_group,
+    _lang,
+    _log,
+    _notify_admins,
+)
+from vectorguard.shared.presentation.allowlist_origin import origin_channel_id
+from vectorguard.shared.presentation.moderation_helpers import REPORT_TAG_RE, _apply_warn, _guard
 from vectorguard.shared.presentation.tiers import at_limit
 
 log = logging.getLogger(__name__)

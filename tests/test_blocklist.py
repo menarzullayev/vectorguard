@@ -8,13 +8,13 @@ from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.modules.filters.application.blocklist import (
+from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
+from vectorguard.shared.domain.blocklist import (
     compile_item,
     match,
     normalize_lookalike,
     parse_add,
 )
-from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.db.models import BlacklistWord, Group
 

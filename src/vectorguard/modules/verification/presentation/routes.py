@@ -18,13 +18,13 @@ from pydantic import BaseModel
 
 from vectorguard.config import settings
 from vectorguard.modules.federation.presentation.enforce import enforce_check
-from vectorguard.modules.verification.application.verification import (
+from vectorguard.modules.verification.application.verification import validate_init_data
+from vectorguard.modules.verification.infrastructure.verification import (
     approve_join,
     decline_join,
     get_pending_by_nonce,
     rate_limit_ok,
     resolve_request,
-    validate_init_data,
 )
 from vectorguard.shared.infrastructure import activity
 from vectorguard.shared.infrastructure.core.metrics import (
@@ -89,7 +89,7 @@ def _init_user_id(init_data: str) -> int | None:
 @router.post("/verify/opened")
 async def verify_opened(body: OpenedRequest) -> dict[str, bool]:
     """WebApp ochildi (instrumentation): "ochmadi" va "ochib tashlab ketdi"ni ajratadi."""
-    from vectorguard.modules.verification.application.verification import mark_opened
+    from vectorguard.modules.verification.infrastructure.verification import mark_opened
     from vectorguard.shared.infrastructure.core.cache import rate_limiter
     from vectorguard.shared.infrastructure.core.metrics import join_flow_total
 

@@ -20,7 +20,6 @@ from aiogram.types import User as TgUser
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.modules.antiad.domain import antiad as engine
 from vectorguard.modules.antiad.presentation.handlers import (
     _ad_ctx,
     _add_sample,
@@ -31,6 +30,7 @@ from vectorguard.modules.antiad.presentation.handlers import (
     antiad_cache,
     antiad_scan,
 )
+from vectorguard.shared.domain import antiad as engine
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog, SpamSample, Warn
 

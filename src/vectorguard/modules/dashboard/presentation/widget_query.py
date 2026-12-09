@@ -23,8 +23,8 @@ async def handle_widget_query(bot: Bot, wq: dict[str, Any], session: AsyncSessio
     """widget_query: r:GID (refresh/almashish) · p:LVL:GID · t:FIELD:GID · l:LANG:GID.
     Har amalda target gid uchun admin tekshiriladi. 15s ichida javob."""
     from vectorguard.i18n import SUPPORTED
-    from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
     from vectorguard.shared.application.presets import PRESETS
+    from vectorguard.shared.infrastructure.antiad_cache import antiad_cache
     from vectorguard.shared.presentation.presets import apply_preset
 
     qid = wq.get("id")

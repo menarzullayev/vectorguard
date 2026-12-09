@@ -9,8 +9,8 @@ from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.shared.application import growth as growth_app
-from vectorguard.shared.application.tiers import effective_tier
 from vectorguard.shared.domain import growth as growth_rules
+from vectorguard.shared.domain.tiers import effective_tier
 from vectorguard.shared.domain.time import as_utc
 from vectorguard.shared.infrastructure import growth as growth_db
 from vectorguard.shared.infrastructure.db.models import Group, User, UserActivity
@@ -158,12 +158,12 @@ async def test_start_payload_in_group_records_source(session: AsyncSession):
 
 def test_branding_only_premium_can_hide():
     g = Group(id=-60, title="g", show_branding=False, tier="free")
-    assert growth_app.branding_enabled(g) is True  # free — o'chirolmaydi
+    assert growth_rules.branding_enabled(g) is True  # free — o'chirolmaydi
     g.tier, g.tier_until = "premium", NOW + timedelta(days=5)
-    assert growth_app.branding_enabled(g) is False
+    assert growth_rules.branding_enabled(g) is False
     g.tier_until = NOW - timedelta(days=1)  # muddati tugadi — qaytadi
-    assert growth_app.branding_enabled(g) is True
-    assert growth_app.branding_enabled(None) is True
+    assert growth_rules.branding_enabled(g) is True
+    assert growth_rules.branding_enabled(None) is True
 
 
 def test_branding_html_has_ref_link():
