@@ -24,6 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.handlers.moderation import _GROUP, _ensure_group, _guard, _lang
+from vectorguard.bot.menu import setup_commands
 from vectorguard.config import settings
 from vectorguard.db.models import Group, Payment
 from vectorguard.i18n import t
@@ -292,7 +293,7 @@ async def on_managed_bot_created(msg: Message, bot: Bot, session: AsyncSession) 
     try:
         token = await bot.get_managed_bot_token(user_id=bot_user.id)
         _clone, activated = await provision_clone(
-            session, token, msg.from_user.id, bot_user.username
+            session, token, msg.from_user.id, bot_user.username, set_menu=setup_commands
         )
     except TelegramAPIError:
         log.warning("clone getManagedBotToken failed for %s", bot_user.id)
