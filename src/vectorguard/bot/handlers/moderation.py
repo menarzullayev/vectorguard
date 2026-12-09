@@ -27,6 +27,7 @@ from vectorguard.core import registry
 from vectorguard.core.metrics import mod_actions_total
 from vectorguard.db.models import Group, ModLog, ReportAdmin, Warn
 from vectorguard.i18n import t
+from vectorguard.modules.tiers.application.tiers import as_utc
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 from vectorguard.modules.verification.application.verification import (
     ban_member,
@@ -39,7 +40,6 @@ from vectorguard.modules.verification.application.verification import (
     unpin_all,
     unpin_message,
 )
-from vectorguard.services.tiers import as_utc
 from vectorguard.shared.emoji import ce
 
 log = logging.getLogger(__name__)

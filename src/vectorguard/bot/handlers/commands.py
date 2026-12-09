@@ -23,10 +23,10 @@ from vectorguard.bot.rich import esc, reply_rich, table
 from vectorguard.config import settings
 from vectorguard.db.models import Group
 from vectorguard.i18n import t
+from vectorguard.modules.tiers.application.tiers import effective_tier
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang, set_user_lang
 from vectorguard.services import activity, growth, setup_health
 from vectorguard.services.analytics import extended_stats
-from vectorguard.services.tiers import effective_tier
 
 log = logging.getLogger(__name__)
 router = Router(name="commands")
@@ -151,7 +151,7 @@ async def cb_help_category(query: CallbackQuery, bot: Bot, session: AsyncSession
 
 @router.callback_query(lambda c: c.data == "start:premium")
 async def cb_start_premium(query: CallbackQuery, session: AsyncSession) -> None:
-    from vectorguard.services.tiers import STAR_PRICES
+    from vectorguard.modules.tiers.application.tiers import STAR_PRICES
 
     lang = await resolve_lang(session, query.from_user)
     if isinstance(query.message, Message):

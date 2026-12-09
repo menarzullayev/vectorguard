@@ -57,13 +57,13 @@ from vectorguard.db.models import (
     Warn,
 )
 from vectorguard.i18n import t
+from vectorguard.modules.tiers.application.tiers import effective_tier, limit_for
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 from vectorguard.services.approval import approved_cache
 from vectorguard.services.blocklist import ACTIONS as BL_ACTIONS
 from vectorguard.services.blocklist import MODES as BL_MODES
 from vectorguard.services.blocklist import TEXT_MODES
 from vectorguard.services.filter_cache import filter_cache
-from vectorguard.services.tiers import effective_tier, limit_for
 from vectorguard.shared.emoji import icon as _emoji_icon
 
 log = logging.getLogger(__name__)

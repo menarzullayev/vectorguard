@@ -25,6 +25,7 @@ from vectorguard.core.metrics import join_flow_total, join_requests_total
 from vectorguard.db.models import Group
 from vectorguard.i18n import normalize_lang, t
 from vectorguard.modules.federation.application.federation import enforce_check
+from vectorguard.modules.tiers.application.tiers import as_utc
 from vectorguard.modules.verification.application.verification import (
     decline_join,
     effective_timeout_min,
@@ -34,7 +35,6 @@ from vectorguard.modules.verification.application.verification import (
 )
 from vectorguard.services.antiraid import antiraid
 from vectorguard.services.growth import add_to_group_url
-from vectorguard.services.tiers import as_utc
 
 _CAPTCHA_MODES = ("slider", "button", "math")
 # DM yo'lida query_id yo'q → Telegram webhook retry'ini so'rovning o'z sanasi bilan ajratamiz:

@@ -8,8 +8,8 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.db.models import Group, Lock
-from vectorguard.services import tiers
-from vectorguard.services.tiers import at_limit, effective_tier, limit_for
+from vectorguard.modules.tiers.application import tiers
+from vectorguard.modules.tiers.application.tiers import at_limit, effective_tier, limit_for
 
 # ── effective_tier ────────────────────────────────────────────────────────────
 
@@ -156,7 +156,7 @@ async def test_on_paid_core_does_not_downgrade_active_premium(session: AsyncSess
         ),
         answer=AsyncMock(),
     )
-    from vectorguard.services.tiers import as_utc
+    from vectorguard.modules.tiers.application.tiers import as_utc
 
     await on_paid(msg, session)
     g2 = await session.get(Group, -9011)

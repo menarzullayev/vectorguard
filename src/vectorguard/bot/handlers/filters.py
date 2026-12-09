@@ -35,6 +35,7 @@ from vectorguard.bot.handlers.moderation import (
 from vectorguard.db.models import BlacklistWord, Group, KeywordFilter, Note
 from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
+from vectorguard.modules.tiers.application.tiers import at_limit
 from vectorguard.modules.verification.application.verification import (
     ban_member,
     kick_member,
@@ -55,7 +56,6 @@ from vectorguard.services.blocklist import (
 )
 from vectorguard.services.fillings import apply_fillings, build_context
 from vectorguard.services.filter_cache import filter_cache
-from vectorguard.services.tiers import at_limit
 
 log = logging.getLogger(__name__)
 router = Router(name="filters")
