@@ -21,5 +21,6 @@ jobs:
       db-matrix: true
       db-matrix-marker: true
       alembic-url-var: DATABASE_URL
+      alembic-roundtrip: true  # upgrade head, downgrade base, upgrade head on each matrix leg (0008.102)
       required-files: false
       env-json: '{"BOT_TOKEN":"123456:TEST","WEBHOOK_SECRET":"ci-test-secret","WEBAPP_URL":"https://example.test","VERIFY_URL":"https://example.test/verify","WEBHOOK_BASE_URL":"https://example.test"}'
