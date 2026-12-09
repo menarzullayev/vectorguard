@@ -229,48 +229,57 @@ modules = [
     "vectorguard.modules.verification",
 ]
 ignore_imports = [
-    # the panel uses the announcements limit rule (accepts_new); a named exception (announcements)
+    # announcement list, add-with-limit and toggle are used by the panel and dashboard (named feature)
     "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.announcements.application.announcements",
-    # the health check (setup_health) is composed in its presentation; commands and membership run it
+    # the health check is composed in setup_health presentation and run by /health and the join
     "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.setup_health.presentation.checks",
+    # the health check is composed in setup_health presentation and run by /health and the join
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.setup_health.presentation.checks",
-    # uses the allowlist feature's service; extract it to shared/ (L3 debt)
-    # uses the announcements feature's service; extract it to shared/ (L3 debt)
+    # announcement list, add-with-limit and toggle are used by the panel and dashboard (named feature)
     "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.announcements.infrastructure.announcements",
+    # announcement list, add-with-limit and toggle are used by the panel and dashboard (named feature)
     "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.announcements.presentation.add",
+    # announcement list, add-with-limit and toggle are used by the panel and dashboard (named feature)
     "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.announcements.infrastructure.announcements",
+    # announcement list, add-with-limit and toggle are used by the panel and dashboard (named feature)
     "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.announcements.presentation.add",
-    # uses the antiad feature's service; extract it to shared/ (L3 debt)
-    # uses the antiraid feature's service; extract it to shared/ (L3 debt)
+    # join and security handlers call the raid detector service (named feature)
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.antiraid.application.antiraid",
+    # join and security handlers call the raid detector service (named feature)
     "vectorguard.modules.security.presentation.handlers -> vectorguard.modules.antiraid.application.antiraid",
-    # uses the audit feature's service; extract it to shared/ (L3 debt)
-    # uses the clone feature's service; extract it to shared/ (L3 debt)
+    # monetize offers white-label clone bots (named feature)
     "vectorguard.modules.monetize.presentation.handlers -> vectorguard.modules.clone.infrastructure.clone",
-    # uses the federation feature's service; extract it to shared/ (L3 debt)
+    # join, membership and verification run the federation ban lookup (named feature)
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.federation.presentation.enforce",
+    # join, membership and verification run the federation ban lookup (named feature)
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.federation.presentation.enforce",
+    # join, membership and verification run the federation ban lookup (named feature)
     "vectorguard.modules.verification.presentation.routes -> vectorguard.modules.federation.presentation.enforce",
+    # join and membership start the open-captcha challenge (named feature)
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.open_captcha.presentation.captcha",
+    # join and membership start the open-captcha challenge (named feature)
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.open_captcha.presentation.captcha",
-    # the challenge uses the verification feature (named exception: verification)
+    # the handler calls verification's request storage and Telegram actions (named feature)
     "vectorguard.modules.open_captcha.presentation.captcha -> vectorguard.modules.verification.application.verification",
+    # the handler calls verification's request storage and Telegram actions (named feature)
     "vectorguard.modules.open_captcha.presentation.captcha -> vectorguard.modules.verification.infrastructure.verification",
-    # uses the filters feature's service; extract it to shared/ (L3 debt)
-    # uses the locks feature's service; extract it to shared/ (L3 debt)
-    # uses the moderation feature's service; extract it to shared/ (L3 debt)
-    # uses the open_captcha feature's service; extract it to shared/ (L3 debt)
-    # uses the panel feature's service; extract it to shared/ (L3 debt)
-    # uses the setup_health feature's service; extract it to shared/ (L3 debt)
+    # the health message is rendered with setup_health rules (named feature)
     "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.setup_health.application.setup_health",
+    # the health message is rendered with setup_health rules (named feature)
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.setup_health.application.setup_health",
-    # uses the verification feature's service; extract it to shared/ (L3 debt)
+    # the handler calls verification's request storage and Telegram actions (named feature)
     "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.verification.application.verification",
+    # the handler calls verification's request storage and Telegram actions (named feature)
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.verification.infrastructure.verification",
+    # the handler calls verification's request storage and Telegram actions (named feature)
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.verification.application.verification",
+    # the handler calls verification's request storage and Telegram actions (named feature)
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.verification.infrastructure.verification",
+    # the handler calls verification's request storage and Telegram actions (named feature)
     "vectorguard.modules.moderation.presentation.handlers -> vectorguard.modules.verification.infrastructure.verification",
+    # the handler calls verification's request storage and Telegram actions (named feature)
     "vectorguard.modules.open_captcha.presentation.handlers -> vectorguard.modules.verification.infrastructure.verification",
+    # the handler calls verification's request storage and Telegram actions (named feature)
     "vectorguard.modules.open_captcha.presentation.handlers -> vectorguard.modules.verification.application.verification",
 ]
 
