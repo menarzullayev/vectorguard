@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.db.models import Group, SpamSample
-from vectorguard.services import antiad as engine
+from vectorguard.modules.antiad.domain import antiad as engine
 from vectorguard.services.growth import branding_enabled
 
 

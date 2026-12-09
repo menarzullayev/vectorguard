@@ -32,7 +32,7 @@ from vectorguard.bot.handlers.antiad import (
     antiad_scan,
 )
 from vectorguard.db.models import Group, JoinRequest, ModLog, SpamSample, Warn
-from vectorguard.services import antiad as engine
+from vectorguard.modules.antiad.domain import antiad as engine
 
 # ── Haqiqiy namunalar (foydalanuvchi bergan) ─────────────────────────────────
 

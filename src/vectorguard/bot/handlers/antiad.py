@@ -58,13 +58,13 @@ from vectorguard.modules.allowlist.application.allowlist import (
     is_allowed_origin,
     origin_channel_id,
 )
+from vectorguard.modules.antiad.domain import antiad as engine
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 from vectorguard.modules.verification.application.verification import (
     ban_member,
     kick_member,
     restrict_member,
 )
-from vectorguard.services import antiad as engine
 from vectorguard.services.antiad_cache import antiad_cache
 from vectorguard.services.approval import approved_cache
 from vectorguard.services.growth import branding_html
