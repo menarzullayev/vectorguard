@@ -2,7 +2,7 @@
 
 import pytest
 
-from vectorguard.shared.application.presets import LEVELS, PRESETS
+from vectorguard.shared.application.presets import LEVELS, PRESETS, Preset
 from vectorguard.shared.domain.antiad import ACTIONS as ANTIAD_ACTIONS
 from vectorguard.shared.infrastructure.db.models import Group
 from vectorguard.shared.presentation.presets import apply_preset
@@ -91,3 +91,40 @@ def test_keyboards_expose_preset_callbacks():
     }
     assert f"pre:{gid}:medium" in dm_cbs
     assert f"g:{gid}" in dm_cbs
+
+
+# The 18 protection columns that a preset may write. apply_preset writes every field of Preset,
+# so a new field (for example a title) must fail this test before it reaches a group silently.
+PROTECTION_COLUMNS = frozenset(
+    {
+        "clean_service",
+        "clean_commands",
+        "filter_links",
+        "admin_error",
+        "anon_admin",
+        "antiraid_auto",
+        "captcha_mode",
+        "warn_limit",
+        "warn_action",
+        "warn_time_min",
+        "flood_max",
+        "flood_window",
+        "flood_mute",
+        "flood_action",
+        "antiad_enabled",
+        "antiad_action",
+        "antiad_threshold",
+        "antiad_grace_sec",
+    }
+)
+
+
+def test_preset_fields_are_exactly_the_protection_columns() -> None:
+    from dataclasses import fields
+
+    assert {f.name for f in fields(Preset)} == PROTECTION_COLUMNS
+
+
+def test_protection_columns_exist_on_group() -> None:
+    columns = {c.name for c in Group.__table__.columns}
+    assert columns >= PROTECTION_COLUMNS
