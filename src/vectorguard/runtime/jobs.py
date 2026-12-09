@@ -14,10 +14,8 @@ from sqlalchemy import select
 
 from vectorguard.config import settings
 from vectorguard.i18n import t
-from vectorguard.modules.verification.application.verification import (
-    purge_old_modlogs,
-    timeout_sweep,
-)
+from vectorguard.modules.verification.infrastructure.verification import purge_old_modlogs
+from vectorguard.modules.verification.presentation.sweep import timeout_sweep
 from vectorguard.shared.infrastructure import activity
 from vectorguard.shared.infrastructure.alerting import alert_admin
 from vectorguard.shared.infrastructure.analytics import extended_stats

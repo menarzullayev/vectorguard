@@ -1,11 +1,8 @@
 """Xavfsizlik qatlamlari: HMAC (initData), nonce, rate-limit."""
 
 from tests.conftest import TEST_BOT_TOKEN, make_init_data
-from vectorguard.modules.verification.application.verification import (
-    new_nonce,
-    rate_limit_ok,
-    validate_init_data,
-)
+from vectorguard.modules.verification.application.verification import new_nonce, validate_init_data
+from vectorguard.modules.verification.infrastructure.verification import rate_limit_ok
 
 OTHER_TOKEN = "999888777:AAother-bot-token-completely-different"
 

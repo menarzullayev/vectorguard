@@ -3,7 +3,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.modules.verification.application.verification import (
+from vectorguard.modules.verification.infrastructure.verification import (
     get_pending_by_nonce,
     get_pending_by_user,
     resolve_request,

@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
 from vectorguard.modules.open_captcha.presentation import handlers as open_captcha
-from vectorguard.modules.verification.application.verification import timeout_sweep
+from vectorguard.modules.verification.presentation.sweep import timeout_sweep
 from vectorguard.shared.infrastructure.db.models import Group, JoinRequest
 
 GID = -3001

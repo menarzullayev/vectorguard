@@ -9,13 +9,13 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID, TEST_BOT_TOKEN, make_init_data
-from vectorguard.modules.verification.application.verification import (
-    effective_timeout_min,
+from vectorguard.modules.verification.application.verification import effective_timeout_min
+from vectorguard.modules.verification.infrastructure.verification import (
     mark_opened,
     purge_old_modlogs,
     store_join_request,
-    timeout_sweep,
 )
+from vectorguard.modules.verification.presentation.sweep import timeout_sweep
 from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog
 

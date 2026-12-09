@@ -6,7 +6,7 @@ from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.modules.verification.application.verification import (
+from vectorguard.modules.verification.infrastructure.verification import (
     store_join_request,
     upsert_group,
 )

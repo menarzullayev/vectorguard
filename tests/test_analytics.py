@@ -2,7 +2,7 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.modules.verification.application.verification import (
+from vectorguard.modules.verification.infrastructure.verification import (
     resolve_request,
     store_join_request,
     upsert_group,

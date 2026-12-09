@@ -29,6 +29,8 @@ from vectorguard.i18n import normalize_lang, t
 from vectorguard.modules.verification.application.verification import (
     effective_timeout_min,
     new_nonce,
+)
+from vectorguard.modules.verification.infrastructure.verification import (
     resolve_request,
     store_join_request,
 )

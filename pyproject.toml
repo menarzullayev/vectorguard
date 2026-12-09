@@ -294,9 +294,11 @@ ignore_imports = [
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.setup_health.application.setup_health",
     # uses the verification feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.verification.infrastructure.verification",
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.verification.application.verification",
-    "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.verification.application.verification",
-    "vectorguard.modules.moderation.presentation.handlers -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.verification.infrastructure.verification",
+    "vectorguard.modules.moderation.presentation.handlers -> vectorguard.modules.verification.infrastructure.verification",
+    "vectorguard.modules.open_captcha.presentation.handlers -> vectorguard.modules.verification.infrastructure.verification",
     "vectorguard.modules.open_captcha.presentation.handlers -> vectorguard.modules.verification.application.verification",
 ]
 

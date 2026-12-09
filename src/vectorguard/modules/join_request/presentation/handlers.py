@@ -25,9 +25,11 @@ from vectorguard.i18n import normalize_lang, t
 from vectorguard.modules.antiraid.application.antiraid import antiraid
 from vectorguard.modules.federation.presentation.enforce import enforce_check
 from vectorguard.modules.verification.application.verification import (
-    decline_join,
     effective_timeout_min,
     new_nonce,
+)
+from vectorguard.modules.verification.infrastructure.verification import (
+    decline_join,
     store_join_request,
     upsert_group,
 )
@@ -179,7 +181,7 @@ async def _handoff_to_group_captcha(
     a'zoni mute holda guruh ichidagi captcha'ga o'tkazamiz. Admin kerak emas, himoya saqlanadi.
     Tasdiqlab bo'lmasa (huquq yo'q) — adminlarga qoldiriladi (queued)."""
     from vectorguard.modules.open_captcha.presentation.handlers import start_challenge
-    from vectorguard.modules.verification.application.verification import approve_join
+    from vectorguard.modules.verification.infrastructure.verification import approve_join
     from vectorguard.shared.infrastructure.db.models import JoinRequest
 
     req = await session.get(JoinRequest, req_id)

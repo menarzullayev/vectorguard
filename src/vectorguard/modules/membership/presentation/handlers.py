@@ -12,7 +12,7 @@ from aiogram.types import ChatMemberUpdated
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.modules.federation.presentation.enforce import enforce_check
-from vectorguard.modules.verification.application.verification import get_pending_by_user
+from vectorguard.modules.verification.infrastructure.verification import get_pending_by_user
 from vectorguard.shared.application.fillings import apply_fillings, build_context
 from vectorguard.shared.infrastructure.core.metrics import members_left_total
 from vectorguard.shared.infrastructure.db.models import Group
