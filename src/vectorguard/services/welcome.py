@@ -9,9 +9,9 @@ from typing import Any
 
 from vectorguard.core.registry import get_bot
 from vectorguard.db.models import Group
+from vectorguard.modules.verification.application.verification import send_welcome
 from vectorguard.services.fillings import apply_fillings, build_context, has_greeting
 from vectorguard.services.growth import branding_enabled, branding_html
-from vectorguard.services.verification import send_welcome
 from vectorguard.shared.emoji import ce
 
 # cleanwelcome: guruh → oxirgi welcome message_id (yangi kelganda eskisi o'chiriladi).

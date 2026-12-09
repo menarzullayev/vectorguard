@@ -25,16 +25,16 @@ from vectorguard.core.metrics import join_flow_total, join_requests_total
 from vectorguard.db.models import Group
 from vectorguard.i18n import normalize_lang, t
 from vectorguard.modules.federation.application.federation import enforce_check
-from vectorguard.services.antiraid import antiraid
-from vectorguard.services.growth import add_to_group_url
-from vectorguard.services.tiers import as_utc
-from vectorguard.services.verification import (
+from vectorguard.modules.verification.application.verification import (
     decline_join,
     effective_timeout_min,
     new_nonce,
     store_join_request,
     upsert_group,
 )
+from vectorguard.services.antiraid import antiraid
+from vectorguard.services.growth import add_to_group_url
+from vectorguard.services.tiers import as_utc
 
 _CAPTCHA_MODES = ("slider", "button", "math")
 # DM yo'lida query_id yo'q → Telegram webhook retry'ini so'rovning o'z sanasi bilan ajratamiz:
@@ -180,7 +180,7 @@ async def _handoff_to_group_captcha(
     Tasdiqlab bo'lmasa (huquq yo'q) — adminlarga qoldiriladi (queued)."""
     from vectorguard.bot.handlers.open_captcha import start_challenge
     from vectorguard.db.models import JoinRequest
-    from vectorguard.services.verification import approve_join
+    from vectorguard.modules.verification.application.verification import approve_join
 
     req = await session.get(JoinRequest, req_id)
     if req is None:

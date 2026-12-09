@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.db.models import JoinRequest, ModLog
-from vectorguard.services.verification import get_group_stats
+from vectorguard.modules.verification.application.verification import get_group_stats
 
 
 async def extended_stats(session: AsyncSession, group_id: int) -> dict[str, int]:
