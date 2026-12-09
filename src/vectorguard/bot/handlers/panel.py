@@ -163,28 +163,28 @@ class PanelAuthMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
+        # `g:home` guruhsiz (o'z guruhlar ro'yxati) — authz shart emas.
         if (
             isinstance(event, CallbackQuery)
             and event.data
             and event.data.startswith(_PANEL_PREFIXES)
+            and event.data != "g:home"
         ):
-            # `g:home` guruhsiz (o'z guruhlar ro'yxati) — authz shart emas.
-            if event.data != "g:home":
-                gid = _panel_group_id(event.data)
-                bot = data.get("bot")
-                # FAIL-CLOSED: gated callback'ning guruh id'ini parse qila olmasak
-                # (soxta/buzilgan callback_data) — rad etamiz. Handler'lar int() bilan
-                # kengroq parse qiladi, shuning uchun bu teshikni middleware'da yopamiz.
-                if gid is None:
-                    await event.answer("⛔", show_alert=False)
-                    return None
-                if (
-                    bot is not None
-                    and event.from_user is not None
-                    and (not await _is_group_admin(bot, gid, event.from_user.id))
-                ):
-                    await event.answer("⛔", show_alert=False)
-                    return None  # STOP — handler'ga o'tkazmaymiz
+            gid = _panel_group_id(event.data)
+            bot = data.get("bot")
+            # FAIL-CLOSED: gated callback'ning guruh id'ini parse qila olmasak
+            # (soxta/buzilgan callback_data) — rad etamiz. Handler'lar int() bilan
+            # kengroq parse qiladi, shuning uchun bu teshikni middleware'da yopamiz.
+            if gid is None:
+                await event.answer("⛔", show_alert=False)
+                return None
+            if (
+                bot is not None
+                and event.from_user is not None
+                and (not await _is_group_admin(bot, gid, event.from_user.id))
+            ):
+                await event.answer("⛔", show_alert=False)
+                return None  # STOP — handler'ga o'tkazmaymiz
         return await handler(event, data)
 
 
