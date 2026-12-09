@@ -60,7 +60,7 @@ uv run python -m vectorguard.bot          # ikkala bot parallel polling
 ### Dev/Prod — webhook (yagona FastAPI server: bot + WebApp + verify)
 
 ```bash
-# .env: WEBHOOK_BASE_URL=https://bugvector.uz
+# .env: WEBHOOK_BASE_URL=https://your-domain.example
 uv run uvicorn vectorguard.api.app:create_app --factory --host 0.0.0.0 --port 8000
 ```
 
@@ -135,3 +135,10 @@ SQLite'da `render_as_batch` (ALTER cheklovlari), `compare_type` (ustun turi) yoq
 uv run ruff check src/      # lint
 uv run pytest -q            # 34 test (HMAC, nonce, verify, sweep, DB-agnostik)
 ```
+
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): layout and layer rules.
+- [docs/DEPLOY.md](docs/DEPLOY.md): deploy page (versions, variables, migrations, checks, rollback).
+- [docs/THREE-DATABASE.md](docs/THREE-DATABASE.md): what is left for PostgreSQL and MySQL.
+- [HANDOFF.md](HANDOFF.md), [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md), [CHANGELOG.md](CHANGELOG.md).
