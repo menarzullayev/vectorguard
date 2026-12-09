@@ -127,7 +127,7 @@ DEP002 = [
 
 [dependency-groups]
 dev = [
-    "httpx2==2.16.2",
+    "httpx2==2.18.0",
 ]
 
 # Layering (0007 PR2c): inner layers never import presentation; feature application never imports its presentation.
