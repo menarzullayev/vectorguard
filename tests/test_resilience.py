@@ -70,7 +70,7 @@ async def test_transient_retried_then_success(monkeypatch: pytest.MonkeyPatch):
     mw = ResilientRequestMiddleware()
     n = {"c": 0}
 
-    async def make_request(bot, method):  # type: ignore[no-untyped-def]
+    async def make_request(bot, method):
         n["c"] += 1
         if n["c"] < 3:
             raise TelegramServerError(method=method, message="5xx")
@@ -85,7 +85,7 @@ async def test_permanent_not_retried():
     mw = ResilientRequestMiddleware()
     n = {"c": 0}
 
-    async def make_request(bot, method):  # type: ignore[no-untyped-def]
+    async def make_request(bot, method):
         n["c"] += 1
         raise TelegramBadRequest(method=method, message="bad")
 
@@ -98,7 +98,7 @@ async def test_entity_too_large_not_retried():
     mw = ResilientRequestMiddleware()
     n = {"c": 0}
 
-    async def make_request(bot, method):  # type: ignore[no-untyped-def]
+    async def make_request(bot, method):
         n["c"] += 1
         raise TelegramEntityTooLarge(method=method, message="too big")
 
@@ -118,7 +118,7 @@ async def test_retry_after_respected(monkeypatch: pytest.MonkeyPatch):
     mw = ResilientRequestMiddleware()
     n = {"c": 0}
 
-    async def make_request(bot, method):  # type: ignore[no-untyped-def]
+    async def make_request(bot, method):
         n["c"] += 1
         if n["c"] == 1:
             raise TelegramRetryAfter(method=method, message="flood", retry_after=2)
@@ -134,7 +134,7 @@ async def test_retry_after_over_cap_not_retried(monkeypatch: pytest.MonkeyPatch)
     mw = ResilientRequestMiddleware()
     n = {"c": 0}
 
-    async def make_request(bot, method):  # type: ignore[no-untyped-def]
+    async def make_request(bot, method):
         n["c"] += 1
         raise TelegramRetryAfter(method=method, message="flood", retry_after=100)
 
@@ -153,7 +153,7 @@ async def test_circuit_opens_and_fast_fails(monkeypatch: pytest.MonkeyPatch):
     bot = _Bot(222)
     n = {"c": 0}
 
-    async def failing(bot, method):  # type: ignore[no-untyped-def]
+    async def failing(bot, method):
         n["c"] += 1
         raise TelegramServerError(method=method, message="5xx")
 
@@ -174,10 +174,10 @@ async def test_circuit_recovers_via_half_open(monkeypatch: pytest.MonkeyPatch):
     mw = ResilientRequestMiddleware()
     bot = _Bot(333)
 
-    async def failing(bot, method):  # type: ignore[no-untyped-def]
+    async def failing(bot, method):
         raise TelegramServerError(method=method, message="5xx")
 
-    async def ok(bot, method):  # type: ignore[no-untyped-def]
+    async def ok(bot, method):
         return "OK"
 
     for _ in range(2):
@@ -197,7 +197,7 @@ async def test_permanent_error_does_not_open_circuit(monkeypatch: pytest.MonkeyP
     mw = ResilientRequestMiddleware()
     bot = _Bot(444)
 
-    async def bad(bot, method):  # type: ignore[no-untyped-def]
+    async def bad(bot, method):
         raise TelegramBadRequest(method=method, message="bad")
 
     for _ in range(5):  # ko'p doimiy xato — circuit OCHILMASLIGI kerak

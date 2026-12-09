@@ -64,7 +64,7 @@ CLEAN = [
 ]
 
 
-def _m(**kw) -> Message:  # type: ignore[no-untyped-def]
+def _m(**kw) -> Message:
     base = {
         "message_id": 1,
         "date": datetime.now(UTC),
@@ -284,7 +284,7 @@ def _clear_caches():
     _ad_ctx.clear()
 
 
-async def _enable(session: AsyncSession, chat_id: int = -1, **kw) -> Group:  # type: ignore[no-untyped-def]
+async def _enable(session: AsyncSession, chat_id: int = -1, **kw) -> Group:
     g = Group(id=chat_id, title="T", antiad_enabled=True, **kw)
     session.add(g)
     await session.commit()
@@ -314,7 +314,7 @@ def _bot(admin_ids: list[int] | None = None) -> AsyncMock:
         admins.append(a)
     bot.get_chat_administrators = AsyncMock(return_value=admins)
 
-    async def _get_chat_member(chat_id: int, user_id: int):  # type: ignore[no-untyped-def]
+    async def _get_chat_member(chat_id: int, user_id: int):
         m = AsyncMock()
         m.status = "administrator" if user_id in ids else "member"
         return m
@@ -358,7 +358,7 @@ async def test_scan_warns_on_ad(session: AsyncSession, monkeypatch: pytest.Monke
 
     tasks: list[object] = []
 
-    def _fake_create_task(coro):  # type: ignore[no-untyped-def]
+    def _fake_create_task(coro):
         coro.close()  # coro'ni ishga tushirmaymiz (RuntimeWarning bo'lmasin)
         task = AsyncMock()
         task.add_done_callback = lambda cb: None  # handler referens saqlaydi
@@ -380,12 +380,12 @@ async def test_scan_warns_on_ad(session: AsyncSession, monkeypatch: pytest.Monke
     bot.delete_message.assert_not_called()  # muhlat tugamaguncha o'chirilmaydi
 
 
-async def test_scan_falls_back_to_public_warning(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
+async def test_scan_falls_back_to_public_warning(session: AsyncSession, monkeypatch):
     """Ephemeral rad etilsa — eski oqim: admin tugmalari bilan ochiq ogohlantirish."""
     await _enable(session)
     bot = _bot([])
 
-    def _fake_create_task(coro):  # type: ignore[no-untyped-def]
+    def _fake_create_task(coro):
         coro.close()
         task = AsyncMock()
         task.add_done_callback = lambda cb: None
@@ -475,7 +475,7 @@ def test_new_member_alone_does_not_punish():
 # ── 5. Grace oqimi ───────────────────────────────────────────────────────────
 
 
-async def test_grace_forgives_when_user_deleted(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
+async def test_grace_forgives_when_user_deleted(session: AsyncSession, monkeypatch):
     """Foydalanuvchi o'zi o'chirgan → jazo YO'Q, warn yozilmaydi."""
     await _enable(session)
     monkeypatch.setattr(
@@ -497,7 +497,7 @@ async def test_grace_forgives_when_user_deleted(session: AsyncSession, monkeypat
     assert not warns, "o'zi o'chirgan foydalanuvchi jazolandi!"
 
 
-async def test_grace_enforces_when_message_stays(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
+async def test_grace_enforces_when_message_stays(session: AsyncSession, monkeypatch):
     """Xabar qolgan → o'chiriladi + warn beriladi."""
     await _enable(session)
     monkeypatch.setattr(
@@ -516,7 +516,7 @@ async def test_grace_enforces_when_message_stays(session: AsyncSession, monkeypa
     assert len(warns) == 1
 
 
-async def test_grace_ephemeral_enforce_posts_public_undo(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
+async def test_grace_ephemeral_enforce_posts_public_undo(session: AsyncSession, monkeypatch):
     """Ephemeral ogohlantirish: jazodan keyin u o'chiriladi va adminlar uchun OCHIQ
     "jazolandi" xabari "xato edi" tugmasi bilan yuboriladi."""
     from vectorguard.bot.ephemeral import Notice
@@ -540,7 +540,7 @@ async def test_grace_ephemeral_enforce_posts_public_undo(session: AsyncSession, 
     assert cbs == ["aw:u:1"]
 
 
-async def test_grace_failsafe_does_not_punish(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
+async def test_grace_failsafe_does_not_punish(session: AsyncSession, monkeypatch):
     """Probe aniqlay olmadi → hech kim jazolanmaydi (fail-safe)."""
     await _enable(session)
     monkeypatch.setattr(
@@ -692,7 +692,7 @@ async def test_cb_spam_deletes_and_trains(session: AsyncSession):
     c = _mkctx()
     task = AsyncMock()
     task.cancel = lambda: None
-    c.task = task  # type: ignore[attr-defined]
+    c.task = task
     bot = _bot([5])
 
     await cb_ad_spam(_query("aw:s:42", user_id=5), bot, session)
@@ -712,7 +712,7 @@ async def test_cb_ham_keeps_message_and_trains(session: AsyncSession):
     cancelled = []
     task = AsyncMock()
     task.cancel = lambda: cancelled.append(1)
-    c.task = task  # type: ignore[attr-defined]
+    c.task = task
     bot = _bot([5])
 
     await cb_ad_ham(_query("aw:h:42", user_id=5), bot, session)

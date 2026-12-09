@@ -109,7 +109,7 @@ async def test_on_paid_dedupe_and_ledger(session: AsyncSession):
     session.add(Group(id=-9010, title="G"))
     await session.commit()
 
-    def mk():  # type: ignore[no-untyped-def]
+    def mk():
         return SimpleNamespace(
             chat=SimpleNamespace(id=-9010, type="supergroup", title="G"),
             from_user=SimpleNamespace(id=7, language_code="en"),

@@ -36,7 +36,7 @@ def test_mysql_kwargs_has_pool():
 # ── SQLite konkurentlik pragmalari (Rank 2: WAL + busy_timeout + synchronous) ─
 
 
-async def test_sqlite_pragmas_applied(tmp_path):  # type: ignore[no-untyped-def]
+async def test_sqlite_pragmas_applied(tmp_path):
     """Yangi SQLite ulanishida WAL + busy_timeout=5000 pragmalari qo'llanadi."""
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import create_async_engine

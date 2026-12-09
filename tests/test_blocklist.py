@@ -14,7 +14,7 @@ from vectorguard.db.models import BlacklistWord, Group
 from vectorguard.services.blocklist import compile_item, match, normalize_lookalike, parse_add
 
 
-def _mk(text: str | None = None, **kw) -> Message:  # type: ignore[no-untyped-def]
+def _mk(text: str | None = None, **kw) -> Message:
     base = {
         "message_id": 1,
         "date": datetime.now(UTC),
@@ -26,8 +26,8 @@ def _mk(text: str | None = None, **kw) -> Message:  # type: ignore[no-untyped-de
     return Message.model_construct(**base)
 
 
-def _item(spec: str):  # type: ignore[no-untyped-def]
-    p, m, a, r = parse_add(spec)  # type: ignore[misc]
+def _item(spec: str):
+    p, m, a, r = parse_add(spec)
     return compile_item(p, m, a, r)
 
 
@@ -155,7 +155,7 @@ def test_glob_redos_bounded():
     """HIGH regressiya: pathologik glob 4000-char xabarda tez (ReDoS yo'q)."""
     import time
 
-    p, m, a, r = parse_add("*a*a*a*a*a*a*a*a*a*a*az")  # auto-glob  # type: ignore[misc]
+    p, m, a, r = parse_add("*a*a*a*a*a*a*a*a*a*a*az")  # auto-glob
     it = compile_item(p, m, a, r)
     t0 = time.perf_counter()
     res = match(_mk("a" * 4000), [it])

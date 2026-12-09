@@ -45,7 +45,7 @@ async def test_flood_mutes_non_admin(mock_bot: AsyncMock, monkeypatch: pytest.Mo
     mock_bot.id = TEST_BOT_ID
     monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim(False))  # flood!
     monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm(False))
-    await AntiFloodMiddleware()._check(_event(), mock_bot, None)  # type: ignore[arg-type]
+    await AntiFloodMiddleware()._check(_event(), mock_bot, None)
     mock_bot.restrict_chat_member.assert_awaited_once()
     kwargs = mock_bot.restrict_chat_member.await_args.kwargs
     assert kwargs.get("until_date") is not None  # vaqtinchalik mute
@@ -55,7 +55,7 @@ async def test_admin_not_muted(mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPa
     mock_bot.id = TEST_BOT_ID
     monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim(False))
     monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm(True))  # admin
-    await AntiFloodMiddleware()._check(_event(), mock_bot, None)  # type: ignore[arg-type]
+    await AntiFloodMiddleware()._check(_event(), mock_bot, None)
     mock_bot.restrict_chat_member.assert_not_awaited()
 
 
@@ -63,7 +63,7 @@ async def test_within_limit_no_mute(mock_bot: AsyncMock, monkeypatch: pytest.Mon
     mock_bot.id = TEST_BOT_ID
     monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim(True))  # limit ichida
     monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm(False))
-    await AntiFloodMiddleware()._check(_event(), mock_bot, None)  # type: ignore[arg-type]
+    await AntiFloodMiddleware()._check(_event(), mock_bot, None)
     mock_bot.restrict_chat_member.assert_not_awaited()
 
 
@@ -79,7 +79,7 @@ async def test_flood_failopen_on_limiter_error(
     mock_bot.id = TEST_BOT_ID
     monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Boom())
     monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm(False))
-    await AntiFloodMiddleware()._check(_event(), mock_bot, None)  # type: ignore[arg-type]
+    await AntiFloodMiddleware()._check(_event(), mock_bot, None)
     mock_bot.restrict_chat_member.assert_not_awaited()
 
 
@@ -90,7 +90,7 @@ async def test_flood_notify_escapes_name(mock_bot: AsyncMock, monkeypatch: pytes
     monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm(False))
     ev = _event()
     ev.from_user.first_name = "<b>evil</b>"
-    await AntiFloodMiddleware()._check(ev, mock_bot, None)  # type: ignore[arg-type]
+    await AntiFloodMiddleware()._check(ev, mock_bot, None)
     call = mock_bot.send_message.await_args
     text = call.args[1] if len(call.args) > 1 else call.kwargs.get("text", "")
     assert "&lt;b&gt;evil" in text  # escape qilingan

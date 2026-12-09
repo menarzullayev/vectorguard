@@ -57,7 +57,7 @@ def test_join_instrumentation_upgrade_downgrade(tmp_path: pathlib.Path):
     assert "source" in _cols(db, "join_requests")
 
 
-async def test_startup_migration_keeps_app_logging(tmp_path: pathlib.Path, monkeypatch):  # type: ignore[no-untyped-def]
+async def test_startup_migration_keeps_app_logging(tmp_path: pathlib.Path, monkeypatch):
     """Startup migratsiyasi ilova log handler'larini almashtirmasligi va logger'larni
     o'chirmasligi kerak (avval alembic fileConfig migratsiyadan keyingi loglarni yo'qotardi)."""
     import logging

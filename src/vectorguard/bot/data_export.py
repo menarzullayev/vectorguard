@@ -8,6 +8,7 @@ o'qishbop XULOSA. Foydalanuvchiga tegishli BARCHA jadval qamrab olinadi.
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -103,7 +104,7 @@ def _iso(dt: datetime | None) -> str | None:
 
 async def build_export(
     session: AsyncSession, uid: int, *, name: str, lang: str
-) -> tuple[dict, str]:
+) -> tuple[dict[str, Any], str, str]:
     """Foydalanuvchining barcha shaxsiy ma'lumotini (JSON dict, inson-xulosa) qaytaradi."""
     # ── xom qatorlar ─────────────────────────────────────────────────────────
     user = await session.get(User, uid)
@@ -199,12 +200,12 @@ async def build_export(
     fname: dict[str, str] = {f.id: f.name for f in feds_owned}
     missing_fids = fids - set(fname)
     if missing_fids:
-        rows = (
+        fed_rows = (
             await session.execute(
                 select(Federation.id, Federation.name).where(Federation.id.in_(missing_fids))
             )
         ).all()
-        for fid, nm in rows:
+        for fid, nm in fed_rows:
             fname[fid] = nm
 
     def g(gid: int) -> str | None:
@@ -214,7 +215,7 @@ async def build_export(
         return fname.get(fid)
 
     # ── JSON tuzilma ──────────────────────────────────────────────────────────
-    data: dict = {
+    data: dict[str, Any] = {
         "_export": {
             "generated_at": _iso(datetime.now(UTC)),
             "schema_version": SCHEMA_VERSION,

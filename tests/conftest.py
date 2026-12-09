@@ -34,7 +34,7 @@ async def session() -> AsyncGenerator[AsyncSession]:
 
 
 @pytest.fixture(scope="session")
-def client():  # type: ignore[no-untyped-def]
+def client():
     """FastAPI TestClient — session bo'yicha bir marta (routerlar global attach)."""
     from fastapi.testclient import TestClient
 

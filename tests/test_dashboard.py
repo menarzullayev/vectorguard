@@ -83,7 +83,7 @@ def test_announcement_endpoints_require_valid_init(client):
         assert r.status_code == 401, path
 
 
-async def test_dashboard_add_url_uses_app_ref(monkeypatch):  # type: ignore[no-untyped-def]
+async def test_dashboard_add_url_uses_app_ref(monkeypatch):
     """G5: Main Mini App'dagi "guruhga qo'shish" — admin huquqlari + ref=app."""
     from types import SimpleNamespace
     from unittest.mock import AsyncMock

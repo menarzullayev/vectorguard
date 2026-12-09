@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 import json
 import pathlib
+from typing import Any
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -212,14 +213,17 @@ def _esc(s: str) -> str:
     return html.escape(str(s), quote=False)
 
 
-def _load_commands() -> dict:
+def _load_commands() -> dict[str, Any]:
     try:
-        return json.loads(_CMDS_FILE.read_text(encoding="utf-8")).get("commands", {})
+        commands: dict[str, Any] = json.loads(_CMDS_FILE.read_text(encoding="utf-8")).get(
+            "commands", {}
+        )
+        return commands
     except Exception:
         return {}
 
 
-_COMMANDS: dict = _load_commands()
+_COMMANDS: dict[str, Any] = _load_commands()
 
 
 def reload_details() -> None:

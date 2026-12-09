@@ -11,6 +11,7 @@ import logging
 import pathlib
 import time
 from collections.abc import AsyncIterator
+from io import BytesIO
 
 from aiogram import Bot, Dispatcher
 from aiogram.types import Update
@@ -237,7 +238,7 @@ def create_app() -> FastAPI:
             app.add_api_route(
                 route.path.replace("/api/dashboard/", "/api/v1/dashboard/"),
                 route.endpoint,
-                methods=list(route.methods),
+                methods=list(route.methods or []),
             )
 
     @app.get("/api/version")
@@ -312,7 +313,7 @@ def create_app() -> FastAPI:
                     chat = await bot.get_chat(cid)
                     if chat.photo is not None:
                         buf = await bot.download(chat.photo.small_file_id)
-                        if buf is not None:
+                        if isinstance(buf, BytesIO):
                             data = buf.getvalue()
                 except Exception:
                     log.debug("gphoto fetch failed cid=%s bid=%s", cid, bid, exc_info=True)

@@ -13,11 +13,13 @@ from __future__ import annotations
 import json
 import logging
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from aiogram import Bot
 from aiogram.methods.base import TelegramMethod
 from aiogram.types import Message
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.db.models import Group, JoinRequest, ModLog
 
@@ -177,7 +179,7 @@ def _active_preset(group: Group) -> str:
     return ""
 
 
-async def _daily_7d(session, group_id: int) -> list[int]:  # type: ignore[type-arg]
+async def _daily_7d(session: AsyncSession, group_id: int) -> list[int]:
     try:
         start = (datetime.now(UTC) - timedelta(days=6)).date()
         rows = await session.execute(
@@ -195,7 +197,7 @@ async def _daily_7d(session, group_id: int) -> list[int]:  # type: ignore[type-a
         return [0] * 7
 
 
-async def _recent_events(session, group_id: int) -> list[list[str]]:  # type: ignore[type-arg]
+async def _recent_events(session: AsyncSession, group_id: int) -> list[list[str]]:
     """So'nggi moderatsiya hodisalari: [[action, target_oxiri, 'MM-DD HH:MM'], ...]."""
     try:
         rows = await session.execute(
@@ -216,7 +218,7 @@ async def _recent_events(session, group_id: int) -> list[list[str]]:  # type: ig
         return []
 
 
-async def _admin_group_list(session, bot: Bot, uid: int) -> list[list[str]]:  # type: ignore[type-arg]
+async def _admin_group_list(session: AsyncSession, bot: Bot, uid: int) -> list[list[str]]:
     out: list[list[str]] = []
     try:
         res = await session.execute(select(Group).where(Group.bot_present.is_(True)))
@@ -275,7 +277,9 @@ def _state_json(state: dict[str, object]) -> str:
     return json.dumps(state, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-async def _build_state(session, group: Group, bot: Bot, uid: int) -> dict[str, object]:  # type: ignore[type-arg]
+async def _build_state(
+    session: AsyncSession, group: Group, bot: Bot, uid: int
+) -> dict[str, object]:
     from vectorguard.services.analytics import extended_stats
 
     stats = await extended_stats(session, group_id=group.id)
@@ -300,7 +304,7 @@ def _html_from_state(state: dict[str, object]) -> str:
     return _HTML.replace("__STATE__", _state_json(state))
 
 
-async def send_dashboard(bot: Bot, chat_id: int, group: Group, session) -> int | None:  # type: ignore[type-arg]
+async def send_dashboard(bot: Bot, chat_id: int, group: Group, session: AsyncSession) -> int | None:
     state = await _build_state(session, group, bot, chat_id)
     msg = await bot(SendWidget(chat_id=chat_id, html=_html_from_state(state), allow_queries=True))
     return getattr(msg, "message_id", None)
@@ -311,7 +315,7 @@ def build_dashboard_html(group: Group, stats: dict[str, int]) -> str:
     return _html_from_state(_state(group, stats, [0] * 7, 0, [], []))
 
 
-async def handle_widget_query(bot: Bot, wq: dict, session) -> None:  # type: ignore[type-arg]
+async def handle_widget_query(bot: Bot, wq: dict[str, Any], session: AsyncSession) -> None:
     """widget_query: r:GID (refresh/almashish) · p:LVL:GID · t:FIELD:GID · l:LANG:GID.
     Har amalda target gid uchun admin tekshiriladi. 15s ichida javob."""
     from vectorguard.bot.handlers.antiad import antiad_cache

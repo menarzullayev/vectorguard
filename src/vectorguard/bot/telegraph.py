@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from typing import Any
 
 import aiohttp
 
@@ -28,12 +29,15 @@ _NEWS_URL = "https://t.me/BugVectorNews"
 
 _BOLD_RE = re.compile(r"<b>(.*?)</b>", re.S)
 
+# Telegraph Node: a text string or an element dict {"tag", "attrs", "children"}.
+Node = str | dict[str, Any]
 
-def _linkify(text: str) -> list:
+
+def _linkify(text: str) -> list[Node]:
     """@BugVectorNews'ni havolaga aylantiradi, qolgani oddiy matn."""
     if _NEWS not in text:
         return [text] if text else []
-    out: list = []
+    out: list[Node] = []
     parts = text.split(_NEWS)
     for i, part in enumerate(parts):
         if part:
@@ -43,9 +47,9 @@ def _linkify(text: str) -> list:
     return out
 
 
-def _inline(text: str) -> list:
+def _inline(text: str) -> list[Node]:
     """Bir qatorli matn → inline Node ro'yxati (<b> → strong, @mention → link)."""
-    nodes: list = []
+    nodes: list[Node] = []
     pos = 0
     for m in _BOLD_RE.finditer(text):
         if m.start() > pos:
@@ -57,10 +61,10 @@ def _inline(text: str) -> list:
     return nodes or [text]
 
 
-def _section_blocks(lang: str, key: str) -> list:
+def _section_blocks(lang: str, key: str) -> list[Node]:
     """Bo'lim tanasi → blok Node'lar (bullet qatorlar → <ul>, qolgani → <p>)."""
-    blocks: list = []
-    bullets: list = []
+    blocks: list[Node] = []
+    bullets: list[str] = []
 
     def flush() -> None:
         if bullets:
@@ -85,16 +89,16 @@ def _section_blocks(lang: str, key: str) -> list:
     return blocks
 
 
-def build_content(lang: str) -> list:
+def build_content(lang: str) -> list[Node]:
     """To'liq siyosat → Telegraph content (Node array). intro → p, har bo'lim → h4 + tana."""
-    content: list = [{"tag": "p", "children": _inline(pc.section(lang, "intro"))}]
+    content: list[Node] = [{"tag": "p", "children": _inline(pc.section(lang, "intro"))}]
     for key in (*pc.SECTION_ORDER, "footer"):
         content.append({"tag": "h4", "children": [pc.heading(lang, key)]})
         content.extend(_section_blocks(lang, key))
     return content
 
 
-async def _call(client: aiohttp.ClientSession, method: str, data: dict) -> dict:
+async def _call(client: aiohttp.ClientSession, method: str, data: dict[str, Any]) -> dict[str, Any]:
     async with client.post(f"{_API}/{method}", data=data, allow_redirects=False) as r:
         if not 200 <= r.status < 300:
             raise RuntimeError(f"telegraph {method} failed: HTTP {r.status}")
@@ -102,7 +106,8 @@ async def _call(client: aiohttp.ClientSession, method: str, data: dict) -> dict:
     j = json.loads(body)
     if not j.get("ok"):
         raise RuntimeError(f"telegraph {method} failed: {j.get('error')}")
-    return j["result"]
+    result: dict[str, Any] = j["result"]
+    return result
 
 
 async def create_account(client: aiohttp.ClientSession) -> str:
@@ -115,10 +120,12 @@ async def create_account(client: aiohttp.ClientSession) -> str:
             "author_url": _AUTHOR_URL,
         },
     )
-    return res["access_token"]
+    return str(res["access_token"])
 
 
-async def create_page(client: aiohttp.ClientSession, token: str, title: str, content: list) -> dict:
+async def create_page(
+    client: aiohttp.ClientSession, token: str, title: str, content: list[Node]
+) -> dict[str, Any]:
     return await _call(
         client,
         "createPage",
@@ -133,8 +140,8 @@ async def create_page(client: aiohttp.ClientSession, token: str, title: str, con
 
 
 async def edit_page(
-    client: aiohttp.ClientSession, token: str, path: str, title: str, content: list
-) -> dict:
+    client: aiohttp.ClientSession, token: str, path: str, title: str, content: list[Node]
+) -> dict[str, Any]:
     return await _call(
         client,
         "editPage",
@@ -149,7 +156,9 @@ async def edit_page(
     )
 
 
-async def publish_pages(token: str | None, existing: dict | None = None) -> dict:
+async def publish_pages(
+    token: str | None, existing: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Har til (uz/ru/en) uchun sahifa yaratadi yoki (path bo'lsa) yangilaydi.
 
     Qaytaradi: {"access_token": tok, "pages": {lang: {"path","url"}}}.
@@ -160,7 +169,7 @@ async def publish_pages(token: str | None, existing: dict | None = None) -> dict
     async with aiohttp.ClientSession(timeout=timeout, trust_env=True) as client:
         if not token:
             token = await create_account(client)
-        pages: dict = {}
+        pages: dict[str, Any] = {}
         for lang in ("uz", "ru", "en"):
             title = pc.ui(lang, "menu_title")
             content = build_content(lang)
