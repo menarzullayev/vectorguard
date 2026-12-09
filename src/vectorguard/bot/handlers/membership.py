@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.core.metrics import members_left_total
 from vectorguard.db.models import Group
-from vectorguard.services.federation import enforce_check
+from vectorguard.modules.federation.application.federation import enforce_check
 from vectorguard.services.fillings import apply_fillings, build_context
 from vectorguard.services.verification import ban_member, get_pending_by_user, restrict_member
 

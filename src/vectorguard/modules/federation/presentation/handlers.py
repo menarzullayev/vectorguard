@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.bot.handlers.moderation import _is_admin, _lang, _mention, _resolve
 from vectorguard.db.models import FedAdmin, FedBan, FedChat, Federation, FedSub
 from vectorguard.i18n import t
-from vectorguard.services.federation import (
+from vectorguard.modules.federation.application.federation import (
     MAX_SUBS,
     fed_stats,
     get_chat_fed,

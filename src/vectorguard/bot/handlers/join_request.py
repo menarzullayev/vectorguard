@@ -24,8 +24,8 @@ from vectorguard.config import settings
 from vectorguard.core.metrics import join_flow_total, join_requests_total
 from vectorguard.db.models import Group
 from vectorguard.i18n import normalize_lang, t
+from vectorguard.modules.federation.application.federation import enforce_check
 from vectorguard.services.antiraid import antiraid
-from vectorguard.services.federation import enforce_check
 from vectorguard.services.growth import add_to_group_url
 from vectorguard.services.tiers import as_utc
 from vectorguard.services.verification import (
