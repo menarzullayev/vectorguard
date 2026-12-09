@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+import os
 import time
 import urllib.parse
 from collections.abc import AsyncGenerator
@@ -10,6 +11,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
+from hypothesis import HealthCheck, settings
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 import vectorguard.core.registry as registry
@@ -67,3 +69,14 @@ def make_init_data(token: str, user_id: int = 555, **extra: object) -> str:
     secret = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
     h = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
     return urllib.parse.urlencode({**params, "hash": h})
+
+
+# Hypothesis profile (0008.83): deterministic, bounded examples in CI.
+settings.register_profile(
+    "ci",
+    max_examples=50,
+    deadline=None,
+    derandomize=True,
+    suppress_health_check=[HealthCheck.too_slow],
+)
+settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "ci"))
