@@ -22,7 +22,6 @@ from fastapi.routing import APIRoute
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import func, select, text
 
-from vectorguard.api.dashboard import router as dashboard_router
 from vectorguard.api.security_headers import SecurityHeadersMiddleware
 from vectorguard.bot.activity import ActivityMiddleware
 from vectorguard.bot.antiflood import AntiFloodMiddleware
@@ -46,6 +45,7 @@ from vectorguard.modules.admin_ux.presentation import handlers as admin_ux
 from vectorguard.modules.antiad.presentation import handlers as antiad
 from vectorguard.modules.commands.presentation import handlers as commands
 from vectorguard.modules.connections.presentation import handlers as connections
+from vectorguard.modules.dashboard.presentation.routes import router as dashboard_router
 from vectorguard.modules.emoji_admin.presentation import handlers as emoji_admin
 from vectorguard.modules.federation.presentation import handlers as federation
 from vectorguard.modules.filters.presentation import handlers as filters

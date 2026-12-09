@@ -14,9 +14,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_TOKEN, make_init_data
-from vectorguard.api import dashboard
 from vectorguard.config import settings
 from vectorguard.db.models import Group
+from vectorguard.modules.dashboard.presentation import routes as dashboard
 
 GID = -1004001
 ADMIN = 61001

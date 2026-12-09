@@ -3,8 +3,14 @@
 from fastapi.testclient import TestClient
 
 from tests.conftest import make_init_data
-from vectorguard.api.dashboard import _BOOL_FIELDS, _ENUM_FIELDS, _INT_FIELDS, _STR_FIELDS, _user_id
 from vectorguard.config import settings
+from vectorguard.modules.dashboard.presentation.routes import (
+    _BOOL_FIELDS,
+    _ENUM_FIELDS,
+    _INT_FIELDS,
+    _STR_FIELDS,
+    _user_id,
+)
 
 
 def test_user_id_valid():
@@ -29,8 +35,8 @@ async def test_dashboard_lang_follows_bot_rule(session, monkeypatch):
     """Dashboard tili botniki bilan bir xil: /start'da tanlangan til, aks holda language_code."""
     from contextlib import asynccontextmanager
 
-    from vectorguard.api import dashboard
     from vectorguard.db.models import User
+    from vectorguard.modules.dashboard.presentation import routes as dashboard
 
     @asynccontextmanager
     async def _factory():
@@ -89,7 +95,7 @@ async def test_dashboard_add_url_uses_app_ref(monkeypatch):
     from unittest.mock import AsyncMock
 
     import vectorguard.core.registry as registry
-    from vectorguard.api.dashboard import _add_url
+    from vectorguard.modules.dashboard.presentation.routes import _add_url
 
     bot = AsyncMock()
     bot.me = AsyncMock(return_value=SimpleNamespace(username="joinentrybot"))
