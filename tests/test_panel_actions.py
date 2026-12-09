@@ -103,7 +103,7 @@ async def test_panel_in_private_chat_lists_admin_groups(session: AsyncSession, b
         text="/panel",
     )
     await panel.cmd_panel(msg, bot, session)
-    assert RECORDED == [("answer", t("choose_group", "en"))]
+    assert [("answer", t("choose_group", "en"))] == RECORDED
 
 
 async def test_panel_in_group_chat_is_ignored(session: AsyncSession, bot: Any) -> None:
@@ -121,7 +121,7 @@ async def test_panel_for_user_without_admin_groups_says_so(session: AsyncSession
         text="/panel",
     )
     await panel.cmd_panel(msg, bot, session)
-    assert RECORDED == [("answer", t("no_groups", "en"))]
+    assert [("answer", t("no_groups", "en"))] == RECORDED
 
 
 # ── group open / locks / stats ──────────────────────────────────────────────────
