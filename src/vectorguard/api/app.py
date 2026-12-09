@@ -65,9 +65,9 @@ from vectorguard.modules.verification.application.verification import (
     purge_old_modlogs,
     timeout_sweep,
 )
-from vectorguard.services.alerting import alert_admin
 from vectorguard.services.analytics import extended_stats
 from vectorguard.shared.application import activity
+from vectorguard.shared.application.alerting import alert_admin
 
 log = logging.getLogger(__name__)
 
