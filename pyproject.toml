@@ -18,6 +18,8 @@ dependencies = [
     "aiolimiter==1.3.0",
     "pydantic==2.14.4",
     "starlette==1.10.0",
+    "fluent-runtime>=0.4.0",
+    "fluent-syntax==0.19.0",
 ]
 
 [project.optional-dependencies]
@@ -169,5 +171,5 @@ forbidden_modules = [
 [tool.coverage.report]
 # 0007 PR3: total line coverage gate (the reusable CI pytest run reads this via --cov).
 # In the final three-database phase the server legs run only the db-marked tests (~63% total);
-# those legs need --cov-fail-under=0 (central workflow, orchestrator 1).
+# those legs need --cov-fail-under=0 in the central CI workflow.
 fail_under = 80
