@@ -52,6 +52,7 @@ async def reply_rich(msg: Message, rich_html: str, fallback: str, *, private: bo
     if msg.ephemeral_message_id:
         attempts.append((msg.as_reply_parameters(), msg.as_ephemeral_message_parameters()))
     elif in_group and private:
+        # reason: from_user is Optional in the stubs
         eph = EphemeralMessageParameters(receiver_user_id=msg.from_user.id)  # type: ignore[union-attr]
         attempts.append((ReplyParameters(message_id=msg.message_id), eph))
         attempts.append((None, eph))

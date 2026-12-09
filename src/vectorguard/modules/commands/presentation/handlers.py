@@ -83,6 +83,7 @@ async def cb_guide(query: CallbackQuery, session: AsyncSession) -> None:
 
 @router.callback_query(lambda c: c.data and c.data.startswith("ul:"))
 async def cb_user_lang(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    # reason: callback data is Optional; the filter sets it
     code = query.data.split(":", 1)[1]  # type: ignore[union-attr]
     if query.from_user:
         await set_user_lang(session, query.from_user.id, code)

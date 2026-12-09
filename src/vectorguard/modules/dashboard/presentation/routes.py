@@ -146,6 +146,7 @@ async def _dashboard_lang(init_data: str, user_id: int) -> str:
     except json.JSONDecodeError, AttributeError:
         code = None
     async with async_session_factory() as session:
+        # reason: resolve_lang takes a user-like object
         return await resolve_lang(session, SimpleNamespace(id=user_id, language_code=code))  # type: ignore[arg-type]
 
 

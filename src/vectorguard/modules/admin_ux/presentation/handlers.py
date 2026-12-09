@@ -517,6 +517,7 @@ async def cmd_import(msg: Message, bot: Bot, session: AsyncSession) -> None:
     try:
         if reply.document is not None:
             file = await bot.get_file(reply.document.file_id)
+            # reason: download_file returns a wider file type
             buf = await bot.download_file(file.file_path)  # type: ignore[arg-type]
             raw = buf.read().decode("utf-8") if buf is not None else "{}"
         else:

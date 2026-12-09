@@ -38,7 +38,9 @@ class Notice:
         if self.is_ephemeral:
             await self._bot.edit_ephemeral_message_text(
                 chat_id=self.message.chat.id,
+                # reason: aiogram field is narrower than the API
                 receiver_user_id=self._receiver_id,  # type: ignore[arg-type]
+                # reason: aiogram field is narrower than the API
                 ephemeral_message_id=self.message.ephemeral_message_id,  # type: ignore[arg-type]
                 text=text,
                 reply_markup=reply_markup,
@@ -50,7 +52,9 @@ class Notice:
         if self.is_ephemeral:
             await self._bot.delete_ephemeral_message(
                 chat_id=self.message.chat.id,
+                # reason: aiogram field is narrower than the API
                 receiver_user_id=self._receiver_id,  # type: ignore[arg-type]
+                # reason: aiogram field is narrower than the API
                 ephemeral_message_id=self.message.ephemeral_message_id,  # type: ignore[arg-type]
             )
         else:
