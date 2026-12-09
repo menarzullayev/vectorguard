@@ -65,9 +65,9 @@ from vectorguard.modules.verification.application.verification import (
     purge_old_modlogs,
     timeout_sweep,
 )
-from vectorguard.services import activity
-from vectorguard.services.alerting import alert_admin
-from vectorguard.services.analytics import extended_stats
+from vectorguard.shared.application import activity
+from vectorguard.shared.application.alerting import alert_admin
+from vectorguard.shared.application.analytics import extended_stats
 
 log = logging.getLogger(__name__)
 
@@ -149,7 +149,7 @@ def create_app() -> FastAPI:
 
         # White-label klon botlarni registry'ga yuklash (webhook quyidagi tsiklda)
         try:
-            from vectorguard.services.clone import load_clones
+            from vectorguard.modules.clone.application.clone import load_clones
 
             async with async_session_factory() as s:
                 await load_clones(s)

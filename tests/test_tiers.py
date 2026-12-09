@@ -295,7 +295,7 @@ async def test_provision_clone_persists_and_registers(session, monkeypatch):
 
     from vectorguard.core import registry
     from vectorguard.db.models import CloneBot
-    from vectorguard.services import clone
+    from vectorguard.modules.clone.application import clone
 
     monkeypatch.setattr(clone, "_activate", AsyncMock(return_value=True))
     monkeypatch.setattr(registry, "register_bot", lambda tok: SimpleNamespace(id=990099))
@@ -335,7 +335,7 @@ async def test_load_clones_skips_bad_token(session, monkeypatch):
     """Bitta buzuq token qolganlarini to'xtatmaydi (per-row izolyatsiya)."""
     from vectorguard.core import registry
     from vectorguard.db.models import CloneBot
-    from vectorguard.services import clone
+    from vectorguard.modules.clone.application import clone
 
     session.add(CloneBot(bot_id=111, owner_user_id=1, token="brokentoken"))
     session.add(CloneBot(bot_id=222, owner_user_id=1, token="222:AAgood"))

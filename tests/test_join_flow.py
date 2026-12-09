@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tests.conftest import TEST_BOT_ID
 from vectorguard.bot.handlers.join_request import handle_join_request
 from vectorguard.db.models import Group, JoinRequest
-from vectorguard.services.antiraid import antiraid
+from vectorguard.modules.antiraid.application.antiraid import antiraid
 
 OWNER = 4242
 

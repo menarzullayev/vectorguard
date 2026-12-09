@@ -17,7 +17,7 @@ from vectorguard.modules.verification.application.verification import (
     store_join_request,
     timeout_sweep,
 )
-from vectorguard.services.analytics import extended_stats
+from vectorguard.shared.application.analytics import extended_stats
 
 
 async def _pending(

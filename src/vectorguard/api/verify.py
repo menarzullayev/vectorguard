@@ -30,8 +30,8 @@ from vectorguard.modules.verification.application.verification import (
     restrict_member,
     validate_init_data,
 )
-from vectorguard.services import activity
 from vectorguard.services.welcome import deliver_welcome
+from vectorguard.shared.application import activity
 
 log = logging.getLogger(__name__)
 router = APIRouter()

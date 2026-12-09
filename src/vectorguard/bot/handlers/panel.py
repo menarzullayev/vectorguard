@@ -50,7 +50,7 @@ from vectorguard.modules.member_tags.application.member_tags import sanitize_tag
 from vectorguard.modules.presets.application.presets import PRESETS, apply_preset
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 from vectorguard.modules.verification.application.verification import ban_member, unban_member
-from vectorguard.services.analytics import extended_stats
+from vectorguard.shared.application.analytics import extended_stats
 
 log = logging.getLogger(__name__)
 router = Router(name="panel")

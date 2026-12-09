@@ -7,7 +7,7 @@ from typing import Any
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, Update, User
 
-from vectorguard.services import activity
+from vectorguard.shared.application import activity
 
 log = logging.getLogger(__name__)
 
