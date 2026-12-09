@@ -16,10 +16,10 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.types import InlineKeyboardMarkup, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.handlers import commands
 from vectorguard.config import settings
 from vectorguard.db.models import Group
 from vectorguard.i18n import t
+from vectorguard.modules.commands.presentation import handlers as commands
 
 GID = -1002700
 
