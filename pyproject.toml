@@ -165,3 +165,9 @@ forbidden_modules = [
     "vectorguard.api",
     "vectorguard.db",
 ]
+
+[tool.coverage.report]
+# 0007 PR3: total line coverage gate (the reusable CI pytest run reads this via --cov).
+# In the final three-database phase the server legs run only the db-marked tests (~63% total);
+# those legs need --cov-fail-under=0 (central workflow, orchestrator 1).
+fail_under = 80
