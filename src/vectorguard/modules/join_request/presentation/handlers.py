@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.config import settings
 from vectorguard.i18n import normalize_lang, t
 from vectorguard.modules.antiraid.application.antiraid import antiraid
-from vectorguard.modules.federation.application.federation import enforce_check
+from vectorguard.modules.federation.presentation.enforce import enforce_check
 from vectorguard.modules.verification.application.verification import (
     decline_join,
     effective_timeout_min,
@@ -31,8 +31,8 @@ from vectorguard.modules.verification.application.verification import (
     store_join_request,
     upsert_group,
 )
-from vectorguard.shared.application.growth import add_to_group_url
-from vectorguard.shared.application.tiers import as_utc
+from vectorguard.shared.domain.growth import add_to_group_url
+from vectorguard.shared.domain.time import as_utc
 from vectorguard.shared.infrastructure.core.metrics import join_flow_total, join_requests_total
 from vectorguard.shared.infrastructure.db.models import Group
 

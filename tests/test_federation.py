@@ -7,12 +7,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.modules.federation.application.federation import (
-    enforce_check,
+from vectorguard.modules.federation.infrastructure.federation import (
     fed_stats,
     get_chat_fed,
     is_fed_admin,
 )
+from vectorguard.modules.federation.presentation.enforce import enforce_check
 from vectorguard.modules.federation.presentation.handlers import cmd_fban, cmd_newfed
 from vectorguard.shared.infrastructure.db.models import (
     FedAdmin,

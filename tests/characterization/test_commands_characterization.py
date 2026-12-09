@@ -94,7 +94,7 @@ async def test_start_group_with_ref_records_source_and_stays_silent(
 ) -> None:
     await _add_group(session)
     record = AsyncMock()
-    monkeypatch.setattr(commands.growth, "record_source", record)
+    monkeypatch.setattr(commands.growth_db, "record_source", record)
     msg = _msg(chat_type="supergroup", uid=7)
     cmd = SimpleNamespace(args="ref_abc")
     await commands.cmd_start(msg, _bot_mock(), session, cmd)
@@ -109,7 +109,7 @@ async def test_start_group_with_ref_but_unknown_group_does_nothing(
     session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     record = AsyncMock()
-    monkeypatch.setattr(commands.growth, "record_source", record)
+    monkeypatch.setattr(commands.growth_db, "record_source", record)
     msg = _msg(chat_type="supergroup")
     await commands.cmd_start(msg, _bot_mock(), session, SimpleNamespace(args="ref_x"))
     record.assert_not_awaited()
@@ -264,7 +264,7 @@ async def test_mau_for_root_in_private_renders_summary(
 
 
 async def test_referral_for_private_user_builds_share_keyboard(session: AsyncSession) -> None:
-    from vectorguard.shared.application import growth
+    from vectorguard.shared.domain import growth as growth_rules
 
     bot = _bot_mock("vg_bot")
     msg = _msg("/referral", chat_type="private", uid=77, bot=bot)
@@ -272,7 +272,7 @@ async def test_referral_for_private_user_builds_share_keyboard(session: AsyncSes
     msg.answer.assert_awaited_once()
     kb = msg.answer.await_args.kwargs["reply_markup"]
     url = kb.inline_keyboard[0][0].url
-    link = growth.add_to_group_url("vg_bot", growth.referral_ref(77))
+    link = growth_rules.add_to_group_url("vg_bot", growth_rules.referral_ref(77))
     assert url.startswith("https://t.me/share/url?url=")
     assert urllib.parse.quote(link, safe="") in url
 
@@ -319,7 +319,7 @@ async def test_branding_off_is_premium_only_for_free_group(session: AsyncSession
 
 
 async def test_branding_on_state_reported(session: AsyncSession) -> None:
-    from vectorguard.shared.application import growth
+    from vectorguard.shared.application import growth as growth_app
 
     g = await _add_group(session)
     bot = _bot_mock()
@@ -328,7 +328,7 @@ async def test_branding_on_state_reported(session: AsyncSession) -> None:
     await commands.cmd_branding(msg, session, SimpleNamespace(args="on"))
     await session.refresh(g)
     assert g.show_branding is True
-    expected_state = "ON" if growth.branding_enabled(g) else "OFF"
+    expected_state = "ON" if growth_app.branding_enabled(g) else "OFF"
     assert bot.send_message.await_args.args[1] == t("branding_state", "en", state=expected_state)
 
 
@@ -346,7 +346,7 @@ async def test_health_admin_gets_rendered_checks(
 ) -> None:
     from vectorguard.modules.setup_health.application import setup_health
 
-    monkeypatch.setattr(setup_health, "check_group", AsyncMock(return_value=["c"]))
+    monkeypatch.setattr(commands, "check_group", AsyncMock(return_value=["c"]))
     render = MagicMock(return_value="HEALTH-TEXT")
     monkeypatch.setattr(setup_health, "render", render)
     bot = _bot_mock("vg_bot")

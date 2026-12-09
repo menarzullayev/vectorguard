@@ -23,7 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
+from vectorguard.modules.allowlist.application.allowlist import origin_channel_id
 from vectorguard.modules.filters.application.blocklist import (
     MODES,
     TEXT_MODES,
@@ -43,7 +43,7 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _notify_admins,
 )
 from vectorguard.shared.application.fillings import apply_fillings, build_context
-from vectorguard.shared.application.tiers import at_limit
+from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.db.models import BlacklistWord, Group, KeywordFilter, Note
@@ -52,6 +52,7 @@ from vectorguard.shared.infrastructure.member_actions import (
     kick_member,
     restrict_member,
 )
+from vectorguard.shared.presentation.tiers import at_limit
 
 log = logging.getLogger(__name__)
 router = Router(name="filters")
@@ -111,7 +112,7 @@ async def scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
         raise SkipHandler
     text = msg.text or msg.caption or ""
     # Oq ro'yxatdagi kanaldan (post/forward) → link/forward filtridan ozod.
-    if await is_allowed_origin(session, msg):
+    if await is_allowed_origin(session, msg.chat.id, origin_channel_id(msg)):
         raise SkipHandler
     cfg = await filter_cache.get(session, msg.chat.id)
 

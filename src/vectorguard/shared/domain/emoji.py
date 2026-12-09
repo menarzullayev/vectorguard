@@ -1,31 +1,11 @@
-"""Custom emoji — DB-backed registry (ROOT admin bot+bazadan sozlaydi).
-
-Har emoji custom_emoji_id bilan chiqadi: <tg-emoji emoji-id="ID">fallback</tg-emoji>
-(Bot API 9.4; bot egasi Premium bo'lsa hamma uchun animatsion ko'rinadi).
-
-Slot xaritasi DB'da (emoji_slots) — ce()/emoji_map() in-memory registry'dan o'qiydi (sync).
-Registry startup'da DB'dan yuklanadi (load_registry) va admin o'zgartirsa yangilanadi.
-Katalog (packlar) data/emoji_packs.json → emoji_pack_items (seed).
-"""
+"""Custom emoji registry (pure, in-memory): slotlar, ce(), icon(), emoji_map()."""
 
 from __future__ import annotations
 
 import html
-import json
-import logging
-import pathlib
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
-from vectorguard.shared.infrastructure.db.models import EmojiPackItem, EmojiSlot
 
-log = logging.getLogger(__name__)
-
-_CATALOG_FILE = pathlib.Path(__file__).parent.parent / "data" / "emoji_packs.json"
-
-# slot → (custom_emoji_id, fallback). DB bo'sh bo'lsa seed + runtime fallback shu.
 DEFAULT_SLOTS: dict[str, tuple[str, str]] = {
     "tag": ("5296348778012361146", "🏷"),
     "eye": ("5253959125838090076", "👁"),
@@ -83,7 +63,6 @@ DEFAULT_SLOTS: dict[str, tuple[str, str]] = {
     "link": ("5877465816030515018", "🔗"),  # connections (feature)
 }
 
-# In-memory registry (ce() sync o'qiydi). Startup'da DB bilan yangilanadi.
 _REGISTRY: dict[str, tuple[str, str]] = dict(DEFAULT_SLOTS)
 
 
@@ -120,64 +99,8 @@ def set_slot(slot: str, emoji_id: str, fallback: str) -> None:
     _REGISTRY[slot] = (emoji_id, fallback)
 
 
-async def load_registry(session: AsyncSession) -> None:
-    """DB emoji_slots'ni in-memory registry'ga yuklaydi (default ustiga)."""
-    rows = (await session.execute(select(EmojiSlot))).scalars().all()
-    for r in rows:
-        _REGISTRY[r.slot] = (r.emoji_id, r.fallback)
-    log.info("emoji registry loaded: %d slots", len(_REGISTRY))
-
-
-async def sync_catalog(session: AsyncSession) -> int:
-    """data/emoji_packs.json'dan katalogga YETISHMAYOTGAN (pack, emoji_id)'larni qo'shadi.
-
-    Reconcile (yangi packlar redeploy/emojisync'da import bo'ladi) + dedupe (unique constraint
-    buzilmasin). Yangi qo'shilganlar sonini qaytaradi.
-    """
-    if not _CATALOG_FILE.is_file():
-        return 0
-    try:
-        data = json.loads(_CATALOG_FILE.read_text(encoding="utf-8"))
-        existing = set(
-            (await session.execute(select(EmojiPackItem.pack, EmojiPackItem.emoji_id))).all()
-        )
-        seen: set[tuple[str, str]] = set()
-        added = 0
-        for pack, v in data.items():
-            for it in v.get("items", []):
-                key = (str(pack)[:48], str(it["emoji_id"])[:24])
-                if key in existing or key in seen:
-                    continue
-                seen.add(key)
-                session.add(
-                    EmojiPackItem(pack=key[0], emoji_id=key[1], base=(it.get("base") or "")[:16])
-                )
-                added += 1
-        if added:
-            await session.commit()
-            log.info("emoji catalog: +%d items", added)
-        return added
-    except Exception:
-        await session.rollback()
-        log.exception("emoji catalog sync failed")
-        return 0
-
-
-async def seed_emoji(session: AsyncSession) -> None:
-    """Startup: katalogni reconcile qiladi + yetishmayotgan slotlarni qo'shadi, so'ng yuklaydi."""
-    await sync_catalog(session)
-    # Yetishmayotgan default slotlarni qo'shamiz (root-admin tahrirlarini SAQLAB).
-    existing = set((await session.execute(select(EmojiSlot.slot))).scalars().all())
-    added = 0
-    for slot, (cid, fb) in DEFAULT_SLOTS.items():
-        if slot not in existing:
-            session.add(EmojiSlot(slot=slot, emoji_id=cid, fallback=fb))
-            added += 1
-    if added:
-        await session.commit()
-        log.info("emoji slots seeded: +%d", added)
-    await load_registry(session)
-
-
-# Eski kod mosligi (keyboards.py _icon o'rniga icon()).
 CUSTOM_EMOJI = DEFAULT_SLOTS
+
+
+def slot_count() -> int:
+    return len(_REGISTRY)

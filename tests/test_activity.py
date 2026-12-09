@@ -10,7 +10,7 @@ from aiogram.types import User as TgUser
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.shared.application import activity
+from vectorguard.shared.infrastructure import activity
 from vectorguard.shared.infrastructure.db.models import UserActivity
 from vectorguard.shared.presentation.activity import ActivityMiddleware, classify
 
@@ -123,7 +123,7 @@ async def test_purge_old_activity(session: AsyncSession):
 
 async def test_middleware_skips_bots_and_never_blocks(monkeypatch: pytest.MonkeyPatch):
     rec = AsyncMock(side_effect=RuntimeError("db down"))
-    monkeypatch.setattr("vectorguard.shared.application.activity.record", rec)
+    monkeypatch.setattr("vectorguard.shared.infrastructure.activity.record", rec)
     handler = AsyncMock(return_value="ok")
     mw = ActivityMiddleware()
 

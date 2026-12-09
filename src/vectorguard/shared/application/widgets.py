@@ -1,53 +1,40 @@
-"""C1 — interaktiv HTML Widget admin dashboard (Bot API 10.4, raw API) — ko'p-guruh + jurnal.
-
-aiogram 3.31 `sendWidget`/`answerWidgetQuery`ni qamramaydi → custom `TelegramMethod`.
-Faqat shaxsiy chatда. QuickJS sandbox: tarmoq yo'q, inline <style>/<script>,
-TelegramWidget.request(data<=64b) → widget_query → answerWidgetQuery(<=1024b, 15s).
-Theme-aware. Sarlavha: ◀/▶ guruh almashish + 👥 a'zolar soni. 3 tab:
-📊 Statistika (tiles + 7-kun grafik + mod) · ⚙️ Sozlash (preset/toggle/til) · 📋 Jurnal
-(so'nggi moderatsiya hodisalari).
-"""
+"""W9 dashboard (pure): HTML shablon va holat qurish. Yuklash: infrastructure."""
 
 from __future__ import annotations
 
 import json
-import logging
-from datetime import UTC, datetime, timedelta
+from typing import Protocol
 
-from aiogram import Bot
-from aiogram.methods.base import TelegramMethod
-from aiogram.types import Message
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog
-
-log = logging.getLogger(__name__)
-
-_TOGGLE_ATTR = {"ad": "antiad_enabled", "fl": "filter_links", "cl": "clean_service"}
-_GL_CAP = 8
-_EV_CAP = 5
+from vectorguard.shared.application.presets import PRESETS
 
 
-class SendWidget(TelegramMethod[Message]):
-    __returning__ = Message
-    __api_method__ = "sendWidget"
+class WidgetGroup(Protocol):
+    @property
+    def id(self) -> int: ...
 
-    chat_id: int
-    html: str
-    allow_queries: bool | None = None
-    width: int | None = None
-    height: int | None = None
-    public_data: str | None = None
-    chat_data: str | None = None
+    @property
+    def title(self) -> str | None: ...
 
+    @property
+    def language(self) -> str | None: ...
 
-class AnswerWidgetQuery(TelegramMethod[bool]):
-    __returning__ = bool
-    __api_method__ = "answerWidgetQuery"
+    @property
+    def captcha_mode(self) -> str | None: ...
 
-    widget_query_id: str
-    data: str | None = None
+    @property
+    def warn_limit(self) -> int | None: ...
+
+    @property
+    def flood_max(self) -> int | None: ...
+
+    @property
+    def antiad_enabled(self) -> bool: ...
+
+    @property
+    def filter_links(self) -> bool: ...
+
+    @property
+    def clean_service(self) -> bool: ...
 
 
 _HTML = (
@@ -196,8 +183,7 @@ _HTML = (
 )
 
 
-def _active_preset(group: Group) -> str:
-    from vectorguard.shared.application.presets import PRESETS
+def _active_preset(group: WidgetGroup) -> str:
 
     for level, p in PRESETS.items():
         if (
@@ -211,73 +197,8 @@ def _active_preset(group: Group) -> str:
     return ""
 
 
-async def _daily_7d(session: AsyncSession, group_id: int) -> list[int]:
-    try:
-        start = (datetime.now(UTC) - timedelta(days=6)).date()
-        rows = await session.execute(
-            select(func.date(JoinRequest.created_at), func.count())
-            .where(
-                JoinRequest.group_id == group_id,
-                JoinRequest.status == "approved",
-                func.date(JoinRequest.created_at) >= start.isoformat(),
-            )
-            .group_by(func.date(JoinRequest.created_at))
-        )
-        m = {str(d): int(c) for d, c in rows.all()}
-        return [m.get((start + timedelta(days=i)).isoformat(), 0) for i in range(7)]
-    except Exception:
-        return [0] * 7
-
-
-async def _recent_events(session: AsyncSession, group_id: int) -> list[list[str]]:
-    """So'nggi moderatsiya hodisalari: [[action, target_oxiri, 'MM-DD HH:MM'], ...]."""
-    try:
-        rows = await session.execute(
-            select(ModLog.action, ModLog.target_id, ModLog.created_at)
-            .where(ModLog.group_id == group_id)
-            .order_by(ModLog.id.desc())
-            .limit(_EV_CAP)
-        )
-        out: list[list[str]] = []
-        for action, tid, ts in rows.all():
-            if hasattr(ts, "strftime"):
-                tstr = ts.strftime("%m-%d %H:%M")
-            else:
-                tstr = str(ts)[5:16] if ts else ""
-            out.append([str(action)[:12], (str(tid)[-6:] if tid else ""), tstr])
-        return out
-    except Exception:
-        return []
-
-
-async def _admin_group_list(session: AsyncSession, bot: Bot, uid: int) -> list[list[str]]:
-    out: list[list[str]] = []
-    try:
-        res = await session.execute(select(Group).where(Group.bot_present.is_(True)))
-        for g in res.scalars().all():
-            try:
-                m = await bot.get_chat_member(g.id, uid)
-            except Exception:
-                log.debug("widget member check failed group=%s", g.id, exc_info=True)
-                continue
-            if m.status in ("administrator", "creator"):
-                out.append([str(g.id), (g.title or "")[:14]])
-                if len(out) >= _GL_CAP:
-                    break
-    except Exception:
-        log.debug("widget admin group list failed", exc_info=True)
-    return out
-
-
-async def _member_count(bot: Bot, group_id: int) -> int:
-    try:
-        return int(await bot.get_chat_member_count(group_id))
-    except Exception:
-        return 0
-
-
 def _state(
-    group: Group,
+    group: WidgetGroup,
     stats: dict[str, int],
     daily: list[int],
     mc: int,
@@ -310,39 +231,10 @@ def _state_json(state: dict[str, object]) -> str:
     return json.dumps(state, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-async def _build_state(
-    session: AsyncSession, group: Group, bot: Bot, uid: int
-) -> dict[str, object]:
-    from vectorguard.shared.infrastructure.analytics import extended_stats
-
-    stats = await extended_stats(session, group_id=group.id)
-    daily = await _daily_7d(session, group.id)
-    mc = await _member_count(bot, group.id)
-    gl = await _admin_group_list(session, bot, uid)
-    events = await _recent_events(session, group.id)
-    state = _state(group, stats, daily, mc, gl, events)
-    # Javob <=1024 bayt — bosqichma-bosqich qisqartirish (ev → gl → title).
-    if len(_state_json(state).encode("utf-8")) > 1024:
-        state["ev"] = events[:3]
-    if len(_state_json(state).encode("utf-8")) > 1024:
-        state["gl"] = gl[:4]
-    if len(_state_json(state).encode("utf-8")) > 1024:
-        state["ti"] = str(state["ti"])[:16]
-        state["gl"] = []
-        state["ev"] = events[:2]
-    return state
-
-
 def _html_from_state(state: dict[str, object]) -> str:
     return _HTML.replace("__STATE__", _state_json(state))
 
 
-async def send_dashboard(bot: Bot, chat_id: int, group: Group, session: AsyncSession) -> int | None:
-    state = await _build_state(session, group, bot, chat_id)
-    msg = await bot(SendWidget(chat_id=chat_id, html=_html_from_state(state), allow_queries=True))
-    return getattr(msg, "message_id", None)
-
-
-def build_dashboard_html(group: Group, stats: dict[str, int]) -> str:
+def build_dashboard_html(group: WidgetGroup, stats: dict[str, int]) -> str:
     """Test/compat — stats dict'dan HTML (gl/ev bo'sh, mc 0)."""
     return _html_from_state(_state(group, stats, [0] * 7, 0, [], []))

@@ -15,7 +15,7 @@ from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
 from vectorguard.config import settings
-from vectorguard.shared.application.alerting import alert_admin
+from vectorguard.shared.infrastructure.alerting import alert_admin
 from vectorguard.shared.infrastructure.core.registry import (
     get_bot,
 )

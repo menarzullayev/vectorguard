@@ -42,11 +42,11 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _mention,
     _resolve,
 )
-from vectorguard.shared.application.data_export import build_export
 from vectorguard.shared.application.tiers import effective_tier, limit_for
-from vectorguard.shared.emoji import icon as _emoji_icon
+from vectorguard.shared.domain.emoji import icon as _emoji_icon
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.approval import approved_cache
+from vectorguard.shared.infrastructure.data_export import build_export
 from vectorguard.shared.infrastructure.db.models import (
     ApprovedUser,
     BlacklistWord,
@@ -618,7 +618,7 @@ def _privacy_menu_kb(lang: str) -> InlineKeyboardMarkup:
 
 
 def _privacy_menu_text(lang: str) -> str:
-    from vectorguard.shared.emoji import ce
+    from vectorguard.shared.domain.emoji import ce
 
     return f"{ce('shield')} <b>{pc.ui(lang, 'menu_title')}</b>\n\n{pc.section(lang, 'intro')}"
 
@@ -631,7 +631,7 @@ async def _send_policy(target: Message, bot: Bot, lang: str) -> None:
     2) Telegraph Instant View link-post;
     3) bo'laklarga bo'lingan matn.
     """
-    from vectorguard.shared.emoji import ce
+    from vectorguard.shared.domain.emoji import ce
 
     # 1) native rich message
     try:
@@ -710,7 +710,7 @@ async def cmd_privacy(msg: Message, session: AsyncSession) -> None:
             .select_from(Warn)
             .where(Warn.group_id == msg.chat.id, Warn.user_id == uid, Warn.active.is_(True))
         )
-        from vectorguard.shared.emoji import ce
+        from vectorguard.shared.domain.emoji import ce
 
         approved = uid in await approved_cache.get(session, msg.chat.id)
         await msg.answer(

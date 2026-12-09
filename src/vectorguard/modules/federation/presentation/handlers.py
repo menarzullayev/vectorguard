@@ -15,8 +15,8 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.modules.federation.application.federation import (
-    MAX_SUBS,
+from vectorguard.modules.federation.application.federation import MAX_SUBS
+from vectorguard.modules.federation.infrastructure.federation import (
     fed_stats,
     get_chat_fed,
     is_fed_admin,

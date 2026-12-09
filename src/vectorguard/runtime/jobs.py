@@ -18,8 +18,8 @@ from vectorguard.modules.verification.application.verification import (
     purge_old_modlogs,
     timeout_sweep,
 )
-from vectorguard.shared.application import activity
-from vectorguard.shared.application.alerting import alert_admin
+from vectorguard.shared.infrastructure import activity
+from vectorguard.shared.infrastructure.alerting import alert_admin
 from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.core.limiter import TelegramSendLimiter
 from vectorguard.shared.infrastructure.core.metrics import active_users as active_users_g
@@ -91,7 +91,8 @@ async def _sweep_loop() -> None:
 
 async def _referral_job() -> None:
     """G4b: shartlar bajarilgan tavsiyalar uchun referrer'ga +30 kun Premium (idempotent)."""
-    from vectorguard.shared.application import growth
+    from vectorguard.shared.domain import growth as growth_rules
+    from vectorguard.shared.infrastructure import growth as growth_db
     from vectorguard.shared.infrastructure.db.models import User
 
     async with async_session_factory() as session:
@@ -114,11 +115,11 @@ async def _referral_job() -> None:
                     g.member_count = await bot.get_chat_member_count(g.id)
                     break
         await session.commit()
-        for g in await growth.due_referrals(session):
+        for g in await growth_db.due_referrals(session):
             referrer = int(g.referred_by)  # type: ignore[arg-type]
             g.referral_rewarded = True  # mukofot bilan bitta commit'da — takroriy berilmaydi
-            applied = await growth.grant_referral_reward(
-                session, referrer, growth.REFERRAL_REWARD_DAYS
+            applied = await growth_db.grant_referral_reward(
+                session, referrer, growth_rules.REFERRAL_REWARD_DAYS
             )
             user = await session.get(User, referrer)
             lang = (user.language if user is not None else None) or "en"
@@ -129,8 +130,8 @@ async def _referral_job() -> None:
                     key,
                     lang,
                     title=html.escape(g.title or ""),
-                    days=growth.RETAIN_DAYS,
-                    reward=growth.REFERRAL_REWARD_DAYS,
+                    days=growth_rules.RETAIN_DAYS,
+                    reward=growth_rules.REFERRAL_REWARD_DAYS,
                 ),
             )
             log.info("referral reward referrer=%s group=%s applied=%s", referrer, g.id, applied)
@@ -141,13 +142,10 @@ async def _setup_reminder_job() -> None:
     bir eslatma."""
     from datetime import UTC, datetime, timedelta
 
-    from vectorguard.modules.setup_health.application.setup_health import (
-        check_group,
-        has_critical,
-        render,
-    )
-    from vectorguard.shared.application.growth import add_to_group_url
-    from vectorguard.shared.application.tiers import as_utc
+    from vectorguard.modules.setup_health.application.setup_health import has_critical, render
+    from vectorguard.modules.setup_health.presentation.checks import check_group
+    from vectorguard.shared.domain.growth import add_to_group_url
+    from vectorguard.shared.domain.time import as_utc
 
     now = datetime.now(UTC)
     async with async_session_factory() as session:
@@ -235,16 +233,16 @@ async def _digest_loop() -> None:
 
 async def _announce_loop() -> None:
     """Jadvalli e'lonlar — muddati kelganlarini guruhga yuboradi (har ~60s)."""
-    from vectorguard.modules.announcements.application.announcements import (
-        due_announcements,
-        reschedule,
-    )
+    from datetime import UTC, datetime
+
+    from vectorguard.modules.announcements.application.announcements import next_run
+    from vectorguard.modules.announcements.infrastructure.announcements import due_announcements
 
     while True:
         await asyncio.sleep(60)
         try:
             async with async_session_factory() as session:
-                due = await due_announcements(session)
+                due = await due_announcements(session, datetime.now(UTC))
                 for a in due:
                     for bot in all_bots():
                         try:
@@ -256,7 +254,7 @@ async def _announce_loop() -> None:
                         except Exception:
                             log.debug("announce send failed group=%s", a.group_id, exc_info=True)
                             continue
-                    reschedule(a)
+                    a.next_run_at = next_run(a.interval_hours)
                 if due:
                     await session.commit()
         except Exception:

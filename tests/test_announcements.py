@@ -6,15 +6,17 @@ import pytest
 
 from vectorguard.modules.announcements.application.announcements import (
     MAX_PER_GROUP,
-    add_announcement,
     clamp_interval,
+    next_run,
+)
+from vectorguard.modules.announcements.infrastructure.announcements import (
     count_announcements,
     due_announcements,
     list_announcements,
     remove_announcement,
-    reschedule,
     toggle_announcement,
 )
+from vectorguard.modules.announcements.presentation.add import add_announcement
 
 GID = -1001234567890
 
@@ -65,14 +67,14 @@ async def test_toggle_remove(session):
 async def test_due_and_reschedule(session):
     a = await add_announcement(session, GID, "D", 2, 1)
     # hali muddati kelmagan
-    assert a not in await due_announcements(session)
+    assert a not in await due_announcements(session, datetime.now(UTC))
     # muddatni o'tmishga surib — due bo'ladi
     a.next_run_at = datetime.now(UTC) - timedelta(minutes=1)
     await session.commit()
-    due = await due_announcements(session)
+    due = await due_announcements(session, datetime.now(UTC))
     assert any(x.id == a.id for x in due)
     # reschedule -> kelajakka
-    reschedule(a)
+    a.next_run_at = next_run(a.interval_hours)
     assert a.next_run_at > datetime.now(UTC)
 
 
@@ -82,4 +84,4 @@ async def test_disabled_not_due(session):
     a.enabled = False
     a.next_run_at = datetime.now(UTC) - timedelta(hours=1)
     await session.commit()
-    assert all(x.id != a.id for x in await due_announcements(session))
+    assert all(x.id != a.id for x in await due_announcements(session, datetime.now(UTC)))

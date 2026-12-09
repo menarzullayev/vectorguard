@@ -309,7 +309,7 @@ async def resolve_request(
 
 async def timeout_sweep(session: AsyncSession) -> int:
     """Guruh timeout'idan (effective_timeout_min) oshgan pending so'rovlarni rad etadi."""
-    from vectorguard.shared.application.tiers import as_utc
+    from vectorguard.shared.domain.time import as_utc
 
     now = datetime.now(UTC)
     rows = (

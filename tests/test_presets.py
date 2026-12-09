@@ -3,8 +3,9 @@
 import pytest
 
 from vectorguard.modules.antiad.domain.antiad import ACTIONS as ANTIAD_ACTIONS
-from vectorguard.shared.application.presets import LEVELS, PRESETS, apply_preset
+from vectorguard.shared.application.presets import LEVELS, PRESETS
 from vectorguard.shared.infrastructure.db.models import Group
+from vectorguard.shared.presentation.presets import apply_preset
 
 _WARN_FLOOD_ACTIONS = ("mute", "ban", "kick")
 _CAPTCHA_MODES = ("slider", "button", "math")

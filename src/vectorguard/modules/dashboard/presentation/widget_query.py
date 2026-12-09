@@ -10,13 +10,11 @@ from typing import Any
 from aiogram import Bot
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.shared.application.widgets import (
-    _TOGGLE_ATTR,
-    AnswerWidgetQuery,
-    _build_state,
-    _state_json,
-)
+from vectorguard.shared.application.widgets import _state_json
+from vectorguard.shared.domain.widgets import TOGGLE_ATTR
 from vectorguard.shared.infrastructure.db.models import Group
+from vectorguard.shared.infrastructure.widgets import AnswerWidgetQuery
+from vectorguard.shared.presentation.widgets import _build_state
 
 log = logging.getLogger(__name__)
 
@@ -26,7 +24,8 @@ async def handle_widget_query(bot: Bot, wq: dict[str, Any], session: AsyncSessio
     Har amalda target gid uchun admin tekshiriladi. 15s ichida javob."""
     from vectorguard.i18n import SUPPORTED
     from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
-    from vectorguard.shared.application.presets import PRESETS, apply_preset
+    from vectorguard.shared.application.presets import PRESETS
+    from vectorguard.shared.presentation.presets import apply_preset
 
     qid = wq.get("id")
     data = str(wq.get("data") or "")
@@ -70,8 +69,8 @@ async def handle_widget_query(bot: Bot, wq: dict[str, Any], session: AsyncSessio
     if op == "p" and arg in PRESETS:
         apply_preset(group, arg)
         changed = True
-    elif op == "t" and arg in _TOGGLE_ATTR:
-        attr = _TOGGLE_ATTR[arg]
+    elif op == "t" and arg in TOGGLE_ATTR:
+        attr = TOGGLE_ATTR[arg]
         setattr(group, attr, not bool(getattr(group, attr)))
         changed = True
     elif op == "l" and arg in SUPPORTED:

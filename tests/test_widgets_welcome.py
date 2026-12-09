@@ -20,10 +20,11 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.modules.dashboard.presentation import widget_query
-from vectorguard.shared.application import welcome as wlc
-from vectorguard.shared.application import widgets
 from vectorguard.shared.application.presets import PRESETS
+from vectorguard.shared.infrastructure import widgets as widgets_inf
 from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog
+from vectorguard.shared.presentation import welcome as wlc
+from vectorguard.shared.presentation import widgets as widgets_pres
 
 GID = -1005600
 ADMIN = 5601
@@ -155,7 +156,7 @@ async def test_verified_tag_is_applied_to_the_new_member(
     tag = AsyncMock(return_value=True)
     monkeypatch.setattr(wlc, "send_welcome", send)
     monkeypatch.setattr(wlc, "branding_enabled", lambda g: False)
-    import vectorguard.shared.application.member_tags as member_tags
+    import vectorguard.shared.infrastructure.member_tags as member_tags
 
     monkeypatch.setattr(member_tags, "tag_member", tag)
     await wlc.deliver_welcome(1, GID, dict(MEMBER), group)
@@ -202,7 +203,7 @@ async def test_daily_approvals_count_only_approved_requests(session: AsyncSessio
         ]
     )
     await session.commit()
-    series = await widgets._daily_7d(session, GID)
+    series = await widgets_inf._daily_7d(session, GID)
     assert len(series) == 7
     assert series[-1] == 2
 
@@ -216,7 +217,7 @@ async def test_recent_events_are_newest_first_and_shortened(session: AsyncSessio
         ]
     )
     await session.commit()
-    events = await widgets._recent_events(session, GID)
+    events = await widgets_inf._recent_events(session, GID)
     assert [e[0] for e in events] == ["purge", "ban"]
     assert events[1][1] == "234567"  # last six digits of the target
 
@@ -227,16 +228,16 @@ async def test_admin_group_list_keeps_admin_groups_and_truncates_titles(
     await _group(session)
     session.add(Group(id=GID - 1, title="A very long group title here", bot_present=True))
     await session.commit()
-    groups = await widgets._admin_group_list(session, bot, ADMIN)
+    groups = await widgets_inf._admin_group_list(session, bot, ADMIN)
     assert [g[0] for g in groups] == [str(GID), str(GID - 1)]
     assert groups[1][1] == "A very long gr"  # 14 characters
-    assert await widgets._admin_group_list(session, bot, PLAIN) == []
+    assert await widgets_inf._admin_group_list(session, bot, PLAIN) == []
 
 
 async def test_member_count_falls_back_to_zero_on_error(bot: AsyncMock) -> None:
-    assert await widgets._member_count(bot, GID) == 42
+    assert await widgets_inf._member_count(bot, GID) == 42
     bot.get_chat_member_count = AsyncMock(side_effect=RuntimeError("down"))
-    assert await widgets._member_count(bot, GID) == 0
+    assert await widgets_inf._member_count(bot, GID) == 0
 
 
 # ── dashboard send ──────────────────────────────────────────────────────────────
@@ -247,7 +248,7 @@ async def test_send_dashboard_posts_a_widget_with_queries_enabled(
 ) -> None:
     group = await _group(session)
     bot.return_value = SimpleNamespace(message_id=77)
-    result = await widgets.send_dashboard(bot, ADMIN, group, session)
+    result = await widgets_pres.send_dashboard(bot, ADMIN, group, session)
     assert result == 77
     method = bot.await_args.args[0]
     assert type(method).__name__ == "SendWidget"

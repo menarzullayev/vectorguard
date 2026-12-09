@@ -11,7 +11,7 @@ from aiogram import Bot, Router
 from aiogram.types import ChatMemberUpdated
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.modules.federation.application.federation import enforce_check
+from vectorguard.modules.federation.presentation.enforce import enforce_check
 from vectorguard.modules.verification.application.verification import get_pending_by_user
 from vectorguard.shared.application.fillings import apply_fillings, build_context
 from vectorguard.shared.infrastructure.core.metrics import members_left_total
@@ -53,7 +53,7 @@ async def on_my_chat_member(event: ChatMemberUpdated, bot: Bot, session: AsyncSe
 
     # Referal kreditlari (guruhi yo'q referrer uchun saqlangan Premium) — yangi guruhga
     if present and group.owner_user_id is not None:
-        from vectorguard.shared.application.growth import apply_premium_credit
+        from vectorguard.shared.infrastructure.growth import apply_premium_credit
 
         await apply_premium_credit(session, group.owner_user_id, group)
     log.info(
@@ -93,12 +93,9 @@ async def _notify_setup(
     import html as _html
 
     from vectorguard.i18n import normalize_lang, t
-    from vectorguard.modules.setup_health.application.setup_health import (
-        check_group,
-        has_critical,
-        render,
-    )
-    from vectorguard.shared.application.growth import add_to_group_url
+    from vectorguard.modules.setup_health.application.setup_health import has_critical, render
+    from vectorguard.modules.setup_health.presentation.checks import check_group
+    from vectorguard.shared.domain.growth import add_to_group_url
     from vectorguard.shared.presentation.keyboards import setup_dm_keyboard
 
     lang = normalize_lang(language_code)

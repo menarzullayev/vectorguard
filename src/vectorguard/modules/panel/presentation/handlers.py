@@ -19,17 +19,18 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import SUPPORTED, t
-from vectorguard.modules.announcements.application.announcements import (
-    add_announcement,
+from vectorguard.modules.announcements.application.announcements import accepts_new
+from vectorguard.modules.announcements.infrastructure.announcements import (
     count_announcements,
     list_announcements,
     remove_announcement,
     toggle_announcement,
 )
+from vectorguard.modules.announcements.presentation.add import add_announcement
 from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
 from vectorguard.modules.audit.infrastructure.audit import audit_admin
-from vectorguard.shared.application.member_tags import sanitize_tag, tag_member
-from vectorguard.shared.application.presets import PRESETS, apply_preset
+from vectorguard.shared.application.member_tags import sanitize_tag
+from vectorguard.shared.application.presets import PRESETS
 from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.db.models import (
     RULES_TEXT_MAX,
@@ -39,6 +40,7 @@ from vectorguard.shared.infrastructure.db.models import (
     Lock,
 )
 from vectorguard.shared.infrastructure.member_actions import ban_member, unban_member
+from vectorguard.shared.infrastructure.member_tags import tag_member
 from vectorguard.shared.infrastructure.user_lang import resolve_lang
 from vectorguard.shared.presentation.keyboards import (
     announcements_keyboard,
@@ -57,6 +59,7 @@ from vectorguard.shared.presentation.keyboards import (
     wizard_lang_keyboard,
     wizard_preset_keyboard,
 )
+from vectorguard.shared.presentation.presets import apply_preset
 
 log = logging.getLogger(__name__)
 router = Router(name="panel")
@@ -513,7 +516,7 @@ async def cb_lock_toggle(query: CallbackQuery, bot: Bot, session: AsyncSession) 
 @router.callback_query(F.data.startswith("p:widget:"))
 async def cb_widget(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
     """C1 — admin DM'iga interaktiv dashboard widget yuboradi (Bot API 10.4)."""
-    from vectorguard.shared.application.widgets import send_dashboard
+    from vectorguard.shared.presentation.widgets import send_dashboard
 
     group_id = int(_cb_data(query).rsplit(":", 1)[1])
     lang = await _lang(query, session)
@@ -633,7 +636,7 @@ async def cb_ann_list(query: CallbackQuery, session: AsyncSession) -> None:
 async def cb_ann_add(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
     group_id = int(_cb_data(query).split(":", 1)[1])
     lang = await _lang(query, session)
-    if await count_announcements(session, group_id) >= 10:
+    if not accepts_new(await count_announcements(session, group_id)):
         await query.answer(t("ann_limit", lang), show_alert=True)
         return
     await state.set_state(AnnFSM.text)
@@ -867,7 +870,7 @@ async def welcome_media_received(
 async def cb_welcome_preview(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
     """Welcome preview — adminga yangi a'zo ko'radigan welcome'ni DM'da yuboradi."""
     from vectorguard.shared.application.fillings import apply_fillings, build_context, has_greeting
-    from vectorguard.shared.emoji import ce
+    from vectorguard.shared.domain.emoji import ce
 
     group_id = int(_cb_data(query).split(":", 1)[1])
     lang = await _lang(query, session)

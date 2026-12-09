@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import normalize_lang, t
 from vectorguard.modules.antiad.domain import antiad as engine
-from vectorguard.shared.application.growth import add_to_group_url
+from vectorguard.shared.domain.growth import add_to_group_url
 from vectorguard.shared.infrastructure.db.models import SpamSample
 
 log = logging.getLogger(__name__)

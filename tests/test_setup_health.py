@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.modules.setup_health.application import setup_health
+from vectorguard.modules.setup_health.presentation.checks import check_group
 from vectorguard.shared.infrastructure.db.models import Group, JoinRequest
 
 ALL_RIGHTS = {"can_restrict_members": True, "can_delete_messages": True, "can_invite_users": True}
@@ -23,13 +24,13 @@ def _bot(status: str = "administrator", **rights: bool) -> AsyncMock:
 
 
 async def test_member_bot_is_critical():
-    checks = await setup_health.check_group(_bot("member"), -1)
+    checks = await check_group(_bot("member"), -1)
     assert setup_health.has_critical(checks)
     assert all(not c.ok for c in checks)
 
 
 async def test_admin_missing_one_right_is_critical():
-    checks = await setup_health.check_group(
+    checks = await check_group(
         _bot(can_restrict_members=False, can_delete_messages=True, can_invite_users=True), -1
     )
     bad = [c.key for c in checks if not c.ok]
@@ -45,7 +46,7 @@ async def test_guard_hint_is_not_critical(session: AsyncSession):
     )
     await session.commit()
 
-    checks = await setup_health.check_group(_bot(**ALL_RIGHTS), -1, session)
+    checks = await check_group(_bot(**ALL_RIGHTS), -1, session)
 
     guard = next(c for c in checks if c.key == "chk_guard")
     assert not guard.ok and not guard.critical
@@ -53,10 +54,10 @@ async def test_guard_hint_is_not_critical(session: AsyncSession):
 
 
 async def test_render_marks_and_fix_link():
-    checks = await setup_health.check_group(_bot("member"), -1)
+    checks = await check_group(_bot("member"), -1)
     text = setup_health.render(checks, "uz", "<G>", "https://t.me/x?startgroup=fix")
     assert "❌" in text and "&lt;G&gt;" in text and "startgroup=fix" in text
-    ok = await setup_health.check_group(_bot(**ALL_RIGHTS), -1)
+    ok = await check_group(_bot(**ALL_RIGHTS), -1)
     assert "✅" in setup_health.render(ok, "uz", "G") and "❌" not in setup_health.render(
         ok, "uz", "G"
     )

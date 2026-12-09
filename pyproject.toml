@@ -71,14 +71,14 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "tests/test_antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_blocklist.py" = ["RUF001", "RUF002", "RUF003"]
 # shortcut: UI text and comments written in Uzbek/Russian (Cyrillic letters), intentional, bound: PR3 Fluent move
-"src/vectorguard/shared/emoji.py" = ["RUF001"]
+"src/vectorguard/shared/domain/emoji.py" = ["RUF001"]
 "src/vectorguard/shared/presentation/help_content.py" = ["RUF001"]
 "src/vectorguard/modules/monetize/presentation/handlers.py" = ["RUF001"]
 "src/vectorguard/modules/antiad/presentation/handlers.py" = ["RUF003"]
 "src/vectorguard/modules/verification/presentation/routes.py" = ["RUF003"]
 "src/vectorguard/config.py" = ["S104", "RUF003"]
 "src/vectorguard/shared/infrastructure/db/models.py" = ["RUF003"]
-"src/vectorguard/modules/announcements/application/announcements.py" = ["RUF002"]
+"src/vectorguard/modules/announcements/infrastructure/announcements.py" = ["RUF002"]
 "src/vectorguard/shared/application/widgets.py" = ["RUF001", "RUF002"]
 # shortcut: offline marketing render and preview scripts, not in the bot runtime, bound: PR2 moves them out of the package or types them
 "marketing/**" = ["S603", "S607", "ASYNC109", "ASYNC210", "ASYNC221", "ASYNC240", "ASYNC251", "T201", "E501", "S608"]
@@ -150,6 +150,27 @@ forbidden_modules = [
     "vectorguard.shared.presentation",
 ]
 
+# Application layers do not import infrastructure (features and shared), without exceptions.
+[[tool.importlinter.contracts]]
+name = "Application layers do not import infrastructure (features and shared), no exceptions"
+type = "forbidden"
+source_modules = [
+    "vectorguard.modules.*.application",
+    "vectorguard.shared.application",
+]
+forbidden_modules = [
+    "vectorguard.modules.*.infrastructure",
+    "vectorguard.shared.infrastructure",
+]
+ignore_imports = [
+    # temporary (first part): verification's application layer is split in the second PR
+    "vectorguard.modules.verification.application.verification -> vectorguard.shared.infrastructure.core.cache",
+    "vectorguard.modules.verification.application.verification -> vectorguard.shared.infrastructure.core.metrics",
+    "vectorguard.modules.verification.application.verification -> vectorguard.shared.infrastructure.core.registry",
+    "vectorguard.modules.verification.application.verification -> vectorguard.shared.infrastructure.db.models",
+    "vectorguard.modules.verification.application.verification -> vectorguard.shared.infrastructure.member_actions",
+]
+
 # Domain layers are pure: no application, presentation, infrastructure, shared, bot or api.
 [[tool.importlinter.contracts]]
 name = "Domain layers are pure: no application, presentation, infrastructure, bot or api imports"
@@ -215,13 +236,20 @@ modules = [
     "vectorguard.modules.verification",
 ]
 ignore_imports = [
+    # the panel uses the announcements limit rule (accepts_new); a named exception (announcements)
+    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.announcements.application.announcements",
+    # the health check (setup_health) is composed in its presentation; commands and membership run it
+    "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.setup_health.presentation.checks",
+    "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.setup_health.presentation.checks",
     # uses the allowlist feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.antiad.presentation.handlers -> vectorguard.modules.allowlist.application.allowlist",
     "vectorguard.modules.filters.presentation.handlers -> vectorguard.modules.allowlist.application.allowlist",
     "vectorguard.modules.locks.presentation.handlers -> vectorguard.modules.allowlist.application.allowlist",
     # uses the announcements feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.announcements.application.announcements",
-    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.announcements.application.announcements",
+    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.announcements.infrastructure.announcements",
+    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.announcements.presentation.add",
+    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.announcements.infrastructure.announcements",
+    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.announcements.presentation.add",
     # uses the antiad feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.antiad.infrastructure.antiad_cache",
     "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.antiad.infrastructure.antiad_cache",
@@ -235,11 +263,11 @@ ignore_imports = [
     "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.audit.infrastructure.audit",
     "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.audit.infrastructure.audit",
     # uses the clone feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.monetize.presentation.handlers -> vectorguard.modules.clone.application.clone",
+    "vectorguard.modules.monetize.presentation.handlers -> vectorguard.modules.clone.infrastructure.clone",
     # uses the federation feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.federation.application.federation",
-    "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.federation.application.federation",
-    "vectorguard.modules.verification.presentation.routes -> vectorguard.modules.federation.application.federation",
+    "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.federation.presentation.enforce",
+    "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.federation.presentation.enforce",
+    "vectorguard.modules.verification.presentation.routes -> vectorguard.modules.federation.presentation.enforce",
     # uses the filters feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.filters.application.blocklist",
     "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.filters.infrastructure.filter_cache",

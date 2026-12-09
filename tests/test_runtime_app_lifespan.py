@@ -99,8 +99,8 @@ def events(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setattr(runtime_app, "ops_port", lambda _s: None)
     monkeypatch.setattr(runtime_app, "stop_ops_server", stop_ops)
 
-    import vectorguard.modules.clone.application.clone as clone_mod
-    import vectorguard.shared.emoji as emoji_mod
+    import vectorguard.modules.clone.infrastructure.clone as clone_mod
+    import vectorguard.shared.infrastructure.emoji as emoji_mod
 
     monkeypatch.setattr(clone_mod, "load_clones", load_clones)
     monkeypatch.setattr(emoji_mod, "seed_emoji", seed)
