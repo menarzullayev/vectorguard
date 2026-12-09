@@ -1,8 +1,8 @@
-"""Characterization of the verification Telegram actions (approve, decline, webapp, unpin).
+"""Characterization of the verification Telegram actions (approve, decline, webapp, unpin, send).
 
-Written before the verification module is split into application, infrastructure and
-presentation: each branch (unknown bot, success, "already resolved" errors, other Telegram errors, other exceptions)
-is pinned so the move keeps the same behaviour.
+Written before the module is split into application, infrastructure and presentation. Each branch
+(unknown bot, success, "already resolved" errors, other Telegram errors, other exceptions)
+is pinned, so the move keeps the same behaviour.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 
-from vectorguard.modules.verification.application import verification as v
+from vectorguard.modules.verification.infrastructure import verification as v
 
 
 def _bot(**methods: AsyncMock) -> MagicMock:
