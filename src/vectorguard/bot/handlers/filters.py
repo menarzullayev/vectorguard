@@ -37,23 +37,23 @@ from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
 from vectorguard.modules.approval.application.approval import approved_cache
 from vectorguard.modules.fillings.application.fillings import apply_fillings, build_context
-from vectorguard.modules.tiers.application.tiers import at_limit
-from vectorguard.modules.verification.application.verification import (
-    ban_member,
-    kick_member,
-    restrict_member,
-)
-from vectorguard.services.blocklist import (
+from vectorguard.modules.filters.application.blocklist import (
     MODES,
     TEXT_MODES,
     BlockItem,
     text_matches,
 )
-from vectorguard.services.blocklist import (
+from vectorguard.modules.filters.application.blocklist import (
     match as block_match,
 )
-from vectorguard.services.blocklist import (
+from vectorguard.modules.filters.application.blocklist import (
     parse_add as block_parse,
+)
+from vectorguard.modules.tiers.application.tiers import at_limit
+from vectorguard.modules.verification.application.verification import (
+    ban_member,
+    kick_member,
+    restrict_member,
 )
 from vectorguard.services.filter_cache import filter_cache
 

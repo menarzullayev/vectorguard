@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.db.models import BlacklistWord, Group, KeywordFilter, Note
-from vectorguard.services.blocklist import BlockItem, compile_item
+from vectorguard.modules.filters.application.blocklist import BlockItem, compile_item
 
 
 class FilterConfig:

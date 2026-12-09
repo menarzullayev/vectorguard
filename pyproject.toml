@@ -63,7 +63,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 # shortcut: i18n translation strings long on purpose (E501); removed when the strings move to Fluent .ftl (PR3)
 "src/vectorguard/i18n/__init__.py" = ["RUF001", "RUF002", "RUF003", "E501"]
 # shortcut: spam pattern word lists contain look-alike characters on purpose, bound: data file review
-"src/vectorguard/services/blocklist.py" = ["RUF001", "RUF002", "RUF003"]
+"src/vectorguard/modules/filters/application/blocklist.py" = ["RUF001", "RUF002", "RUF003"]
 "src/vectorguard/modules/antiad/domain/antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_blocklist.py" = ["RUF001", "RUF002", "RUF003"]
