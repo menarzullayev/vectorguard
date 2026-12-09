@@ -8,9 +8,8 @@ welcome/rules/til/tarif/log/owner saqlanadi.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
-from vectorguard.shared.infrastructure.db.models import Group
+from dataclasses import asdict, dataclass
+from typing import Any
 
 LEVELS = ("soft", "medium", "strict")
 
@@ -113,29 +112,9 @@ PRESETS: dict[str, Preset] = {
 }
 
 
-def apply_preset(group: Group, level: str) -> None:
-    """Preset qiymatlarini Group obyektiga yozadi (commit chaqiruvchida).
-
-    ValueError — noma'lum level. Faqat himoya maydonlariga tegadi.
-    """
+def preset_values(level: str) -> dict[str, Any]:
+    """Preset maydonlari (Group ustunlari nomi -> qiymat). ValueError — noma'lum level."""
     p = PRESETS.get(level)
     if p is None:
         raise ValueError(f"unknown preset level: {level!r}")
-    group.clean_service = p.clean_service
-    group.clean_commands = p.clean_commands
-    group.filter_links = p.filter_links
-    group.admin_error = p.admin_error
-    group.anon_admin = p.anon_admin
-    group.antiraid_auto = p.antiraid_auto
-    group.captcha_mode = p.captcha_mode
-    group.warn_limit = p.warn_limit
-    group.warn_action = p.warn_action
-    group.warn_time_min = p.warn_time_min
-    group.flood_max = p.flood_max
-    group.flood_window = p.flood_window
-    group.flood_mute = p.flood_mute
-    group.flood_action = p.flood_action
-    group.antiad_enabled = p.antiad_enabled
-    group.antiad_action = p.antiad_action
-    group.antiad_threshold = p.antiad_threshold
-    group.antiad_grace_sec = p.antiad_grace_sec
+    return asdict(p)

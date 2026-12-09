@@ -99,7 +99,7 @@ async def deliver_welcome(
 
     # 8b. B2 - tasdiqlangan a'zoga Member Tag (huquq/limit buzilsa jimgina o'tadi)
     if group and group.verified_tag:
-        from vectorguard.shared.application.member_tags import tag_member
+        from vectorguard.shared.infrastructure.member_tags import tag_member
 
         await tag_member(bot_id, chat_id, user["id"], group.verified_tag)
 

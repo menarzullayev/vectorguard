@@ -3,7 +3,7 @@
 from unittest.mock import AsyncMock
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.shared.application.welcome import send_welcome
+from vectorguard.shared.presentation.welcome import send_welcome
 
 GID = -1009900
 

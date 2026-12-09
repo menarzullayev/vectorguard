@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import vectorguard.shared.infrastructure.core.registry as registry
-from vectorguard.shared.application import alerting
+from vectorguard.shared.infrastructure import alerting
 
 
 async def test_alert_sends_then_throttles(mock_bot) -> None:

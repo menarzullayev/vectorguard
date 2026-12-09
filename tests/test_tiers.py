@@ -8,7 +8,8 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.shared.application import tiers
-from vectorguard.shared.application.tiers import at_limit, effective_tier, limit_for
+from vectorguard.shared.application.tiers import effective_tier, limit_for
+from vectorguard.shared.presentation.tiers import at_limit
 from vectorguard.shared.infrastructure.db.models import Group, Lock
 
 # ── effective_tier ────────────────────────────────────────────────────────────
@@ -293,7 +294,7 @@ async def test_managed_bot_created_gated(session, mock_bot, monkeypatch):
 async def test_provision_clone_persists_and_registers(session, monkeypatch):
     from types import SimpleNamespace
 
-    from vectorguard.modules.clone.application import clone
+    from vectorguard.modules.clone.infrastructure import clone
     from vectorguard.shared.infrastructure.core import registry
     from vectorguard.shared.infrastructure.db.models import CloneBot
 
@@ -333,7 +334,7 @@ async def test_managed_bot_created_pending_when_webhook_fails(session, mock_bot,
 
 async def test_load_clones_skips_bad_token(session, monkeypatch):
     """Bitta buzuq token qolganlarini to'xtatmaydi (per-row izolyatsiya)."""
-    from vectorguard.modules.clone.application import clone
+    from vectorguard.modules.clone.infrastructure import clone
     from vectorguard.shared.infrastructure.core import registry
     from vectorguard.shared.infrastructure.db.models import CloneBot
 

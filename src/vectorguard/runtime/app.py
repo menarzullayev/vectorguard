@@ -135,7 +135,7 @@ def create_app() -> FastAPI:
 
         # White-label klon botlarni registry'ga yuklash (webhook quyidagi tsiklda)
         try:
-            from vectorguard.modules.clone.application.clone import load_clones
+            from vectorguard.modules.clone.infrastructure.clone import load_clones
 
             async with async_session_factory() as s:
                 await load_clones(s)

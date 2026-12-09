@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
 from vectorguard.i18n import t
-from vectorguard.modules.clone.application.clone import provision_clone
+from vectorguard.modules.clone.infrastructure.clone import provision_clone
 from vectorguard.modules.moderation.presentation.handlers import (
     _GROUP,
     _ensure_group,

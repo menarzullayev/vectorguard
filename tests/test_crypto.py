@@ -35,7 +35,7 @@ def test_encrypt_is_nondeterministic_but_decryptable():
 
 async def test_provision_clone_stores_encrypted(session: AsyncSession, monkeypatch):
     """provision_clone DB'ga SHIFRLANGAN token yozadi; registry esa plaintext oladi."""
-    from vectorguard.modules.clone.application import clone
+    from vectorguard.modules.clone.infrastructure import clone
     from vectorguard.shared.infrastructure.db.models import CloneBot
 
     monkeypatch.setattr(clone.registry, "register_bot", lambda t: AsyncMock(token=t))

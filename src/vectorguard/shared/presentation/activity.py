@@ -7,7 +7,8 @@ from typing import Any
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, Update, User
 
-from vectorguard.shared.application import activity
+from vectorguard.shared.domain.activity import REACH_KIND
+from vectorguard.shared.infrastructure import activity
 
 log = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ def classify(update: Update) -> tuple[User, str, int] | None:
         if m.chat.type in _GROUP:
             ents = list(m.entities or [])
             is_cmd = any(e.type == "bot_command" and e.offset == 0 for e in ents)
-            return m.from_user, "command" if is_cmd else activity.REACH_KIND, m.chat.id
+            return m.from_user, "command" if is_cmd else REACH_KIND, m.chat.id
         return None
     if (c := update.callback_query) is not None:
         chat = getattr(c.message, "chat", None)

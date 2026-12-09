@@ -32,7 +32,7 @@ from vectorguard.modules.verification.application.verification import (
     resolve_request,
     store_join_request,
 )
-from vectorguard.shared.application import activity
+from vectorguard.shared.infrastructure import activity
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.core.metrics import join_flow_total
@@ -182,7 +182,7 @@ async def cb_open_captcha(query: CallbackQuery, bot: Bot, session: AsyncSession)
         await query.answer(t("oc_passed", lang))
         join_flow_total.labels(stage="open_passed").inc()
         await activity.record(req.user_id, "verified", req.group_id)
-        from vectorguard.shared.application.welcome import deliver_welcome
+        from vectorguard.shared.presentation.welcome import deliver_welcome
 
         u = query.from_user
         await deliver_welcome(

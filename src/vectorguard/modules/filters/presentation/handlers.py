@@ -44,7 +44,7 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _notify_admins,
 )
 from vectorguard.shared.application.fillings import apply_fillings, build_context
-from vectorguard.shared.application.tiers import at_limit
+from vectorguard.shared.presentation.tiers import at_limit
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.db.models import BlacklistWord, Group, KeywordFilter, Note

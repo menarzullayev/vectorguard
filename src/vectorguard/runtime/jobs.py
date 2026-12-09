@@ -18,8 +18,8 @@ from vectorguard.modules.verification.application.verification import (
     purge_old_modlogs,
     timeout_sweep,
 )
-from vectorguard.shared.application import activity
-from vectorguard.shared.application.alerting import alert_admin
+from vectorguard.shared.infrastructure import activity
+from vectorguard.shared.infrastructure.alerting import alert_admin
 from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.core.limiter import TelegramSendLimiter
 from vectorguard.shared.infrastructure.core.metrics import active_users as active_users_g

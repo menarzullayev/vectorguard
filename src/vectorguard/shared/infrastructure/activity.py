@@ -11,38 +11,22 @@ Guruhdagi oddiy xabar (`seen`) — qamrov, MAU'ga kirmaydi.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from vectorguard.shared.domain.activity import ACTIVE_KINDS, REACH_KIND, today
 from vectorguard.shared.infrastructure.db.models import UserActivity
 
 log = logging.getLogger(__name__)
-
-ACTIVE_KINDS = (
-    "join",
-    "webapp",
-    "verified",
-    "command",
-    "button",
-    "private",
-    "inline",
-    "setup",
-    "guest",
-)
-REACH_KIND = "seen"
 
 # Kun ichida bir xil yozuvni qayta-qayta DB'ga yubormaslik uchun (guruh xabarlari ko'p).
 _cache_day: date | None = None
 _cache: set[tuple[int, str, int]] = set()
 _CACHE_MAX = 200_000
-
-
-def today() -> date:
-    return datetime.now(UTC).date()
 
 
 async def record(user_id: int, kind: str, group_id: int = 0) -> None:

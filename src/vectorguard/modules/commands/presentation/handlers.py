@@ -21,7 +21,8 @@ from vectorguard.config import settings
 from vectorguard.i18n import t
 from vectorguard.modules.setup_health.application import setup_health
 from vectorguard.modules.setup_health.presentation.checks import check_group
-from vectorguard.shared.application import activity, growth
+from vectorguard.shared.application import growth
+from vectorguard.shared.infrastructure import activity
 from vectorguard.shared.application.tiers import effective_tier
 from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX, Group

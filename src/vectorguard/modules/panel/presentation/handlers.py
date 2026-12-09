@@ -29,8 +29,10 @@ from vectorguard.modules.announcements.infrastructure.announcements import (
 from vectorguard.modules.announcements.presentation.add import add_announcement
 from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
 from vectorguard.modules.audit.infrastructure.audit import audit_admin
-from vectorguard.shared.application.member_tags import sanitize_tag, tag_member
-from vectorguard.shared.application.presets import PRESETS, apply_preset
+from vectorguard.shared.application.member_tags import sanitize_tag
+from vectorguard.shared.infrastructure.member_tags import tag_member
+from vectorguard.shared.application.presets import PRESETS
+from vectorguard.shared.presentation.presets import apply_preset
 from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.db.models import (
     RULES_TEXT_MAX,

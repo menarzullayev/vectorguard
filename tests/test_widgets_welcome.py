@@ -20,7 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.modules.dashboard.presentation import widget_query
-from vectorguard.shared.application import welcome as wlc
+from vectorguard.shared.presentation import welcome as wlc
 from vectorguard.shared.application import widgets
 from vectorguard.shared.application.presets import PRESETS
 from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog
@@ -155,7 +155,7 @@ async def test_verified_tag_is_applied_to_the_new_member(
     tag = AsyncMock(return_value=True)
     monkeypatch.setattr(wlc, "send_welcome", send)
     monkeypatch.setattr(wlc, "branding_enabled", lambda g: False)
-    import vectorguard.shared.application.member_tags as member_tags
+    import vectorguard.shared.infrastructure.member_tags as member_tags
 
     monkeypatch.setattr(member_tags, "tag_member", tag)
     await wlc.deliver_welcome(1, GID, dict(MEMBER), group)

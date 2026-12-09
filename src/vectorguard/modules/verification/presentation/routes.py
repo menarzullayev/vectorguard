@@ -26,8 +26,8 @@ from vectorguard.modules.verification.application.verification import (
     resolve_request,
     validate_init_data,
 )
-from vectorguard.shared.application import activity
-from vectorguard.shared.application.welcome import deliver_welcome
+from vectorguard.shared.infrastructure import activity
+from vectorguard.shared.presentation.welcome import deliver_welcome
 from vectorguard.shared.infrastructure.core.metrics import (
     join_requests_total,
     slide_ms,
