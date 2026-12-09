@@ -314,7 +314,7 @@ def _state_json(state: dict[str, object]) -> str:
 async def _build_state(
     session: AsyncSession, group: Group, bot: Bot, uid: int
 ) -> dict[str, object]:
-    from vectorguard.services.analytics import extended_stats
+    from vectorguard.shared.application.analytics import extended_stats
 
     stats = await extended_stats(session, group_id=group.id)
     daily = await _daily_7d(session, group.id)
