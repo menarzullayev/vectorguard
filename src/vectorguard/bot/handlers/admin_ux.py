@@ -31,7 +31,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.bot import privacy_content as pc
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.bot.data_export import build_export
-from vectorguard.bot.emoji import icon as _emoji_icon
 from vectorguard.bot.handlers.filters import filter_cache
 from vectorguard.bot.handlers.locks import LOCK_TYPES, lock_cache
 from vectorguard.bot.handlers.moderation import (
@@ -65,6 +64,7 @@ from vectorguard.services.blocklist import MODES as BL_MODES
 from vectorguard.services.blocklist import TEXT_MODES
 from vectorguard.services.tiers import effective_tier, limit_for
 from vectorguard.services.user_lang import resolve_lang
+from vectorguard.shared.emoji import icon as _emoji_icon
 
 log = logging.getLogger(__name__)
 router = Router(name="admin_ux")
@@ -618,7 +618,7 @@ def _privacy_menu_kb(lang: str) -> InlineKeyboardMarkup:
 
 
 def _privacy_menu_text(lang: str) -> str:
-    from vectorguard.bot.emoji import ce
+    from vectorguard.shared.emoji import ce
 
     return f"{ce('shield')} <b>{pc.ui(lang, 'menu_title')}</b>\n\n{pc.section(lang, 'intro')}"
 
@@ -631,7 +631,7 @@ async def _send_policy(target: Message, bot: Bot, lang: str) -> None:
     2) Telegraph Instant View link-post;
     3) bo'laklarga bo'lingan matn.
     """
-    from vectorguard.bot.emoji import ce
+    from vectorguard.shared.emoji import ce
 
     # 1) native rich message
     try:
@@ -710,7 +710,7 @@ async def cmd_privacy(msg: Message, session: AsyncSession) -> None:
             .select_from(Warn)
             .where(Warn.group_id == msg.chat.id, Warn.user_id == uid, Warn.active.is_(True))
         )
-        from vectorguard.bot.emoji import ce
+        from vectorguard.shared.emoji import ce
 
         approved = uid in await approved_cache.get(session, msg.chat.id)
         await msg.answer(

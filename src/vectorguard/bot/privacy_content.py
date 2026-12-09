@@ -10,8 +10,8 @@ import json
 import pathlib
 from typing import Any
 
-from vectorguard.bot.emoji import ce
 from vectorguard.i18n import normalize_lang
+from vectorguard.shared.emoji import ce
 
 _DATA_FILE = pathlib.Path(__file__).parent.parent / "data" / "privacy_policy.json"
 _TG_FILE = pathlib.Path(__file__).parent.parent / "data" / "policy_telegraph.json"

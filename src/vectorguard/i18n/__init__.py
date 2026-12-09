@@ -2,7 +2,7 @@
 
 Telegram `language_code` (masalan 'ru', 'en-US') → til kodi → matn.
 Matnlardagi emoji'lar {placeholder} sifatida — t() ularni custom emoji (yoki
-oddiy fallback) bilan to'ldiradi. Emoji nomlari: vectorguard.bot.emoji.CUSTOM_EMOJI.
+oddiy fallback) bilan to'ldiradi. Emoji nomlari: vectorguard.shared.emoji.CUSTOM_EMOJI.
 """
 
 from __future__ import annotations
@@ -2510,7 +2510,7 @@ def normalize_lang(language_code: str | None) -> str:
 
 
 def t(key: str, language_code: str | None = None, **kwargs: object) -> str:
-    from vectorguard.bot.emoji import emoji_map
+    from vectorguard.shared.emoji import emoji_map
 
     lang = normalize_lang(language_code)
     table = _MESSAGES.get(key, {})

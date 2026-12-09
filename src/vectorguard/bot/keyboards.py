@@ -12,10 +12,10 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from vectorguard.bot.emoji import icon as _icon
 from vectorguard.config import settings
 from vectorguard.db.models import Announcement
 from vectorguard.i18n import t
+from vectorguard.shared.emoji import icon as _icon
 
 
 def antiad_keyboard(ad_msg_id: int, language_code: str | None) -> InlineKeyboardMarkup:

@@ -104,8 +104,8 @@ async def deliver_welcome(
 ) -> None:
     """Tasdiqlangan a'zoga welcome (fillings, media, clean_welcome, brending) + member tag."""
     if group and (group.welcome_message or group.welcome_media_id):
-        from vectorguard.bot.emoji import ce
         from vectorguard.services.fillings import apply_fillings, build_context, has_greeting
+        from vectorguard.shared.emoji import ce
 
         raw = group.welcome_message or ""
         count = None

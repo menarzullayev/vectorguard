@@ -20,7 +20,6 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.emoji import ce
 from vectorguard.bot.ephemeral import reply_private
 from vectorguard.bot.rich import esc, reply_rich, table, tg_time
 from vectorguard.config import settings
@@ -41,6 +40,7 @@ from vectorguard.services.verification import (
     unpin_all,
     unpin_message,
 )
+from vectorguard.shared.emoji import ce
 
 log = logging.getLogger(__name__)
 router = Router(name="moderation")

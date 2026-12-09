@@ -7,11 +7,11 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot import emoji
-from vectorguard.bot.emoji import DEFAULT_SLOTS, ce, icon, seed_emoji, set_slot
 from vectorguard.bot.handlers.emoji_admin import _is_root
 from vectorguard.config import settings
 from vectorguard.db.models import EmojiPackItem, EmojiSlot
+from vectorguard.shared import emoji
+from vectorguard.shared.emoji import DEFAULT_SLOTS, ce, icon, seed_emoji, set_slot
 
 
 @pytest.fixture(autouse=True)
