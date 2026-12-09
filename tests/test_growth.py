@@ -181,7 +181,7 @@ async def test_antiad_enforced_text_carries_branding():
 def test_webapp_url_carries_add_link():
     from aiogram.types import ChatJoinRequest
 
-    from vectorguard.bot.handlers.join_request import _webapp_url
+    from vectorguard.modules.join_request.presentation.handlers import _webapp_url
 
     ev = ChatJoinRequest.model_construct(chat=Chat(id=-1, type="supergroup", title="G"))
     url = _webapp_url(ev, 1, "n", "math", 5, "2+3", growth.add_to_group_url("vg", "verify"))
