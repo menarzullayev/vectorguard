@@ -561,7 +561,7 @@ async def get_group_stats(session: AsyncSession, group_id: int) -> dict[str, int
 
 async def timeout_sweep(session: AsyncSession) -> int:
     """Guruh timeout'idan (effective_timeout_min) oshgan pending so'rovlarni rad etadi."""
-    from vectorguard.services.tiers import as_utc
+    from vectorguard.modules.tiers.application.tiers import as_utc
 
     now = datetime.now(UTC)
     rows = (

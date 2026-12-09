@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.db.models import Group, User, UserActivity
-from vectorguard.services.tiers import as_utc
+from vectorguard.modules.tiers.application.tiers import as_utc
 from vectorguard.shared.admin_rights import ADMIN_RIGHTS
 
 log = logging.getLogger(__name__)
@@ -52,7 +52,7 @@ def referral_ref(user_id: int) -> str:
 
 def branding_enabled(group: Group | None) -> bool:
     """ "@bot himoyasida" yozuvi: faqat amaldagi Premium o'chira oladi (muddati tugasa qaytadi)."""
-    from vectorguard.services.tiers import effective_tier
+    from vectorguard.modules.tiers.application.tiers import effective_tier
 
     if group is None or group.show_branding:
         return True

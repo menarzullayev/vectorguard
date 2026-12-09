@@ -45,11 +45,11 @@ from vectorguard.modules.announcements.application.announcements import (
     toggle_announcement,
 )
 from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
+from vectorguard.modules.audit.application.audit import audit_admin
 from vectorguard.modules.member_tags.application.member_tags import sanitize_tag, tag_member
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 from vectorguard.modules.verification.application.verification import ban_member, unban_member
 from vectorguard.services.analytics import extended_stats
-from vectorguard.services.audit import audit_admin
 from vectorguard.services.presets import PRESETS, apply_preset
 
 log = logging.getLogger(__name__)

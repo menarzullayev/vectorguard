@@ -17,9 +17,9 @@ from sqlalchemy import select
 
 from vectorguard.core.registry import all_bots
 from vectorguard.db import Group, async_session_factory
+from vectorguard.modules.audit.application.audit import audit_admin
 from vectorguard.modules.verification.application.verification import validate_init_data
 from vectorguard.services.analytics import extended_stats
-from vectorguard.services.audit import audit_admin
 
 router = APIRouter()
 log = logging.getLogger(__name__)

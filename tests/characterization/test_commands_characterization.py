@@ -208,7 +208,7 @@ async def test_help_category_without_message_only_acks(session: AsyncSession) ->
 
 
 async def test_start_premium_and_clone_info_texts(session: AsyncSession) -> None:
-    from vectorguard.services.tiers import STAR_PRICES
+    from vectorguard.modules.tiers.application.tiers import STAR_PRICES
 
     message = MagicMock(spec=Message)
     message.answer = AsyncMock()
@@ -305,7 +305,7 @@ async def test_branding_admin_unknown_group_refused(session: AsyncSession) -> No
 
 
 async def test_branding_off_is_premium_only_for_free_group(session: AsyncSession) -> None:
-    from vectorguard.services.tiers import effective_tier
+    from vectorguard.modules.tiers.application.tiers import effective_tier
 
     g = await _add_group(session)
     assert effective_tier(g) != "premium"

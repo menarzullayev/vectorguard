@@ -476,9 +476,9 @@ async def _setup_reminder_job() -> None:
     bir eslatma."""
     from datetime import UTC, datetime, timedelta
 
+    from vectorguard.modules.tiers.application.tiers import as_utc
     from vectorguard.services.growth import add_to_group_url
     from vectorguard.services.setup_health import check_group, has_critical, render
-    from vectorguard.services.tiers import as_utc
 
     now = datetime.now(UTC)
     async with async_session_factory() as session:

@@ -29,6 +29,7 @@ from vectorguard.bot.antiflood import admin_cache
 from vectorguard.core.metrics import join_flow_total
 from vectorguard.db.models import Group, JoinRequest
 from vectorguard.i18n import normalize_lang, t
+from vectorguard.modules.approval.application.approval import approved_cache
 from vectorguard.modules.verification.application.verification import (
     effective_timeout_min,
     kick_member,
@@ -38,7 +39,6 @@ from vectorguard.modules.verification.application.verification import (
     store_join_request,
 )
 from vectorguard.services import activity
-from vectorguard.services.approval import approved_cache
 
 log = logging.getLogger(__name__)
 router = Router(name="open_captcha")
