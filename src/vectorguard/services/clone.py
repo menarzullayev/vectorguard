@@ -8,12 +8,12 @@ saqlanadi → restart'da load_clones qayta ro'yxatga oladi.
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Callable
 
 from aiogram import Bot
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.menu import setup_commands
 from vectorguard.config import settings
 from vectorguard.core import registry
 from vectorguard.core.crypto import decrypt_secret, encrypt_secret
@@ -22,7 +22,7 @@ from vectorguard.db.models import CloneBot
 log = logging.getLogger(__name__)
 
 
-async def _activate(bot: Bot) -> bool:
+async def _activate(bot: Bot, set_menu: Callable[[Bot], Awaitable[None]] | None = None) -> bool:
     """Klon uchun webhook + buyruq menyusini o'rnatadi.
 
     Qaytaradi: webhook MUVAFFAQIYATLI o'rnatildimi (True). set_webhook fail bo'lsa
@@ -43,15 +43,21 @@ async def _activate(bot: Bot) -> bool:
         except Exception:
             log.error("clone webhook.setup failed bot_id=%s", bot.id, exc_info=True)
             ok = False
-    try:
-        await setup_commands(bot)  # non-fatal — menyu bo'lmasa ham bot ishlaydi
-    except Exception:
-        log.warning("clone setup_commands failed bot_id=%s", bot.id, exc_info=True)
+    if set_menu is not None:  # presentation (buyruq menyusi) chaqiruvchidan keladi
+        try:
+            await set_menu(bot)  # non-fatal — menyu bo'lmasa ham bot ishlaydi
+        except Exception:
+            log.warning("clone setup_commands failed bot_id=%s", bot.id, exc_info=True)
     return ok
 
 
 async def provision_clone(
-    session: AsyncSession, token: str, owner_user_id: int, username: str | None = None
+    session: AsyncSession,
+    token: str,
+    owner_user_id: int,
+    username: str | None = None,
+    *,
+    set_menu: Callable[[Bot], Awaitable[None]] | None = None,
 ) -> tuple[Bot, bool]:
     """Managed bot tokenidan klon yaratadi: DB → registry → webhook + menyu.
 
@@ -74,7 +80,7 @@ async def provision_clone(
         row.token, row.owner_user_id, row.username = enc, owner_user_id, username
     await session.commit()  # avval DB (yetim registry oldini)
     bot = registry.register_bot(token)  # so'ng registry (token rotation'ni ham hal qiladi)
-    activated = await _activate(bot)
+    activated = await _activate(bot, set_menu)
     log.info("clone provisioned bot_id=%s owner=%s activated=%s", bot_id, owner_user_id, activated)
     return bot, activated
 
