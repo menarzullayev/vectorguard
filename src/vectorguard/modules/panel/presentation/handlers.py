@@ -19,13 +19,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import SUPPORTED, t
-from vectorguard.modules.announcements.application.announcements import (
-    add_announcement,
+from vectorguard.modules.announcements.application.announcements import accepts_new
+from vectorguard.modules.announcements.infrastructure.announcements import (
     count_announcements,
     list_announcements,
     remove_announcement,
     toggle_announcement,
 )
+from vectorguard.modules.announcements.presentation.add import add_announcement
 from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
 from vectorguard.modules.audit.infrastructure.audit import audit_admin
 from vectorguard.shared.application.member_tags import sanitize_tag, tag_member
@@ -633,7 +634,7 @@ async def cb_ann_list(query: CallbackQuery, session: AsyncSession) -> None:
 async def cb_ann_add(query: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
     group_id = int(_cb_data(query).split(":", 1)[1])
     lang = await _lang(query, session)
-    if await count_announcements(session, group_id) >= 10:
+    if not accepts_new(await count_announcements(session, group_id)):
         await query.answer(t("ann_limit", lang), show_alert=True)
         return
     await state.set_state(AnnFSM.text)

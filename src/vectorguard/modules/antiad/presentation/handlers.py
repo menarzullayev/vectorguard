@@ -39,11 +39,8 @@ from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.modules.allowlist.application.allowlist import (
-    allowed_channel_cache,
-    is_allowed_origin,
-    origin_channel_id,
-)
+from vectorguard.modules.allowlist.application.allowlist import origin_channel_id
+from vectorguard.shared.infrastructure.allowlist import allowed_channel_cache, is_allowed_origin
 from vectorguard.modules.antiad.domain import antiad as engine
 from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
 from vectorguard.modules.moderation.presentation.handlers import (
@@ -338,7 +335,7 @@ async def antiad_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
         raise SkipHandler
 
     # Oq ro'yxatdagi kanaldan (nomidan post yoki forward) → hech qachon reklama emas.
-    if await is_allowed_origin(session, msg):
+    if await is_allowed_origin(session, msg.chat.id, origin_channel_id(msg)):
         raise SkipHandler
 
     cfg = await antiad_cache.get(session, msg.chat.id)

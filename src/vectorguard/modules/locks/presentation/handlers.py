@@ -22,7 +22,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
+from vectorguard.modules.allowlist.application.allowlist import origin_channel_id
+from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.modules.moderation.presentation.handlers import (
     _apply_warn,
     _ensure_group,
@@ -357,7 +358,7 @@ async def lock_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     if msg.from_user is None or msg.from_user.is_bot:
         raise SkipHandler
     # Oq ro'yxatdagi kanaldan forward → qulf enforcement'idan ozod.
-    if await is_allowed_origin(session, msg):
+    if await is_allowed_origin(session, msg.chat.id, origin_channel_id(msg)):
         raise SkipHandler
     locks, action = await lock_cache.get(session, msg.chat.id)
     if not locks:

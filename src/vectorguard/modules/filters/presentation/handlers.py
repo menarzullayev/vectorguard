@@ -23,7 +23,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
+from vectorguard.modules.allowlist.application.allowlist import origin_channel_id
+from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.modules.filters.application.blocklist import (
     MODES,
     TEXT_MODES,
@@ -111,7 +112,7 @@ async def scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
         raise SkipHandler
     text = msg.text or msg.caption or ""
     # Oq ro'yxatdagi kanaldan (post/forward) → link/forward filtridan ozod.
-    if await is_allowed_origin(session, msg):
+    if await is_allowed_origin(session, msg.chat.id, origin_channel_id(msg)):
         raise SkipHandler
     cfg = await filter_cache.get(session, msg.chat.id)
 

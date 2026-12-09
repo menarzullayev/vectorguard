@@ -141,11 +141,8 @@ async def _setup_reminder_job() -> None:
     bir eslatma."""
     from datetime import UTC, datetime, timedelta
 
-    from vectorguard.modules.setup_health.application.setup_health import (
-        check_group,
-        has_critical,
-        render,
-    )
+    from vectorguard.modules.setup_health.application.setup_health import has_critical, render
+    from vectorguard.modules.setup_health.presentation.checks import check_group
     from vectorguard.shared.application.growth import add_to_group_url
     from vectorguard.shared.application.tiers import as_utc
 
@@ -235,16 +232,16 @@ async def _digest_loop() -> None:
 
 async def _announce_loop() -> None:
     """Jadvalli e'lonlar — muddati kelganlarini guruhga yuboradi (har ~60s)."""
-    from vectorguard.modules.announcements.application.announcements import (
-        due_announcements,
-        reschedule,
-    )
+    from datetime import UTC, datetime
+
+    from vectorguard.modules.announcements.application.announcements import next_run
+    from vectorguard.modules.announcements.infrastructure.announcements import due_announcements
 
     while True:
         await asyncio.sleep(60)
         try:
             async with async_session_factory() as session:
-                due = await due_announcements(session)
+                due = await due_announcements(session, datetime.now(UTC))
                 for a in due:
                     for bot in all_bots():
                         try:
@@ -256,7 +253,7 @@ async def _announce_loop() -> None:
                         except Exception:
                             log.debug("announce send failed group=%s", a.group_id, exc_info=True)
                             continue
-                    reschedule(a)
+                    a.next_run_at = next_run(a.interval_hours)
                 if due:
                     await session.commit()
         except Exception:

@@ -16,11 +16,11 @@ from aiogram.types import CallbackQuery, Chat, Message, User
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.modules.announcements.application.announcements import (
-    add_announcement,
+from vectorguard.modules.announcements.infrastructure.announcements import (
     count_announcements,
     list_announcements,
 )
+from vectorguard.modules.announcements.presentation.add import add_announcement
 from vectorguard.modules.panel.presentation import handlers as panel
 from vectorguard.modules.panel.presentation.handlers import AnnFSM, MemberFSM
 from vectorguard.shared.application.presets import PRESETS

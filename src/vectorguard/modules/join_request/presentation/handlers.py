@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.config import settings
 from vectorguard.i18n import normalize_lang, t
 from vectorguard.modules.antiraid.application.antiraid import antiraid
-from vectorguard.modules.federation.application.federation import enforce_check
+from vectorguard.modules.federation.presentation.enforce import enforce_check
 from vectorguard.modules.verification.application.verification import (
     decline_join,
     effective_timeout_min,

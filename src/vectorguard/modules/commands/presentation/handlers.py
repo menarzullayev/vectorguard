@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.config import settings
 from vectorguard.i18n import t
 from vectorguard.modules.setup_health.application import setup_health
+from vectorguard.modules.setup_health.presentation.checks import check_group
 from vectorguard.shared.application import activity, growth
 from vectorguard.shared.application.tiers import effective_tier
 from vectorguard.shared.infrastructure.analytics import extended_stats
@@ -332,7 +333,7 @@ async def cmd_health(msg: Message, bot: Bot, session: AsyncSession) -> None:
     if not await _is_admin(msg):
         await reply_private(msg, t("only_admin", lang))
         return
-    checks = await setup_health.check_group(bot, msg.chat.id, session)
+    checks = await check_group(bot, msg.chat.id, session)
     me = await bot.me()
     text = setup_health.render(
         checks, lang, msg.chat.title or "", growth.add_to_group_url(me.username or "", "fix")

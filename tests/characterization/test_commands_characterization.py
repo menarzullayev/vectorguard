@@ -346,7 +346,7 @@ async def test_health_admin_gets_rendered_checks(
 ) -> None:
     from vectorguard.modules.setup_health.application import setup_health
 
-    monkeypatch.setattr(setup_health, "check_group", AsyncMock(return_value=["c"]))
+    monkeypatch.setattr(commands, "check_group", AsyncMock(return_value=["c"]))
     render = MagicMock(return_value="HEALTH-TEXT")
     monkeypatch.setattr(setup_health, "render", render)
     bot = _bot_mock("vg_bot")

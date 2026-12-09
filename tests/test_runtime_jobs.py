@@ -238,7 +238,9 @@ async def test_setup_reminder_sends_once_per_72_hours(monkeypatch: pytest.Monkey
     async def check_group(_bot: Any, _gid: int) -> list[str]:
         return ["critical"]
 
-    monkeypatch.setattr(setup_health, "check_group", check_group)
+    from vectorguard.modules.setup_health.presentation import checks as setup_checks
+
+    monkeypatch.setattr(setup_checks, "check_group", check_group)
     monkeypatch.setattr(setup_health, "has_critical", lambda checks: bool(checks))
     monkeypatch.setattr(setup_health, "render", lambda *_a, **_k: "render")
     sent: list[tuple[int, str]] = []
@@ -316,19 +318,17 @@ async def test_digest_loop_alerts_when_the_pass_fails(monkeypatch: pytest.Monkey
 async def test_announce_loop_sends_due_announcement_and_reschedules(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    due = SimpleNamespace(group_id=-400, text="Hello")
+    due = SimpleNamespace(group_id=-400, text="Hello", interval_hours=2, next_run_at=None)
     _use_session(monkeypatch, _Session())
     bot = _Bot()
     monkeypatch.setattr(jobs, "all_bots", lambda: [bot])
 
-    from vectorguard.modules.announcements.application import announcements
+    from vectorguard.modules.announcements.infrastructure import announcements
 
-    async def due_announcements(_s: Any) -> list[Any]:
+    async def due_announcements(_s: Any, _now: Any) -> list[Any]:
         return [due]
 
-    rescheduled: list[Any] = []
     monkeypatch.setattr(announcements, "due_announcements", due_announcements)
-    monkeypatch.setattr(announcements, "reschedule", rescheduled.append)
 
     class _Limiter:
         def slot(self, _gid: int) -> _Slot:
@@ -348,7 +348,7 @@ async def test_announce_loop_sends_due_announcement_and_reschedules(
         await jobs._announce_loop()
 
     assert bot.sent == [(-400, "Hello")]
-    assert rescheduled == [due]
+    assert due.next_run_at > datetime.now(UTC)
 
 
 async def test_announce_loop_tries_next_bot_when_send_fails(
@@ -359,13 +359,12 @@ async def test_announce_loop_tries_next_bot_when_send_fails(
     failing, working = _Bot(fail_send=True), _Bot()
     monkeypatch.setattr(jobs, "all_bots", lambda: [failing, working])
 
-    from vectorguard.modules.announcements.application import announcements
+    from vectorguard.modules.announcements.infrastructure import announcements
 
-    async def due_announcements(_s: Any) -> list[Any]:
+    async def due_announcements(_s: Any, _now: Any) -> list[Any]:
         return [due]
 
     monkeypatch.setattr(announcements, "due_announcements", due_announcements)
-    monkeypatch.setattr(announcements, "reschedule", lambda _a: None)
 
     class _Slot:
         async def __aenter__(self) -> None:

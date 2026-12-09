@@ -1,24 +1,19 @@
 """Guruh sozlamasi tekshiruvi (qaror G2-B): bot jim ishlamay qoladigan holatlarni topadi.
 
 Begona guruhlardagi churn'ning asosiy sabablari: bot oddiy a'zo sifatida qo'shilgan (huquqsiz)
-yoki kerakli admin huquqi yo'q. /health, bot qo'shilgandagi DM va eslatma job shu yerdan oladi.
+yoki kerakli admin huquqi yo'q. Qoidalar shu yerda (pure); o'qish: infrastructure; birlashtirish: presentation/checks.py.
 """
 
 from __future__ import annotations
 
 import html
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
-
-from aiogram import Bot
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.shared.infrastructure.db.models import JoinRequest
 
 # Kritik huquqlar: ularsiz asosiy himoya ishlamaydi.
-_RIGHTS = (
+RIGHTS = (
     ("can_restrict_members", "chk_restrict"),  # captcha davomida mute, flood
     ("can_delete_messages", "chk_delete"),  # antiad, filtrlar, locks
     ("can_invite_users", "chk_invite"),  # join so'rovlarni approve/decline
@@ -32,26 +27,18 @@ class Check:
     critical: bool = True
 
 
-async def check_group(bot: Bot, chat_id: int, session: AsyncSession | None = None) -> list[Check]:
-    member = await bot.get_chat_member(chat_id, bot.id)
-    is_admin = member.status in ("administrator", "creator")
+def build_checks(status: str, flags: Mapping[str, bool]) -> list[Check]:
+    """status — bot a'zolik holati; flags — RIGHTS attributlari (attr -> bool)."""
+    is_admin = status in ("administrator", "creator")
     checks = [Check("chk_admin", is_admin)]
-    for attr, key in _RIGHTS:
-        checks.append(Check(key, is_admin and bool(getattr(member, attr, False))))
-    if session is not None:
-        # Guard tayinlanmagan: so'rovlar query_id'siz (DM fallback) kelyapti — tavsiya, kritik emas.
-        since = datetime.now(UTC) - timedelta(days=7)
-        dm = await session.scalar(
-            select(func.count())
-            .select_from(JoinRequest)
-            .where(
-                JoinRequest.group_id == chat_id,
-                JoinRequest.source == "dm",
-                JoinRequest.created_at >= since,
-            )
-        )
-        checks.append(Check("chk_guard", not dm, critical=False))
+    for attr, key in RIGHTS:
+        checks.append(Check(key, is_admin and bool(flags.get(attr, False))))
     return checks
+
+
+def guard_check(dm_joins: int) -> Check:
+    """Guard tayinlanmagan: so'rovlar query_id'siz (DM fallback) kelyapti — tavsiya, kritik emas."""
+    return Check("chk_guard", not dm_joins, critical=False)
 
 
 def has_critical(checks: list[Check]) -> bool:

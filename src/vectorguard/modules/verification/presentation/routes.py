@@ -17,7 +17,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from vectorguard.config import settings
-from vectorguard.modules.federation.application.federation import enforce_check
+from vectorguard.modules.federation.presentation.enforce import enforce_check
 from vectorguard.modules.verification.application.verification import (
     approve_join,
     decline_join,
