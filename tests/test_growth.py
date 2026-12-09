@@ -169,7 +169,7 @@ def test_branding_html_has_ref_link():
 async def test_antiad_enforced_text_carries_branding():
     from types import SimpleNamespace
 
-    from vectorguard.bot.handlers.antiad import _enforced_text
+    from vectorguard.modules.antiad.presentation.handlers import _enforced_text
 
     bot = AsyncMock()
     bot.me = AsyncMock(return_value=SimpleNamespace(username="joinentrybot"))

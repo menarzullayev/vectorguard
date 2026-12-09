@@ -30,7 +30,6 @@ from vectorguard.bot.antiflood import AntiFloodMiddleware
 from vectorguard.bot.cleancmd import CleanCommandMiddleware
 from vectorguard.bot.handlers import (
     admin_ux,
-    antiad,
     commands,
     connections,
     emoji_admin,
@@ -60,6 +59,7 @@ from vectorguard.core.registry import all_bots, build_bots, close_bots, get_bot
 from vectorguard.db import Group, async_session_factory
 from vectorguard.db.migrate import upgrade_to_head
 from vectorguard.i18n import t
+from vectorguard.modules.antiad.presentation import handlers as antiad
 from vectorguard.modules.federation.presentation import handlers as federation
 from vectorguard.modules.verification.application.verification import (
     purge_old_modlogs,

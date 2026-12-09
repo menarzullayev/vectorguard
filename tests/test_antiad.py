@@ -21,7 +21,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.bot.handlers.antiad import (
+from vectorguard.db.models import Group, JoinRequest, ModLog, SpamSample, Warn
+from vectorguard.modules.antiad.domain import antiad as engine
+from vectorguard.modules.antiad.presentation.handlers import (
     _ad_ctx,
     _add_sample,
     _grace_task,
@@ -31,8 +33,6 @@ from vectorguard.bot.handlers.antiad import (
     antiad_cache,
     antiad_scan,
 )
-from vectorguard.db.models import Group, JoinRequest, ModLog, SpamSample, Warn
-from vectorguard.modules.antiad.domain import antiad as engine
 
 # ── Haqiqiy namunalar (foydalanuvchi bergan) ─────────────────────────────────
 
@@ -365,7 +365,9 @@ async def test_scan_warns_on_ad(session: AsyncSession, monkeypatch: pytest.Monke
         tasks.append(task)
         return task
 
-    monkeypatch.setattr("vectorguard.bot.handlers.antiad.asyncio.create_task", _fake_create_task)
+    monkeypatch.setattr(
+        "vectorguard.modules.antiad.presentation.handlers.asyncio.create_task", _fake_create_task
+    )
     msg = _m(text=AD_SERVICE)
     bot.send_message = AsyncMock(return_value=_m(message_id=0, ephemeral_message_id=9))
 
@@ -391,7 +393,9 @@ async def test_scan_falls_back_to_public_warning(session: AsyncSession, monkeypa
         task.add_done_callback = lambda cb: None
         return task
 
-    monkeypatch.setattr("vectorguard.bot.handlers.antiad.asyncio.create_task", _fake_create_task)
+    monkeypatch.setattr(
+        "vectorguard.modules.antiad.presentation.handlers.asyncio.create_task", _fake_create_task
+    )
     bot.send_message = AsyncMock(
         side_effect=[Exception("no ephemeral"), Exception("no ephemeral"), _m(message_id=2)]
     )
@@ -479,10 +483,10 @@ async def test_grace_forgives_when_user_deleted(session: AsyncSession, monkeypat
     """Foydalanuvchi o'zi o'chirgan → jazo YO'Q, warn yozilmaydi."""
     await _enable(session)
     monkeypatch.setattr(
-        "vectorguard.bot.handlers.antiad.async_session_factory",
+        "vectorguard.modules.antiad.presentation.handlers.async_session_factory",
         lambda: _ctx(session),
     )
-    monkeypatch.setattr("vectorguard.bot.handlers.antiad._FORGIVEN_TTL", 0)
+    monkeypatch.setattr("vectorguard.modules.antiad.presentation.handlers._FORGIVEN_TTL", 0)
     bot = AsyncMock()
     bot.set_message_reaction = AsyncMock(
         side_effect=_bad_request("Bad Request: MESSAGE_ID_INVALID")
@@ -501,7 +505,7 @@ async def test_grace_enforces_when_message_stays(session: AsyncSession, monkeypa
     """Xabar qolgan → o'chiriladi + warn beriladi."""
     await _enable(session)
     monkeypatch.setattr(
-        "vectorguard.bot.handlers.antiad.async_session_factory",
+        "vectorguard.modules.antiad.presentation.handlers.async_session_factory",
         lambda: _ctx(session),
     )
     bot = AsyncMock()
@@ -523,7 +527,7 @@ async def test_grace_ephemeral_enforce_posts_public_undo(session: AsyncSession, 
 
     await _enable(session)
     monkeypatch.setattr(
-        "vectorguard.bot.handlers.antiad.async_session_factory",
+        "vectorguard.modules.antiad.presentation.handlers.async_session_factory",
         lambda: _ctx(session),
     )
     bot = AsyncMock()
@@ -544,7 +548,7 @@ async def test_grace_failsafe_does_not_punish(session: AsyncSession, monkeypatch
     """Probe aniqlay olmadi → hech kim jazolanmaydi (fail-safe)."""
     await _enable(session)
     monkeypatch.setattr(
-        "vectorguard.bot.handlers.antiad.async_session_factory",
+        "vectorguard.modules.antiad.presentation.handlers.async_session_factory",
         lambda: _ctx(session),
     )
     bot = AsyncMock()
@@ -660,7 +664,7 @@ def _mkctx(text: str = AD_SERVICE, uid: int = 7) -> object:
 
     (Yuqoridagi `_ctx` KLASSI bilan chalkashtirmang — u sessiya kontekst-menejeri.)
     """
-    from vectorguard.bot.handlers.antiad import _AdCtx
+    from vectorguard.modules.antiad.presentation.handlers import _AdCtx
 
     c = _AdCtx(text, uid, "Spammer")
     _ad_ctx[(-1, 42)] = c  # (chat_id, reklama xabari id)
@@ -669,7 +673,7 @@ def _mkctx(text: str = AD_SERVICE, uid: int = 7) -> object:
 
 async def test_cb_non_admin_blocked(session: AsyncSession):
     """Admin BO'LMAGAN foydalanuvchi tugmani bosa olmaydi — hech nima o'zgarmaydi."""
-    from vectorguard.bot.handlers.antiad import _ad_ctx, cb_ad_spam
+    from vectorguard.modules.antiad.presentation.handlers import _ad_ctx, cb_ad_spam
 
     await _enable(session)
     _mkctx()
@@ -686,7 +690,7 @@ async def test_cb_non_admin_blocked(session: AsyncSession):
 
 async def test_cb_spam_deletes_and_trains(session: AsyncSession):
     """⛔ "Bu reklama" → muhlatni kutmay o'chiradi + spam namunasi + warn."""
-    from vectorguard.bot.handlers.antiad import cb_ad_spam
+    from vectorguard.modules.antiad.presentation.handlers import cb_ad_spam
 
     await _enable(session)
     c = _mkctx()
@@ -705,7 +709,7 @@ async def test_cb_spam_deletes_and_trains(session: AsyncSession):
 
 async def test_cb_ham_keeps_message_and_trains(session: AsyncSession):
     """✅ "Reklama emas" → xabar QOLADI, jazo YO'Q, ham namunasi saqlanadi."""
-    from vectorguard.bot.handlers.antiad import cb_ad_ham
+    from vectorguard.modules.antiad.presentation.handlers import cb_ad_ham
 
     await _enable(session)
     c = _mkctx()
@@ -731,7 +735,7 @@ async def test_cb_undo_revokes_only_latest_warn(session: AsyncSession):
     yuvib yubormasligi kerak — aks holda spamer bitta "xato" bilan butun jazo
     tarixini tozalab olardi.
     """
-    from vectorguard.bot.handlers.antiad import cb_ad_undo
+    from vectorguard.modules.antiad.presentation.handlers import cb_ad_undo
 
     await _enable(session)
     _mkctx()
@@ -752,7 +756,12 @@ async def test_cb_undo_revokes_only_latest_warn(session: AsyncSession):
 async def test_fp_feedback_keeps_original_detection_reason(session: AsyncSession):
     """Admin "xato"/"reklama emas" desa ham asl ball va signallar mod_logs'da qoladi
     (FP tahlili uchun) — avval "admin: false positive" bilan ustidan yozilardi."""
-    from vectorguard.bot.handlers.antiad import _AdCtx, _remember, cb_ad_ham, cb_ad_undo
+    from vectorguard.modules.antiad.presentation.handlers import (
+        _AdCtx,
+        _remember,
+        cb_ad_ham,
+        cb_ad_undo,
+    )
 
     await _enable(session)
     bot = _bot([5])
@@ -769,7 +778,7 @@ async def test_fp_feedback_keeps_original_detection_reason(session: AsyncSession
 
 async def test_cb_expired_context(session: AsyncSession):
     """Bot restart bo'lgach kontekst yo'qoladi → tugma "eskirgan" deydi, buzilmaydi."""
-    from vectorguard.bot.handlers.antiad import _ad_ctx, cb_ad_spam
+    from vectorguard.modules.antiad.presentation.handlers import _ad_ctx, cb_ad_spam
 
     await _enable(session)
     _ad_ctx.clear()
