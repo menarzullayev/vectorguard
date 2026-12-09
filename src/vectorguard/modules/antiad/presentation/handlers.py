@@ -40,15 +40,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.bot.ephemeral import Notice, reply_private, send_notice
-from vectorguard.bot.handlers.moderation import (
-    _apply_warn,
-    _ensure_group,
-    _guard,
-    _lang,
-    _log,
-    _mention,
-    _parse_onoff,
-)
 from vectorguard.bot.keyboards import antiad_keyboard, antiad_undo_keyboard
 from vectorguard.db import async_session_factory
 from vectorguard.db.models import AllowedChannel, JoinRequest, SpamSample, Warn
@@ -61,6 +52,15 @@ from vectorguard.modules.allowlist.application.allowlist import (
 from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
 from vectorguard.modules.antiad.domain import antiad as engine
 from vectorguard.modules.approval.application.approval import approved_cache
+from vectorguard.modules.moderation.presentation.handlers import (
+    _apply_warn,
+    _ensure_group,
+    _guard,
+    _lang,
+    _log,
+    _mention,
+    _parse_onoff,
+)
 from vectorguard.modules.tiers.application.tiers import as_utc
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 from vectorguard.modules.verification.application.verification import (

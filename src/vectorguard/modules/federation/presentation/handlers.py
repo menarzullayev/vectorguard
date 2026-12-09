@@ -14,7 +14,6 @@ from aiogram.types import Message
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.handlers.moderation import _is_admin, _lang, _mention, _resolve
 from vectorguard.db.models import FedAdmin, FedBan, FedChat, Federation, FedSub
 from vectorguard.i18n import t
 from vectorguard.modules.federation.application.federation import (
@@ -22,6 +21,12 @@ from vectorguard.modules.federation.application.federation import (
     fed_stats,
     get_chat_fed,
     is_fed_admin,
+)
+from vectorguard.modules.moderation.presentation.handlers import (
+    _is_admin,
+    _lang,
+    _mention,
+    _resolve,
 )
 from vectorguard.modules.verification.application.verification import ban_member, unban_member
 

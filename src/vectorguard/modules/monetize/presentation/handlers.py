@@ -23,12 +23,17 @@ from aiogram.types import (
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.handlers.moderation import _GROUP, _ensure_group, _guard, _lang
 from vectorguard.bot.menu import setup_commands
 from vectorguard.config import settings
 from vectorguard.db.models import Group, Payment
 from vectorguard.i18n import t
 from vectorguard.modules.clone.application.clone import provision_clone
+from vectorguard.modules.moderation.presentation.handlers import (
+    _GROUP,
+    _ensure_group,
+    _guard,
+    _lang,
+)
 from vectorguard.modules.tiers.application.tiers import (
     STAR_PRICES,
     TIER_LIMITS,

@@ -23,15 +23,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.bot.handlers.moderation import (
-    REPORT_TAG_RE,
-    _apply_warn,
-    _ensure_group,
-    _guard,
-    _lang,
-    _log,
-    _notify_admins,
-)
 from vectorguard.db.models import BlacklistWord, Group, KeywordFilter, Note
 from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
@@ -50,6 +41,15 @@ from vectorguard.modules.filters.application.blocklist import (
     parse_add as block_parse,
 )
 from vectorguard.modules.filters.application.filter_cache import filter_cache
+from vectorguard.modules.moderation.presentation.handlers import (
+    REPORT_TAG_RE,
+    _apply_warn,
+    _ensure_group,
+    _guard,
+    _lang,
+    _log,
+    _notify_admins,
+)
 from vectorguard.modules.tiers.application.tiers import at_limit
 from vectorguard.modules.verification.application.verification import (
     ban_member,

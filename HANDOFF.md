@@ -69,7 +69,7 @@ uzilishi mumkin (hozircha uzilmadi). Uzilsa — GitHub'dan lokal klon qilib ishl
 ## 4. Arxitektura — asosiy fayllar va tushunchalar
 
 - **Panel:** `/panel` (DM) → `groups_keyboard` → `cb_group` → `panel_keyboard` (18 tugma).
-  `bot/handlers/panel.py`. `PanelAuthMiddleware` har bosishda admin tekshiradi.
+  `modules/panel/presentation/handlers.py`. `PanelAuthMiddleware` har bosishda admin tekshiradi.
   `_PANEL_PREFIXES` — guruh-doir callback prefikslari.
 - **Presetlar:** `services/presets.py` PRESETS{soft,medium,strict} + `apply_preset`. callback
   `pre:{gid}:{level}`. Enum: warn/flood_action=mute|ban|kick, captcha=slider|button|math,

@@ -22,17 +22,17 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.bot.handlers.moderation import (
+from vectorguard.db.models import Group, Lock
+from vectorguard.i18n import t
+from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
+from vectorguard.modules.approval.application.approval import approved_cache
+from vectorguard.modules.moderation.presentation.handlers import (
     _apply_warn,
     _ensure_group,
     _guard,
     _lang,
     _log,
 )
-from vectorguard.db.models import Group, Lock
-from vectorguard.i18n import t
-from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
-from vectorguard.modules.approval.application.approval import approved_cache
 from vectorguard.modules.tiers.application.tiers import effective_tier, limit_for
 from vectorguard.modules.verification.application.verification import (
     ban_member,
