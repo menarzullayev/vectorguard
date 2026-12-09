@@ -33,11 +33,11 @@ from vectorguard.bot.antiflood import admin_cache
 from vectorguard.bot.data_export import build_export
 from vectorguard.config import settings
 from vectorguard.i18n import t
-from vectorguard.modules.approval.application.approval import approved_cache
+from vectorguard.modules.approval.infrastructure.approval import approved_cache
 from vectorguard.modules.filters.application.blocklist import ACTIONS as BL_ACTIONS
 from vectorguard.modules.filters.application.blocklist import MODES as BL_MODES
 from vectorguard.modules.filters.application.blocklist import TEXT_MODES
-from vectorguard.modules.filters.application.filter_cache import filter_cache
+from vectorguard.modules.filters.infrastructure.filter_cache import filter_cache
 from vectorguard.modules.locks.presentation.handlers import LOCK_TYPES, lock_cache
 from vectorguard.modules.moderation.presentation.handlers import (
     _ensure_group,
@@ -46,7 +46,7 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _mention,
     _resolve,
 )
-from vectorguard.modules.user_lang.application.user_lang import resolve_lang
+from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
 from vectorguard.shared.application.tiers import effective_tier, limit_for
 from vectorguard.shared.emoji import icon as _emoji_icon
 from vectorguard.shared.infrastructure.db.models import (

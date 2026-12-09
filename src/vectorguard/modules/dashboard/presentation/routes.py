@@ -15,9 +15,9 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from vectorguard.modules.audit.application.audit import audit_admin
+from vectorguard.modules.audit.infrastructure.audit import audit_admin
 from vectorguard.modules.verification.application.verification import validate_init_data
-from vectorguard.shared.application.analytics import extended_stats
+from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.core.registry import all_bots
 from vectorguard.shared.infrastructure.db import Group, async_session_factory
 from vectorguard.shared.infrastructure.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX
@@ -138,7 +138,7 @@ async def _dashboard_lang(init_data: str, user_id: int) -> str:
     """Same rule as the bot: the language picked in /start, else Telegram's language_code."""
     from types import SimpleNamespace
 
-    from vectorguard.modules.user_lang.application.user_lang import resolve_lang
+    from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
 
     params = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True))
     try:
@@ -244,13 +244,13 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
         await audit_admin(session, body.group_id, uid, f"cfg_{field}", reason=str(value)[:100])
 
     if field == "antiad_enabled":
-        from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
+        from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
 
         antiad_cache.invalidate(body.group_id)
 
     # filter_links o'zgarsa — filtr keshini yangilaymiz
     if field == "filter_links":
-        from vectorguard.modules.filters.application.filter_cache import filter_cache
+        from vectorguard.modules.filters.infrastructure.filter_cache import filter_cache
 
         filter_cache.invalidate(body.group_id)
     return {"ok": True}
@@ -271,7 +271,7 @@ async def api_preset(body: PresetReq) -> dict[str, bool]:
     if not await _is_admin_of(uid, body.group_id):
         raise HTTPException(status_code=403, detail="Not an admin")
     _rate_limit(uid)
-    from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
+    from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
     from vectorguard.shared.application.presets import PRESETS, apply_preset
 
     if body.level not in PRESETS:

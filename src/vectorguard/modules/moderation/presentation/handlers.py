@@ -24,7 +24,7 @@ from vectorguard.bot.ephemeral import reply_private
 from vectorguard.bot.rich import esc, reply_rich, table, tg_time
 from vectorguard.config import settings
 from vectorguard.i18n import t
-from vectorguard.modules.user_lang.application.user_lang import resolve_lang
+from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
 from vectorguard.modules.verification.application.verification import (
     ban_member,
     demote_member,

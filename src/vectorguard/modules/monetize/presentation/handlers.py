@@ -33,7 +33,7 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _guard,
     _lang,
 )
-from vectorguard.modules.user_lang.application.user_lang import resolve_lang
+from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
 from vectorguard.shared.application.tiers import (
     STAR_PRICES,
     TIER_LIMITS,

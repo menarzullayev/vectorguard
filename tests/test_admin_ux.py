@@ -16,7 +16,7 @@ from vectorguard.modules.admin_ux.presentation.handlers import (
     _build_export,
     disabled_cache,
 )
-from vectorguard.modules.approval.application.approval import approved_cache
+from vectorguard.modules.approval.infrastructure.approval import approved_cache
 from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
 from vectorguard.shared.infrastructure.db.models import (
     ApprovedUser,

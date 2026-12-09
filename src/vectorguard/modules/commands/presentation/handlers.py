@@ -23,10 +23,10 @@ from vectorguard.bot.rich import esc, reply_rich, table
 from vectorguard.config import settings
 from vectorguard.i18n import t
 from vectorguard.modules.setup_health.application import setup_health
-from vectorguard.modules.user_lang.application.user_lang import resolve_lang, set_user_lang
+from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang, set_user_lang
 from vectorguard.shared.application import activity, growth
-from vectorguard.shared.application.analytics import extended_stats
 from vectorguard.shared.application.tiers import effective_tier
+from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX, Group
 
 log = logging.getLogger(__name__)
@@ -315,7 +315,7 @@ async def cmd_branding(
     elif arg in ("on", "1", "yes"):
         group.show_branding = True
     await session.commit()
-    from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
+    from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
 
     antiad_cache.invalidate(msg.chat.id)
     state = "ON" if growth.branding_enabled(group) else "OFF"

@@ -21,8 +21,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.i18n import t
-from vectorguard.modules.approval.application.approval import approved_cache
-from vectorguard.modules.filters.application.filter_cache import filter_cache
+from vectorguard.modules.approval.infrastructure.approval import approved_cache
+from vectorguard.modules.filters.infrastructure.filter_cache import filter_cache
 from vectorguard.modules.filters.presentation import handlers as flt
 from vectorguard.shared.infrastructure.db.models import (
     BlacklistWord,

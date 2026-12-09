@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
-from vectorguard.modules.approval.application.approval import approved_cache
+from vectorguard.modules.approval.infrastructure.approval import approved_cache
 from vectorguard.modules.filters.application.blocklist import (
     MODES,
     TEXT_MODES,
@@ -38,7 +38,7 @@ from vectorguard.modules.filters.application.blocklist import (
 from vectorguard.modules.filters.application.blocklist import (
     parse_add as block_parse,
 )
-from vectorguard.modules.filters.application.filter_cache import filter_cache
+from vectorguard.modules.filters.infrastructure.filter_cache import filter_cache
 from vectorguard.modules.moderation.presentation.handlers import (
     REPORT_TAG_RE,
     _apply_warn,

@@ -10,7 +10,7 @@ from vectorguard.modules.verification.application.verification import (
     store_join_request,
     upsert_group,
 )
-from vectorguard.shared.application.analytics import get_group_stats
+from vectorguard.shared.infrastructure.analytics import get_group_stats
 
 GID = -1001234567890
 UID = 555

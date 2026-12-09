@@ -151,7 +151,7 @@ async def test_guide_inaccessible_message_only_acks(session: AsyncSession) -> No
 
 
 async def test_user_lang_persists_and_edits_start_message(session: AsyncSession) -> None:
-    from vectorguard.modules.user_lang.application.user_lang import resolve_lang
+    from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
 
     message = MagicMock(spec=Message)
     message.edit_text = AsyncMock()

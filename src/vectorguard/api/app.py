@@ -53,7 +53,7 @@ from vectorguard.modules.verification.application.verification import (
 from vectorguard.modules.verification.presentation.routes import router as verify_router
 from vectorguard.shared.application import activity
 from vectorguard.shared.application.alerting import alert_admin
-from vectorguard.shared.application.analytics import extended_stats
+from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.core import registry
 from vectorguard.shared.infrastructure.core.cache import close_cache
 from vectorguard.shared.infrastructure.core.context_aiogram import (

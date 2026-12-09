@@ -16,7 +16,7 @@ from vectorguard.modules.verification.application.verification import (
     store_join_request,
     timeout_sweep,
 )
-from vectorguard.shared.application.analytics import extended_stats
+from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog
 
 

@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.i18n import normalize_lang, t
-from vectorguard.modules.approval.application.approval import approved_cache
+from vectorguard.modules.approval.infrastructure.approval import approved_cache
 from vectorguard.modules.verification.application.verification import (
     effective_timeout_min,
     kick_member,

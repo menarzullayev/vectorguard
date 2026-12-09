@@ -47,9 +47,9 @@ from vectorguard.modules.allowlist.application.allowlist import (
     is_allowed_origin,
     origin_channel_id,
 )
-from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
 from vectorguard.modules.antiad.domain import antiad as engine
-from vectorguard.modules.approval.application.approval import approved_cache
+from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
+from vectorguard.modules.approval.infrastructure.approval import approved_cache
 from vectorguard.modules.moderation.presentation.handlers import (
     _apply_warn,
     _ensure_group,
@@ -60,7 +60,7 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _mention,
     _parse_onoff,
 )
-from vectorguard.modules.user_lang.application.user_lang import resolve_lang
+from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
 from vectorguard.modules.verification.application.verification import (
     ban_member,
     kick_member,
