@@ -6,7 +6,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from vectorguard.api.dashboard import _RATE_MAX, _rate_hits, _rate_limit
+from vectorguard.modules.dashboard.presentation.routes import _RATE_MAX, _rate_hits, _rate_limit
 
 
 def test_rate_limit_blocks_after_max() -> None:

@@ -155,7 +155,7 @@ async def _seed_pending(nonce: str, answer: int | None):
 async def test_verify_wrong_answer_rejected(monkeypatch: pytest.MonkeyPatch):
     from fastapi import HTTPException
 
-    import vectorguard.api.verify as vmod
+    import vectorguard.modules.verification.presentation.routes as vmod
 
     engine, factory = await _seed_pending("nn-wrong", 12)
     monkeypatch.setattr(vmod, "async_session_factory", factory)
@@ -176,7 +176,7 @@ async def test_verify_wrong_answer_rejected(monkeypatch: pytest.MonkeyPatch):
 async def test_verify_missing_answer_rejected(monkeypatch: pytest.MonkeyPatch):
     from fastapi import HTTPException
 
-    import vectorguard.api.verify as vmod
+    import vectorguard.modules.verification.presentation.routes as vmod
 
     engine, factory = await _seed_pending("nn-missing", 12)
     monkeypatch.setattr(vmod, "async_session_factory", factory)
