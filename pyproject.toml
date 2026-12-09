@@ -162,6 +162,14 @@ forbidden_modules = [
     "vectorguard.modules.*.infrastructure",
     "vectorguard.shared.infrastructure",
 ]
+ignore_imports = [
+    # temporary (first part): verification's application layer is split in the second PR
+    "vectorguard.modules.verification.application.verification -> vectorguard.shared.infrastructure.core.cache",
+    "vectorguard.modules.verification.application.verification -> vectorguard.shared.infrastructure.core.metrics",
+    "vectorguard.modules.verification.application.verification -> vectorguard.shared.infrastructure.core.registry",
+    "vectorguard.modules.verification.application.verification -> vectorguard.shared.infrastructure.db.models",
+    "vectorguard.modules.verification.application.verification -> vectorguard.shared.infrastructure.member_actions",
+]
 
 # Domain layers are pure: no application, presentation, infrastructure, shared, bot or api.
 [[tool.importlinter.contracts]]
