@@ -10,14 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID, TEST_BOT_TOKEN, make_init_data
 from vectorguard.db.models import Group, JoinRequest, ModLog
-from vectorguard.services.analytics import extended_stats
-from vectorguard.services.verification import (
+from vectorguard.modules.verification.application.verification import (
     effective_timeout_min,
     mark_opened,
     purge_old_modlogs,
     store_join_request,
     timeout_sweep,
 )
+from vectorguard.services.analytics import extended_stats
 
 
 async def _pending(

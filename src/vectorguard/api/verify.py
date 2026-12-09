@@ -21,8 +21,7 @@ from vectorguard.core.metrics import join_requests_total, slide_ms, verify_total
 from vectorguard.core.registry import get_bot
 from vectorguard.db import Group, async_session_factory
 from vectorguard.modules.federation.application.federation import enforce_check
-from vectorguard.services import activity
-from vectorguard.services.verification import (
+from vectorguard.modules.verification.application.verification import (
     approve_join,
     decline_join,
     get_pending_by_nonce,
@@ -31,6 +30,7 @@ from vectorguard.services.verification import (
     restrict_member,
     validate_init_data,
 )
+from vectorguard.services import activity
 from vectorguard.services.welcome import deliver_welcome
 
 log = logging.getLogger(__name__)
@@ -87,7 +87,7 @@ async def verify_opened(body: OpenedRequest) -> dict[str, bool]:
     """WebApp ochildi (instrumentation): "ochmadi" va "ochib tashlab ketdi"ni ajratadi."""
     from vectorguard.core.cache import rate_limiter
     from vectorguard.core.metrics import join_flow_total
-    from vectorguard.services.verification import mark_opened
+    from vectorguard.modules.verification.application.verification import mark_opened
 
     if not validate_init_data(body.init_data, bot_token=_token_for(body.bot_id)):
         raise HTTPException(status_code=401, detail="Invalid initData")

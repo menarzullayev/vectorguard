@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from tests.conftest import TEST_BOT_ID, make_init_data
 from vectorguard.config import settings
-from vectorguard.services.verification import (
+from vectorguard.modules.verification.application.verification import (
     approve_join,
     decline_join,
     kick_member,

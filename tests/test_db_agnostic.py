@@ -8,7 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tests.conftest import TEST_BOT_ID
 from vectorguard.db.engine import _engine_kwargs
 from vectorguard.db.models import JoinRequest
-from vectorguard.services.verification import store_join_request, upsert_group
+from vectorguard.modules.verification.application.verification import (
+    store_join_request,
+    upsert_group,
+)
 
 # ── Engine sozlamalari dialekt bo'yicha ──────────────────────────────────────
 

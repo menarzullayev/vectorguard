@@ -9,7 +9,7 @@ from tests.conftest import TEST_BOT_ID
 from vectorguard.bot.handlers.moderation import _apply_warn, _warn_cfg
 from vectorguard.config import settings
 from vectorguard.db.models import Group, ModLog, Warn
-from vectorguard.services.verification import (
+from vectorguard.modules.verification.application.verification import (
     demote_member,
     pin_message,
     promote_member,

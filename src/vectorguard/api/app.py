@@ -61,10 +61,13 @@ from vectorguard.db import Group, async_session_factory
 from vectorguard.db.migrate import upgrade_to_head
 from vectorguard.i18n import t
 from vectorguard.modules.federation.presentation import handlers as federation
+from vectorguard.modules.verification.application.verification import (
+    purge_old_modlogs,
+    timeout_sweep,
+)
 from vectorguard.services import activity
 from vectorguard.services.alerting import alert_admin
 from vectorguard.services.analytics import extended_stats
-from vectorguard.services.verification import purge_old_modlogs, timeout_sweep
 
 log = logging.getLogger(__name__)
 

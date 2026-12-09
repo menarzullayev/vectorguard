@@ -23,7 +23,7 @@ from vectorguard.modules.federation.application.federation import (
     get_chat_fed,
     is_fed_admin,
 )
-from vectorguard.services.verification import ban_member, unban_member
+from vectorguard.modules.verification.application.verification import ban_member, unban_member
 
 log = logging.getLogger(__name__)
 router = Router(name="federation")

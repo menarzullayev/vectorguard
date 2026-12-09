@@ -19,7 +19,7 @@ from vectorguard.bot.handlers.moderation import (
     parse_duration,
 )
 from vectorguard.db.models import Warn
-from vectorguard.services.verification import ban_member, unban_member
+from vectorguard.modules.verification.application.verification import ban_member, unban_member
 
 GID = -1002000
 
