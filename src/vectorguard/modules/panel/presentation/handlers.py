@@ -35,7 +35,7 @@ from vectorguard.bot.keyboards import (
     wizard_lang_keyboard,
     wizard_preset_keyboard,
 )
-from vectorguard.db.models import Announcement, Group, Lock
+from vectorguard.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX, Announcement, Group, Lock
 from vectorguard.i18n import SUPPORTED, t
 from vectorguard.modules.announcements.application.announcements import (
     add_announcement,
@@ -823,7 +823,7 @@ async def welcome_received(
     if msg.from_user is None or not await _is_group_admin(bot, group_id, msg.from_user.id):
         return  # FSM'ga kirgandan keyin demote qilingan bo'lishi mumkin — yozishni bloklaymiz
     # Matnli welcome — mavjud media almashtiriladi (toza matn rejimiga o'tadi).
-    group.welcome_message = msg.text
+    group.welcome_message = (msg.text or "")[:WELCOME_MESSAGE_MAX]
     group.welcome_media_id = None
     group.welcome_media_type = None
     await session.commit()
@@ -850,7 +850,9 @@ async def welcome_media_received(
         group.welcome_media_id, group.welcome_media_type = msg.video.file_id, "video"
     elif msg.animation:
         group.welcome_media_id, group.welcome_media_type = msg.animation.file_id, "animation"
-    group.welcome_message = msg.caption  # media caption (ixtiyoriy)
+    group.welcome_message = (
+        msg.caption[:WELCOME_MESSAGE_MAX] if msg.caption is not None else None
+    )  # media caption
     await session.commit()
     await msg.answer(t("welcome_media_saved", lang))
 
@@ -952,7 +954,7 @@ async def rules_received(msg: Message, state: FSMContext, session: AsyncSession,
     group_id = group.id
     if msg.from_user is None or not await _is_group_admin(bot, group_id, msg.from_user.id):
         return  # demote-mid-FSM himoyasi
-    group.rules_text = msg.text
+    group.rules_text = (msg.text or "")[:RULES_TEXT_MAX]
     await session.commit()
     await msg.answer(t("rules_saved", lang))
 

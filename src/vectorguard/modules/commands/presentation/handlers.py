@@ -21,7 +21,7 @@ from vectorguard.bot.ephemeral import reply_private
 from vectorguard.bot.keyboards import start_keyboard
 from vectorguard.bot.rich import esc, reply_rich, table
 from vectorguard.config import settings
-from vectorguard.db.models import Group
+from vectorguard.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX, Group
 from vectorguard.i18n import t
 from vectorguard.modules.setup_health.application import setup_health
 from vectorguard.modules.tiers.application.tiers import effective_tier
@@ -361,11 +361,11 @@ async def cmd_setwelcome(msg: Message, session: AsyncSession) -> None:
         await msg.answer(t("group_not_found", lang))
         return
 
-    group.welcome_message = parts[1]
+    group.welcome_message = parts[1][:WELCOME_MESSAGE_MAX]
     group.welcome_media_id = None
     group.welcome_media_type = None
     await session.commit()
-    await msg.answer(t("welcome_saved", lang, text=html.escape(parts[1])))
+    await msg.answer(t("welcome_saved", lang, text=html.escape(group.welcome_message or "")))
 
 
 @router.message(Command("rules"))
@@ -398,6 +398,6 @@ async def cmd_setrules(msg: Message, session: AsyncSession) -> None:
     if group is None:
         await msg.answer(t("group_not_found", lang))
         return
-    group.rules_text = parts[1]
+    group.rules_text = parts[1][:RULES_TEXT_MAX]
     await session.commit()
     await msg.answer(t("rules_saved", lang))
