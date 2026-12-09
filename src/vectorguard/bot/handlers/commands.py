@@ -23,10 +23,10 @@ from vectorguard.bot.rich import esc, reply_rich, table
 from vectorguard.config import settings
 from vectorguard.db.models import Group
 from vectorguard.i18n import t
+from vectorguard.modules.user_lang.application.user_lang import resolve_lang, set_user_lang
 from vectorguard.services import activity, growth, setup_health
 from vectorguard.services.analytics import extended_stats
 from vectorguard.services.tiers import effective_tier
-from vectorguard.services.user_lang import resolve_lang, set_user_lang
 
 log = logging.getLogger(__name__)
 router = Router(name="commands")

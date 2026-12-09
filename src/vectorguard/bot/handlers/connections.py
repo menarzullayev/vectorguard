@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.bot.handlers.panel import _is_group_admin, _panel_kb
 from vectorguard.db.models import Connection, Group
 from vectorguard.i18n import t
-from vectorguard.services.user_lang import resolve_lang
+from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 
 log = logging.getLogger(__name__)
 router = Router(name="connections")
