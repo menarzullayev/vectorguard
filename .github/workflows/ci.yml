@@ -16,5 +16,6 @@ jobs:
       # 0008.16: PR1 formats untested legacy lines; coverage is still measured, PR3 restores 80
       diff-cover-min: 0
       logging-smoke-required: true
+      import-linter: true
       required-files: false
       env-json: '{"BOT_TOKEN":"123456:TEST","WEBHOOK_SECRET":"ci-test-secret","WEBAPP_URL":"https://example.test","VERIFY_URL":"https://example.test/verify","WEBHOOK_BASE_URL":"https://example.test"}'

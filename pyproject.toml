@@ -123,3 +123,27 @@ DEP002 = [
 dev = [
     "httpx2==2.16.2",
 ]
+
+# Layering (0007 PR2c): inner layers never import presentation; feature application never imports its presentation.
+[tool.importlinter]
+root_packages = ["vectorguard"]
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+name = "Inner layers do not import presentation (bot handlers, API routes, feature presentation)"
+type = "forbidden"
+source_modules = [
+    "vectorguard.services",
+    "vectorguard.db",
+    "vectorguard.core",
+    "vectorguard.i18n",
+    "vectorguard.config",
+    "vectorguard.shared",
+]
+forbidden_modules = ["vectorguard.bot", "vectorguard.api", "vectorguard.modules.*.presentation"]
+
+[[tool.importlinter.contracts]]
+name = "Feature application layer does not import its presentation"
+type = "forbidden"
+source_modules = ["vectorguard.modules.*.application"]
+forbidden_modules = ["vectorguard.modules.*.presentation"]
