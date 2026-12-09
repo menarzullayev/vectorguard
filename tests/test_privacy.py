@@ -8,10 +8,9 @@ from aiogram.types import Message as TgMessage
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
-import vectorguard.bot.handlers.admin_ux as ax
+import vectorguard.modules.admin_ux.presentation.handlers as ax
 from vectorguard.bot import privacy_content as pc
 from vectorguard.bot.data_export import build_export
-from vectorguard.bot.handlers.admin_ux import _privacy_menu_kb
 from vectorguard.db.models import (
     ApprovedUser,
     FedAdmin,
@@ -23,6 +22,7 @@ from vectorguard.db.models import (
     User,
     Warn,
 )
+from vectorguard.modules.admin_ux.presentation.handlers import _privacy_menu_kb
 
 # ── Siyosat kontenti ──────────────────────────────────────────────────────────
 
@@ -94,7 +94,7 @@ def test_privacy_menu_keyboard_buttons():
 
 def test_forgetme_confirm_custom_emoji():
     """O'chirish tasdiq tugmalari (Ha/Yo'q) ham custom-emoji ikonli."""
-    from vectorguard.bot.handlers.admin_ux import _confirm_kb
+    from vectorguard.modules.admin_ux.presentation.handlers import _confirm_kb
 
     kb = _confirm_kb("uz")
     icons = [b.icon_custom_emoji_id for row in kb.inline_keyboard for b in row]

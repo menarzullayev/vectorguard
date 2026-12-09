@@ -29,7 +29,6 @@ from vectorguard.bot.activity import ActivityMiddleware
 from vectorguard.bot.antiflood import AntiFloodMiddleware
 from vectorguard.bot.cleancmd import CleanCommandMiddleware
 from vectorguard.bot.handlers import (
-    admin_ux,
     moderation,
     panel,
 )
@@ -48,6 +47,7 @@ from vectorguard.core.registry import all_bots, build_bots, close_bots, get_bot
 from vectorguard.db import Group, async_session_factory
 from vectorguard.db.migrate import upgrade_to_head
 from vectorguard.i18n import t
+from vectorguard.modules.admin_ux.presentation import handlers as admin_ux
 from vectorguard.modules.antiad.presentation import handlers as antiad
 from vectorguard.modules.commands.presentation import handlers as commands
 from vectorguard.modules.connections.presentation import handlers as connections
