@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.api import app as app_mod
+from vectorguard.api.presentation import routes as app_mod
 from vectorguard.config import settings
 from vectorguard.modules.dashboard.presentation import widget_query
 from vectorguard.shared.infrastructure.db.models import Group

@@ -84,7 +84,7 @@ async def test_onboarding_falls_back_to_group_hint_with_checklist():
 
 
 async def test_setup_reminder_job_throttled(session: AsyncSession, monkeypatch: pytest.MonkeyPatch):
-    from vectorguard.api import app as app_mod
+    from vectorguard.runtime import jobs as app_mod
 
     @asynccontextmanager
     async def _ctx():
