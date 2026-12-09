@@ -312,7 +312,7 @@ async def _auth_admin(init_data: str, group_id: int) -> int:
 async def api_anns(body: GroupReq) -> dict[str, object]:
     """Guruhning jadvalli e'lonlari ro'yxati."""
     await _auth_admin(body.init_data, body.group_id)
-    from vectorguard.services.announcements import list_announcements
+    from vectorguard.modules.announcements.application.announcements import list_announcements
 
     async with async_session_factory() as session:
         anns = await list_announcements(session, body.group_id)
@@ -331,7 +331,7 @@ async def api_anns(body: GroupReq) -> dict[str, object]:
 @router.post("/api/dashboard/announce_add")
 async def api_ann_add(body: AnnAddReq) -> dict[str, object]:
     uid = await _auth_admin(body.init_data, body.group_id)
-    from vectorguard.services.announcements import add_announcement
+    from vectorguard.modules.announcements.application.announcements import add_announcement
 
     async with async_session_factory() as session:
         a = await add_announcement(session, body.group_id, body.text, body.interval_hours, uid)
@@ -347,7 +347,7 @@ async def api_ann_add(body: AnnAddReq) -> dict[str, object]:
 @router.post("/api/dashboard/announce_toggle")
 async def api_ann_toggle(body: AnnIdReq) -> dict[str, object]:
     uid = await _auth_admin(body.init_data, body.group_id)
-    from vectorguard.services.announcements import toggle_announcement
+    from vectorguard.modules.announcements.application.announcements import toggle_announcement
 
     async with async_session_factory() as session:
         res = await toggle_announcement(session, body.ann_id, body.group_id)
@@ -359,7 +359,7 @@ async def api_ann_toggle(body: AnnIdReq) -> dict[str, object]:
 @router.post("/api/dashboard/announce_remove")
 async def api_ann_remove(body: AnnIdReq) -> dict[str, bool]:
     uid = await _auth_admin(body.init_data, body.group_id)
-    from vectorguard.services.announcements import remove_announcement
+    from vectorguard.modules.announcements.application.announcements import remove_announcement
 
     async with async_session_factory() as session:
         ok = await remove_announcement(session, body.ann_id, body.group_id)

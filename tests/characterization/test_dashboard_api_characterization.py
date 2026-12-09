@@ -351,7 +351,7 @@ async def test_announcement_add_list_toggle_remove_cycle(
 async def test_announcement_add_rejected_when_limit_reached(
     client: TestClient, db: AsyncSession, admin_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from vectorguard.services import announcements
+    from vectorguard.modules.announcements.application import announcements
 
     await _group(db)
     monkeypatch.setattr(announcements, "MAX_PER_GROUP", 0, raising=False)

@@ -37,14 +37,14 @@ from vectorguard.bot.keyboards import (
 )
 from vectorguard.db.models import Announcement, Group, Lock
 from vectorguard.i18n import SUPPORTED, t
-from vectorguard.services.analytics import extended_stats
-from vectorguard.services.announcements import (
+from vectorguard.modules.announcements.application.announcements import (
     add_announcement,
     count_announcements,
     list_announcements,
     remove_announcement,
     toggle_announcement,
 )
+from vectorguard.services.analytics import extended_stats
 from vectorguard.services.antiad_cache import antiad_cache
 from vectorguard.services.audit import audit_admin
 from vectorguard.services.member_tags import sanitize_tag, tag_member

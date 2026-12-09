@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from vectorguard.services.announcements import (
+from vectorguard.modules.announcements.application.announcements import (
     MAX_PER_GROUP,
     add_announcement,
     clamp_interval,

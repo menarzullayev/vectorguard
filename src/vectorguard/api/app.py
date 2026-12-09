@@ -563,7 +563,10 @@ async def _digest_loop() -> None:
 
 async def _announce_loop() -> None:
     """Jadvalli e'lonlar — muddati kelganlarini guruhga yuboradi (har ~60s)."""
-    from vectorguard.services.announcements import due_announcements, reschedule
+    from vectorguard.modules.announcements.application.announcements import (
+        due_announcements,
+        reschedule,
+    )
 
     while True:
         await asyncio.sleep(60)
