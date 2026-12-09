@@ -26,8 +26,7 @@ from vectorguard.i18n import t
 from vectorguard.modules.setup_health.application import setup_health
 from vectorguard.modules.tiers.application.tiers import effective_tier
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang, set_user_lang
-from vectorguard.services import growth
-from vectorguard.shared.application import activity
+from vectorguard.shared.application import activity, growth
 from vectorguard.shared.application.analytics import extended_stats
 
 log = logging.getLogger(__name__)

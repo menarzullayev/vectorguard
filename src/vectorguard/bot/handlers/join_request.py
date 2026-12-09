@@ -34,7 +34,7 @@ from vectorguard.modules.verification.application.verification import (
     store_join_request,
     upsert_group,
 )
-from vectorguard.services.growth import add_to_group_url
+from vectorguard.shared.application.growth import add_to_group_url
 
 _CAPTCHA_MODES = ("slider", "button", "math")
 # DM yo'lida query_id yo'q → Telegram webhook retry'ini so'rovning o'z sanasi bilan ajratamiz:

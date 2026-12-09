@@ -1,6 +1,6 @@
 """P0a pin: the "add to group" link carries the same admin rights as before the move to shared/."""
 
-from vectorguard.services.growth import add_to_group_url
+from vectorguard.shared.application.growth import add_to_group_url
 
 EXPECTED_RIGHTS = (
     "change_info+delete_messages+invite_users+restrict_members+pin_messages+promote_members"

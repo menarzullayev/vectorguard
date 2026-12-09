@@ -27,7 +27,7 @@ onboarding_total = Counter(
     ["stage"],
 )
 
-# O'z MAU hisoblagichimiz (services.activity) — window: 1d | 7d | 30d
+# O'z MAU hisoblagichimiz (shared.application.activity) — window: 1d | 7d | 30d
 active_users = Gauge(
     "vectorguard_active_users",
     "Bot bilan muloqot qilgan noyob foydalanuvchilar (oyna bo'yicha)",

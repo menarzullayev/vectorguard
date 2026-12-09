@@ -265,7 +265,7 @@ def create_app() -> FastAPI:
         data = await request.json()
         # Bot API 10.4 widget_query — aiogram qamramaydi, aiogram'dan oldin ushlaymiz.
         if "widget_query" in data:
-            from vectorguard.services.widgets import handle_widget_query
+            from vectorguard.shared.application.widgets import handle_widget_query
 
             async with async_session_factory() as s:
                 try:
@@ -427,7 +427,7 @@ async def _sweep_loop() -> None:
 async def _referral_job() -> None:
     """G4b: shartlar bajarilgan tavsiyalar uchun referrer'ga +30 kun Premium (idempotent)."""
     from vectorguard.db.models import User
-    from vectorguard.services import growth
+    from vectorguard.shared.application import growth
 
     async with async_session_factory() as session:
         pending = (
@@ -482,7 +482,7 @@ async def _setup_reminder_job() -> None:
         render,
     )
     from vectorguard.modules.tiers.application.tiers import as_utc
-    from vectorguard.services.growth import add_to_group_url
+    from vectorguard.shared.application.growth import add_to_group_url
 
     now = datetime.now(UTC)
     async with async_session_factory() as session:

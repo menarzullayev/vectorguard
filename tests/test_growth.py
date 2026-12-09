@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.db.models import Group, User, UserActivity
 from vectorguard.modules.tiers.application.tiers import as_utc, effective_tier
-from vectorguard.services import growth
+from vectorguard.shared.application import growth
 
 NOW = datetime.now(UTC)
 

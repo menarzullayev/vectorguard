@@ -264,7 +264,7 @@ async def test_mau_for_root_in_private_renders_summary(
 
 
 async def test_referral_for_private_user_builds_share_keyboard(session: AsyncSession) -> None:
-    from vectorguard.services import growth
+    from vectorguard.shared.application import growth
 
     bot = _bot_mock("vg_bot")
     msg = _msg("/referral", chat_type="private", uid=77, bot=bot)
@@ -319,7 +319,7 @@ async def test_branding_off_is_premium_only_for_free_group(session: AsyncSession
 
 
 async def test_branding_on_state_reported(session: AsyncSession) -> None:
-    from vectorguard.services import growth
+    from vectorguard.shared.application import growth
 
     g = await _add_group(session)
     bot = _bot_mock()

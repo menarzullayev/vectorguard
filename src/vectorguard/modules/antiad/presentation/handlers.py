@@ -68,7 +68,7 @@ from vectorguard.modules.verification.application.verification import (
     kick_member,
     restrict_member,
 )
-from vectorguard.services.growth import branding_html
+from vectorguard.shared.application.growth import branding_html
 
 log = logging.getLogger(__name__)
 router = Router(name="antiad")

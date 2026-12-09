@@ -385,7 +385,7 @@ async def cb_clean(query: CallbackQuery, bot: Bot, session: AsyncSession) -> Non
 
 @router.callback_query(F.data.startswith("fl:"))
 async def cb_links(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
-    from vectorguard.services.filter_cache import filter_cache
+    from vectorguard.modules.filters.application.filter_cache import filter_cache
 
     group_id = int(_cb_data(query).split(":", 1)[1])
     lang = await _lang(query, session)
@@ -507,7 +507,7 @@ async def cb_lock_toggle(query: CallbackQuery, bot: Bot, session: AsyncSession) 
 @router.callback_query(F.data.startswith("p:widget:"))
 async def cb_widget(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
     """C1 — admin DM'iga interaktiv dashboard widget yuboradi (Bot API 10.4)."""
-    from vectorguard.services.widgets import send_dashboard
+    from vectorguard.shared.application.widgets import send_dashboard
 
     group_id = int(_cb_data(query).rsplit(":", 1)[1])
     lang = await _lang(query, session)

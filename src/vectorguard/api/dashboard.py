@@ -150,7 +150,7 @@ async def _dashboard_lang(init_data: str, user_id: int) -> str:
 async def _add_url() -> str | None:
     """G5: Main Mini App'dan "guruhga qo'shish" (admin huquqlari + ref=app)."""
     from vectorguard.core.registry import all_bots
-    from vectorguard.services.growth import add_to_group_url
+    from vectorguard.shared.application.growth import add_to_group_url
 
     for bot in all_bots():
         try:
@@ -175,7 +175,7 @@ async def api_group(body: GroupReq) -> dict[str, object]:
         if g is None:
             raise HTTPException(status_code=404, detail="Group not found")
         stats = await extended_stats(session, body.group_id)
-        from vectorguard.services.widgets import _active_preset
+        from vectorguard.shared.application.widgets import _active_preset
 
         settings_data = {
             "title": g.title,
@@ -248,7 +248,7 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
 
     # filter_links o'zgarsa — filtr keshini yangilaymiz
     if field == "filter_links":
-        from vectorguard.services.filter_cache import filter_cache
+        from vectorguard.modules.filters.application.filter_cache import filter_cache
 
         filter_cache.invalidate(body.group_id)
     return {"ok": True}

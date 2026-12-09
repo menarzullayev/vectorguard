@@ -63,7 +63,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 # shortcut: i18n translation strings long on purpose (E501); removed when the strings move to Fluent .ftl (PR3)
 "src/vectorguard/i18n/__init__.py" = ["RUF001", "RUF002", "RUF003", "E501"]
 # shortcut: spam pattern word lists contain look-alike characters on purpose, bound: data file review
-"src/vectorguard/services/blocklist.py" = ["RUF001", "RUF002", "RUF003"]
+"src/vectorguard/modules/filters/application/blocklist.py" = ["RUF001", "RUF002", "RUF003"]
 "src/vectorguard/modules/antiad/domain/antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_blocklist.py" = ["RUF001", "RUF002", "RUF003"]
@@ -76,7 +76,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "src/vectorguard/config.py" = ["S104", "RUF003"]
 "src/vectorguard/db/models.py" = ["RUF003"]
 "src/vectorguard/modules/announcements/application/announcements.py" = ["RUF002"]
-"src/vectorguard/services/widgets.py" = ["RUF001", "RUF002"]
+"src/vectorguard/shared/application/widgets.py" = ["RUF001", "RUF002"]
 # shortcut: offline marketing render and preview scripts, not in the bot runtime, bound: PR2 moves them out of the package or types them
 "marketing/**" = ["S603", "S607", "ASYNC109", "ASYNC210", "ASYNC221", "ASYNC240", "ASYNC251", "T201", "E501", "S608"]
 # shortcut: deploy helper and old Alembic migration with a literal SQL, bound: PR2 rewrites them

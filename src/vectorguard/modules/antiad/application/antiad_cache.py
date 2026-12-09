@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.db.models import Group, SpamSample
 from vectorguard.modules.antiad.domain import antiad as engine
-from vectorguard.services.growth import branding_enabled
+from vectorguard.shared.application.growth import branding_enabled
 
 
 class AntiAdConfig:

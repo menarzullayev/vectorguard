@@ -85,7 +85,7 @@ def test_webhook_handler_failure_returns_200_and_alerts_admin(
 def test_webhook_widget_query_branch_skips_dispatcher(
     client: TestClient, mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import vectorguard.services.widgets as widgets
+    import vectorguard.shared.application.widgets as widgets
 
     handle = AsyncMock()
     monkeypatch.setattr(widgets, "handle_widget_query", handle)
