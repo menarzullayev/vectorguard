@@ -49,13 +49,13 @@ from vectorguard.modules.filters.application.blocklist import (
 from vectorguard.modules.filters.application.blocklist import (
     parse_add as block_parse,
 )
+from vectorguard.modules.filters.application.filter_cache import filter_cache
 from vectorguard.modules.tiers.application.tiers import at_limit
 from vectorguard.modules.verification.application.verification import (
     ban_member,
     kick_member,
     restrict_member,
 )
-from vectorguard.services.filter_cache import filter_cache
 
 log = logging.getLogger(__name__)
 router = Router(name="filters")

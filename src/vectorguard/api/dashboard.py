@@ -248,7 +248,7 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
 
     # filter_links o'zgarsa — filtr keshini yangilaymiz
     if field == "filter_links":
-        from vectorguard.services.filter_cache import filter_cache
+        from vectorguard.modules.filters.application.filter_cache import filter_cache
 
         filter_cache.invalidate(body.group_id)
     return {"ok": True}

@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.handlers.filters import _has_link
 from vectorguard.db.models import BlacklistWord, Group, Note
-from vectorguard.services.filter_cache import FilterCache
+from vectorguard.modules.filters.application.filter_cache import FilterCache
 
 GID = -1003000
 
