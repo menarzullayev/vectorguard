@@ -26,7 +26,7 @@ from vectorguard.db.models import (
     Lock,
     Note,
 )
-from vectorguard.services.approval import approved_cache
+from vectorguard.modules.approval.application.approval import approved_cache
 
 
 def _mk(gid: int, text: str, uid: int = 5) -> Message:

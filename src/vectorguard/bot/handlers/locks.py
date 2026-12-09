@@ -32,13 +32,13 @@ from vectorguard.bot.handlers.moderation import (
 from vectorguard.db.models import Group, Lock
 from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
+from vectorguard.modules.approval.application.approval import approved_cache
 from vectorguard.modules.tiers.application.tiers import effective_tier, limit_for
 from vectorguard.modules.verification.application.verification import (
     ban_member,
     kick_member,
     restrict_member,
 )
-from vectorguard.services.approval import approved_cache
 
 log = logging.getLogger(__name__)
 router = Router(name="locks")

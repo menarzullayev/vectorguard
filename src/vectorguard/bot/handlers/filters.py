@@ -35,13 +35,13 @@ from vectorguard.bot.handlers.moderation import (
 from vectorguard.db.models import BlacklistWord, Group, KeywordFilter, Note
 from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
+from vectorguard.modules.approval.application.approval import approved_cache
 from vectorguard.modules.tiers.application.tiers import at_limit
 from vectorguard.modules.verification.application.verification import (
     ban_member,
     kick_member,
     restrict_member,
 )
-from vectorguard.services.approval import approved_cache
 from vectorguard.services.blocklist import (
     MODES,
     TEXT_MODES,
