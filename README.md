@@ -60,7 +60,7 @@ uv run python -m vectorguard.bot          # ikkala bot parallel polling
 ### Dev/Prod — webhook (yagona FastAPI server: bot + WebApp + verify)
 
 ```bash
-# .env: WEBHOOK_BASE_URL=https://bugvector.uz
+# .env: WEBHOOK_BASE_URL=https://your-domain.example
 uv run uvicorn vectorguard.api.app:create_app --factory --host 0.0.0.0 --port 8000
 ```
 
