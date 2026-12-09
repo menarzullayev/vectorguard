@@ -5,9 +5,9 @@ from unittest.mock import AsyncMock
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.bot.antiflood import AntiFloodMiddleware, FloodConfigCache
 from vectorguard.config import settings
 from vectorguard.modules.antiraid.application.antiraid import AntiRaid
+from vectorguard.shared.infrastructure.antiflood import AntiFloodMiddleware, FloodConfigCache
 from vectorguard.shared.infrastructure.db.models import Group
 
 # ── Antiraid service ──────────────────────────────────────────────────────────
@@ -79,9 +79,9 @@ async def test_flood_action_ban(session: AsyncSession, mock_bot: AsyncMock, monk
         async def is_admin(self, bot, chat, user):
             return False
 
-    monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim())
-    monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm())
-    from vectorguard.bot.antiflood import flood_config
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.flood_limiter", _Lim())
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.admin_cache", _Adm())
+    from vectorguard.shared.infrastructure.antiflood import flood_config
 
     flood_config.invalidate(-5002)
 
@@ -115,8 +115,8 @@ async def test_flood_config_failopen_on_db_error(mock_bot: AsyncMock, monkeypatc
         async def is_admin(self, bot, chat, user):
             return False
 
-    monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim())
-    monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm())
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.flood_limiter", _Lim())
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.admin_cache", _Adm())
     ev = types.SimpleNamespace(
         chat=types.SimpleNamespace(id=-6001, type="supergroup"),
         from_user=types.SimpleNamespace(id=5, is_bot=False, first_name="U", language_code="uz"),

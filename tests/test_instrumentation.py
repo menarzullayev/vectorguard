@@ -154,7 +154,7 @@ async def test_purge_old_modlogs(session: AsyncSession):
 
 
 async def test_flood_action_written_to_modlog(session: AsyncSession, monkeypatch):
-    from vectorguard.bot import antiflood
+    from vectorguard.shared.infrastructure import antiflood
 
     _patch_factory(
         monkeypatch, "vectorguard.shared.infrastructure.db.async_session_factory", session

@@ -10,7 +10,7 @@ import pathlib
 
 log = logging.getLogger(__name__)
 
-# alembic.ini loyiha ildizida (src/vectorguard/db/migrate.py → 4 daraja yuqori)
+# alembic.ini at the repo root (src/vectorguard/shared/infrastructure/db/migrate.py: 5 levels up)
 _ALEMBIC_INI = pathlib.Path(__file__).resolve().parents[5] / "alembic.ini"  # repo root
 
 

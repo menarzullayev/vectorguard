@@ -21,10 +21,8 @@ from aiogram.types import Message
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.antiflood import admin_cache
 from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
-from vectorguard.modules.approval.infrastructure.approval import approved_cache
 from vectorguard.modules.moderation.presentation.handlers import (
     _apply_warn,
     _ensure_group,
@@ -32,13 +30,15 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _lang,
     _log,
 )
-from vectorguard.modules.verification.application.verification import (
+from vectorguard.shared.application.tiers import effective_tier, limit_for
+from vectorguard.shared.infrastructure.antiflood import admin_cache
+from vectorguard.shared.infrastructure.approval import approved_cache
+from vectorguard.shared.infrastructure.db.models import Group, Lock
+from vectorguard.shared.infrastructure.member_actions import (
     ban_member,
     kick_member,
     restrict_member,
 )
-from vectorguard.shared.application.tiers import effective_tier, limit_for
-from vectorguard.shared.infrastructure.db.models import Group, Lock
 
 log = logging.getLogger(__name__)
 router = Router(name="locks")

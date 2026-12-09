@@ -151,7 +151,7 @@ async def test_guide_inaccessible_message_only_acks(session: AsyncSession) -> No
 
 
 async def test_user_lang_persists_and_edits_start_message(session: AsyncSession) -> None:
-    from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
+    from vectorguard.shared.infrastructure.user_lang import resolve_lang
 
     message = MagicMock(spec=Message)
     message.edit_text = AsyncMock()
@@ -174,7 +174,7 @@ async def test_help_command_sends_rich_message(session: AsyncSession) -> None:
 
 
 async def test_help_falls_back_to_plain_when_rich_rejected(session: AsyncSession) -> None:
-    from vectorguard.bot import help_content as hc
+    from vectorguard.shared.presentation import help_content as hc
 
     bot = _bot_mock()
     bot.send_rich_message = AsyncMock(side_effect=TelegramAPIError(method=MagicMock(), message="x"))
@@ -185,7 +185,7 @@ async def test_help_falls_back_to_plain_when_rich_rejected(session: AsyncSession
 
 
 async def test_help_category_uses_category_key(session: AsyncSession) -> None:
-    from vectorguard.bot import help_content as hc
+    from vectorguard.shared.presentation import help_content as hc
 
     bot = _bot_mock()
     bot.send_rich_message = AsyncMock()

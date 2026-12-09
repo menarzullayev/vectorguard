@@ -27,7 +27,6 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _mention,
     _resolve,
 )
-from vectorguard.modules.verification.application.verification import ban_member, unban_member
 from vectorguard.shared.infrastructure.db.models import (
     FedAdmin,
     FedBan,
@@ -35,6 +34,7 @@ from vectorguard.shared.infrastructure.db.models import (
     Federation,
     FedSub,
 )
+from vectorguard.shared.infrastructure.member_actions import ban_member, unban_member
 
 log = logging.getLogger(__name__)
 router = Router(name="federation")

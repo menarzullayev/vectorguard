@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock
 from aiogram.types import Chat, Message
 from aiogram.types import User as TgUser
 
-from vectorguard.bot.ephemeral import reply_private
-from vectorguard.bot.rich import esc, reply_rich, table, tg_time
+from vectorguard.shared.presentation.ephemeral import reply_private
+from vectorguard.shared.presentation.rich import esc, reply_rich, table, tg_time
 
 
 def _msg(chat_type: str = "supergroup") -> Message:

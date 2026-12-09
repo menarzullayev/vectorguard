@@ -25,20 +25,19 @@ from aiogram.types import (
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.antiflood import admin_cache
 from vectorguard.i18n import normalize_lang, t
-from vectorguard.modules.approval.infrastructure.approval import approved_cache
 from vectorguard.modules.verification.application.verification import (
     effective_timeout_min,
-    kick_member,
     new_nonce,
     resolve_request,
-    restrict_member,
     store_join_request,
 )
 from vectorguard.shared.application import activity
+from vectorguard.shared.infrastructure.antiflood import admin_cache
+from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.core.metrics import join_flow_total
 from vectorguard.shared.infrastructure.db.models import Group, JoinRequest
+from vectorguard.shared.infrastructure.member_actions import kick_member, restrict_member
 
 log = logging.getLogger(__name__)
 router = Router(name="open_captcha")

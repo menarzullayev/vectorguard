@@ -8,14 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tests.conftest import TEST_BOT_ID
 from vectorguard.config import settings
 from vectorguard.modules.moderation.presentation.handlers import _apply_warn, _warn_cfg
-from vectorguard.modules.verification.application.verification import (
+from vectorguard.modules.verification.application.verification import unpin_all
+from vectorguard.shared.infrastructure.db.models import Group, ModLog, Warn
+from vectorguard.shared.infrastructure.member_actions import (
     demote_member,
     pin_message,
     promote_member,
-    unpin_all,
     unpin_message,
 )
-from vectorguard.shared.infrastructure.db.models import Group, ModLog, Warn
 
 GID = -1002999
 

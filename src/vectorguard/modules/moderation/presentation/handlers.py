@@ -20,12 +20,15 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.ephemeral import reply_private
-from vectorguard.bot.rich import esc, reply_rich, table, tg_time
 from vectorguard.config import settings
 from vectorguard.i18n import t
-from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
-from vectorguard.modules.verification.application.verification import (
+from vectorguard.modules.verification.application.verification import unpin_all
+from vectorguard.shared.application.tiers import as_utc
+from vectorguard.shared.emoji import ce
+from vectorguard.shared.infrastructure.core import registry
+from vectorguard.shared.infrastructure.core.metrics import mod_actions_total
+from vectorguard.shared.infrastructure.db.models import Group, ModLog, ReportAdmin, Warn
+from vectorguard.shared.infrastructure.member_actions import (
     ban_member,
     demote_member,
     kick_member,
@@ -33,14 +36,11 @@ from vectorguard.modules.verification.application.verification import (
     promote_member,
     restrict_member,
     unban_member,
-    unpin_all,
     unpin_message,
 )
-from vectorguard.shared.application.tiers import as_utc
-from vectorguard.shared.emoji import ce
-from vectorguard.shared.infrastructure.core import registry
-from vectorguard.shared.infrastructure.core.metrics import mod_actions_total
-from vectorguard.shared.infrastructure.db.models import Group, ModLog, ReportAdmin, Warn
+from vectorguard.shared.infrastructure.user_lang import resolve_lang
+from vectorguard.shared.presentation.ephemeral import reply_private
+from vectorguard.shared.presentation.rich import esc, reply_rich, table, tg_time
 
 log = logging.getLogger(__name__)
 router = Router(name="moderation")
@@ -354,7 +354,7 @@ async def cmd_logchannel(msg: Message, bot: Bot, session: AsyncSession) -> None:
 @router.message(Command("cleancommands"))
 async def cmd_cleancommands(msg: Message, bot: Bot, session: AsyncSession) -> None:
     """Buyruq xabarlarini avto-o'chirishni yoqadi/o'chiradi (guruh tozaligi)."""
-    from vectorguard.bot.cleancmd import clean_cmd_cache
+    from vectorguard.shared.presentation.cleancmd import clean_cmd_cache
 
     g = await _guard(msg, bot, session)
     if g is None:
@@ -977,7 +977,7 @@ async def cmd_adminlist(msg: Message, bot: Bot, session: AsyncSession) -> None:
 @router.message(Command("admincache"))
 async def cmd_admincache(msg: Message, bot: Bot, session: AsyncSession) -> None:
     """Admin keshini majburan yangilaydi (qo'lda promote/demote'dan keyin darhol tan olinsin)."""
-    from vectorguard.bot.antiflood import admin_cache
+    from vectorguard.shared.infrastructure.antiflood import admin_cache
 
     g = await _guard(msg, bot, session)
     if g is None:

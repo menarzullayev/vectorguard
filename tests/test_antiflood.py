@@ -9,7 +9,11 @@ from aiogram.types import Chat, Message
 from aiogram.types import User as TgUser
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.bot.antiflood import AdminCache, AntiFloodMiddleware, _is_group_user_msg
+from vectorguard.shared.infrastructure.antiflood import (
+    AdminCache,
+    AntiFloodMiddleware,
+    _is_group_user_msg,
+)
 
 
 def _event(chat_id: int = -100, user_id: int = 5) -> types.SimpleNamespace:
@@ -43,8 +47,10 @@ class _Adm:
 
 async def test_flood_mutes_non_admin(mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch):
     mock_bot.id = TEST_BOT_ID
-    monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim(False))  # flood!
-    monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm(False))
+    monkeypatch.setattr(
+        "vectorguard.shared.infrastructure.antiflood.flood_limiter", _Lim(False)
+    )  # flood!
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.admin_cache", _Adm(False))
     await AntiFloodMiddleware()._check(_event(), mock_bot, None)
     mock_bot.restrict_chat_member.assert_awaited_once()
     kwargs = mock_bot.restrict_chat_member.await_args.kwargs
@@ -53,16 +59,20 @@ async def test_flood_mutes_non_admin(mock_bot: AsyncMock, monkeypatch: pytest.Mo
 
 async def test_admin_not_muted(mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch):
     mock_bot.id = TEST_BOT_ID
-    monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim(False))
-    monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm(True))  # admin
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.flood_limiter", _Lim(False))
+    monkeypatch.setattr(
+        "vectorguard.shared.infrastructure.antiflood.admin_cache", _Adm(True)
+    )  # admin
     await AntiFloodMiddleware()._check(_event(), mock_bot, None)
     mock_bot.restrict_chat_member.assert_not_awaited()
 
 
 async def test_within_limit_no_mute(mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch):
     mock_bot.id = TEST_BOT_ID
-    monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim(True))  # limit ichida
-    monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm(False))
+    monkeypatch.setattr(
+        "vectorguard.shared.infrastructure.antiflood.flood_limiter", _Lim(True)
+    )  # limit ichida
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.admin_cache", _Adm(False))
     await AntiFloodMiddleware()._check(_event(), mock_bot, None)
     mock_bot.restrict_chat_member.assert_not_awaited()
 
@@ -77,8 +87,8 @@ async def test_flood_failopen_on_limiter_error(
             raise RuntimeError("redis down")
 
     mock_bot.id = TEST_BOT_ID
-    monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Boom())
-    monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm(False))
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.flood_limiter", _Boom())
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.admin_cache", _Adm(False))
     await AntiFloodMiddleware()._check(_event(), mock_bot, None)
     mock_bot.restrict_chat_member.assert_not_awaited()
 
@@ -86,8 +96,8 @@ async def test_flood_failopen_on_limiter_error(
 async def test_flood_notify_escapes_name(mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch):
     """Flood xabaridagi ism HTML-escape qilinadi (parse_mode=HTML buzilmasin)."""
     mock_bot.id = TEST_BOT_ID
-    monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim(False))
-    monkeypatch.setattr("vectorguard.bot.antiflood.admin_cache", _Adm(False))
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.flood_limiter", _Lim(False))
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.admin_cache", _Adm(False))
     ev = _event()
     ev.from_user.first_name = "<b>evil</b>"
     await AntiFloodMiddleware()._check(ev, mock_bot, None)
@@ -126,7 +136,7 @@ def test_is_group_user_msg_filters():
 
 
 async def test_middleware_skips_private(mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr("vectorguard.bot.antiflood.flood_limiter", _Lim(False))
+    monkeypatch.setattr("vectorguard.shared.infrastructure.antiflood.flood_limiter", _Lim(False))
     called = {"h": False}
 
     async def handler(event: object, data: dict) -> str:

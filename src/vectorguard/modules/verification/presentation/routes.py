@@ -24,7 +24,6 @@ from vectorguard.modules.verification.application.verification import (
     get_pending_by_nonce,
     rate_limit_ok,
     resolve_request,
-    restrict_member,
     validate_init_data,
 )
 from vectorguard.shared.application import activity
@@ -36,6 +35,7 @@ from vectorguard.shared.infrastructure.core.metrics import (
 )
 from vectorguard.shared.infrastructure.core.registry import get_bot
 from vectorguard.shared.infrastructure.db import Group, async_session_factory
+from vectorguard.shared.infrastructure.member_actions import restrict_member
 
 log = logging.getLogger(__name__)
 router = APIRouter()

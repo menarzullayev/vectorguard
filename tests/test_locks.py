@@ -9,7 +9,6 @@ from aiogram.types import Chat, Message, MessageEntity
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.antiflood import admin_cache
 from vectorguard.modules.locks.presentation.handlers import (
     LOCK_TYPES,
     LockCache,
@@ -18,6 +17,7 @@ from vectorguard.modules.locks.presentation.handlers import (
     lock_cache,
     lock_scan,
 )
+from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.db.models import Group, Lock
 
 

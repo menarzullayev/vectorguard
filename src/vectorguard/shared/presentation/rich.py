@@ -12,7 +12,7 @@ from typing import Any
 
 from aiogram.types import EphemeralMessageParameters, InputRichMessage, Message, ReplyParameters
 
-from vectorguard.bot.ephemeral import reply_private
+from vectorguard.shared.presentation.ephemeral import reply_private
 
 log = logging.getLogger(__name__)
 

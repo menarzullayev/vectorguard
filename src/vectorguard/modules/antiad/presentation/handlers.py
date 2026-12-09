@@ -38,9 +38,6 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.antiflood import admin_cache
-from vectorguard.bot.ephemeral import Notice, reply_private, send_notice
-from vectorguard.bot.keyboards import antiad_keyboard, antiad_undo_keyboard
 from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import (
     allowed_channel_cache,
@@ -49,7 +46,6 @@ from vectorguard.modules.allowlist.application.allowlist import (
 )
 from vectorguard.modules.antiad.domain import antiad as engine
 from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
-from vectorguard.modules.approval.infrastructure.approval import approved_cache
 from vectorguard.modules.moderation.presentation.handlers import (
     _apply_warn,
     _ensure_group,
@@ -60,14 +56,10 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _mention,
     _parse_onoff,
 )
-from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
-from vectorguard.modules.verification.application.verification import (
-    ban_member,
-    kick_member,
-    restrict_member,
-)
 from vectorguard.shared.application.growth import branding_html
 from vectorguard.shared.application.tiers import as_utc
+from vectorguard.shared.infrastructure.antiflood import admin_cache
+from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.db import async_session_factory
 from vectorguard.shared.infrastructure.db.models import (
     AllowedChannel,
@@ -75,6 +67,14 @@ from vectorguard.shared.infrastructure.db.models import (
     SpamSample,
     Warn,
 )
+from vectorguard.shared.infrastructure.member_actions import (
+    ban_member,
+    kick_member,
+    restrict_member,
+)
+from vectorguard.shared.infrastructure.user_lang import resolve_lang
+from vectorguard.shared.presentation.ephemeral import Notice, reply_private, send_notice
+from vectorguard.shared.presentation.keyboards import antiad_keyboard, antiad_undo_keyboard
 
 log = logging.getLogger(__name__)
 router = Router(name="antiad")

@@ -138,7 +138,7 @@ async def _dashboard_lang(init_data: str, user_id: int) -> str:
     """Same rule as the bot: the language picked in /start, else Telegram's language_code."""
     from types import SimpleNamespace
 
-    from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
+    from vectorguard.shared.infrastructure.user_lang import resolve_lang
 
     params = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True))
     try:

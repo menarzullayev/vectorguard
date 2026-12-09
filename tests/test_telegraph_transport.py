@@ -12,7 +12,7 @@ import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 
-from vectorguard.bot import telegraph
+from vectorguard.shared.presentation import telegraph
 
 
 @pytest.fixture

@@ -23,7 +23,6 @@ from aiogram.types import (
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.menu import setup_commands
 from vectorguard.config import settings
 from vectorguard.i18n import t
 from vectorguard.modules.clone.application.clone import provision_clone
@@ -33,14 +32,10 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _guard,
     _lang,
 )
-from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
-from vectorguard.shared.application.tiers import (
-    STAR_PRICES,
-    TIER_LIMITS,
-    as_utc,
-    effective_tier,
-)
+from vectorguard.shared.application.tiers import STAR_PRICES, TIER_LIMITS, as_utc, effective_tier
 from vectorguard.shared.infrastructure.db.models import Group, Payment
+from vectorguard.shared.infrastructure.user_lang import resolve_lang
+from vectorguard.shared.presentation.menu import setup_commands
 
 log = logging.getLogger(__name__)
 router = Router(name="monetize")

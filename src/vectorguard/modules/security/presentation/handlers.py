@@ -12,7 +12,6 @@ from aiogram.filters import Command
 from aiogram.types import Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.antiflood import flood_config
 from vectorguard.i18n import t
 from vectorguard.modules.antiraid.application.antiraid import antiraid
 from vectorguard.modules.moderation.presentation.handlers import (
@@ -21,6 +20,7 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _guard,
     parse_duration,
 )
+from vectorguard.shared.infrastructure.antiflood import flood_config
 
 log = logging.getLogger(__name__)
 router = Router(name="security")

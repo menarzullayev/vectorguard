@@ -13,8 +13,10 @@ from typing import Any
 from vectorguard.i18n import normalize_lang
 from vectorguard.shared.emoji import ce
 
-_DATA_FILE = pathlib.Path(__file__).parent.parent / "data" / "privacy_policy.json"
-_TG_FILE = pathlib.Path(__file__).parent.parent / "data" / "policy_telegraph.json"
+# src/vectorguard/data (JSON files), resolved from this file's location.
+DATA_DIR = pathlib.Path(__file__).resolve().parents[2] / "data"
+_DATA_FILE = DATA_DIR / "privacy_policy.json"
+_TG_FILE = DATA_DIR / "policy_telegraph.json"
 
 # Body bo'limlari tartibi (intro — yetakchi xat, alohida chiqadi; footer — oxirida).
 SECTION_ORDER: tuple[str, ...] = (

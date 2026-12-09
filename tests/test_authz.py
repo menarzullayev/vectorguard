@@ -12,10 +12,10 @@ import pytest
 from aiogram.types import CallbackQuery, User
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.cleancmd import _addressed_to_us
 from vectorguard.modules.connections.presentation import handlers as connections
 from vectorguard.modules.panel.presentation import handlers as panel
 from vectorguard.shared.infrastructure.db.models import Connection
+from vectorguard.shared.presentation.cleancmd import _addressed_to_us
 
 
 # ── _panel_group_id: turli callback formatlardan guruh id'ini ajratish ──────────

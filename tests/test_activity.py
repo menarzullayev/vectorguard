@@ -10,9 +10,9 @@ from aiogram.types import User as TgUser
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.activity import ActivityMiddleware, classify
 from vectorguard.shared.application import activity
 from vectorguard.shared.infrastructure.db.models import UserActivity
+from vectorguard.shared.presentation.activity import ActivityMiddleware, classify
 
 U = TgUser(id=7, is_bot=False, first_name="U")
 GROUP = Chat(id=-100, type="supergroup")

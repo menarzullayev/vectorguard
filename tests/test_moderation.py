@@ -18,8 +18,8 @@ from vectorguard.modules.moderation.presentation.handlers import (
     cmd_purgereactions,
     parse_duration,
 )
-from vectorguard.modules.verification.application.verification import ban_member, unban_member
 from vectorguard.shared.infrastructure.db.models import Warn
+from vectorguard.shared.infrastructure.member_actions import ban_member, unban_member
 
 GID = -1002000
 
@@ -241,8 +241,8 @@ async def test_cleancommands_toggle(session: AsyncSession, mock_bot: AsyncMock):
 
 
 async def test_clean_command_middleware(session: AsyncSession, mock_bot: AsyncMock):
-    from vectorguard.bot.cleancmd import CleanCommandMiddleware, clean_cmd_cache
     from vectorguard.shared.infrastructure.db.models import Group
+    from vectorguard.shared.presentation.cleancmd import CleanCommandMiddleware, clean_cmd_cache
 
     mw = CleanCommandMiddleware()
 

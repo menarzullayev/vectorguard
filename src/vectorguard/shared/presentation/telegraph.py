@@ -17,7 +17,7 @@ from typing import Any
 
 import aiohttp
 
-from vectorguard.bot import privacy_content as pc
+from vectorguard.shared.presentation import privacy_content as pc
 
 log = logging.getLogger(__name__)
 

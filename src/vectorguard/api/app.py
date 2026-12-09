@@ -22,11 +22,6 @@ from fastapi.routing import APIRoute
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import func, select, text
 
-from vectorguard.bot.activity import ActivityMiddleware
-from vectorguard.bot.antiflood import AntiFloodMiddleware
-from vectorguard.bot.cleancmd import CleanCommandMiddleware
-from vectorguard.bot.menu import setup_commands
-from vectorguard.bot.middleware import DbSessionMiddleware
 from vectorguard.config import settings
 from vectorguard.i18n import t
 from vectorguard.modules.admin_ux.presentation import handlers as admin_ux
@@ -54,6 +49,7 @@ from vectorguard.modules.verification.presentation.routes import router as verif
 from vectorguard.shared.application import activity
 from vectorguard.shared.application.alerting import alert_admin
 from vectorguard.shared.infrastructure.analytics import extended_stats
+from vectorguard.shared.infrastructure.antiflood import AntiFloodMiddleware
 from vectorguard.shared.infrastructure.core import registry
 from vectorguard.shared.infrastructure.core.cache import close_cache
 from vectorguard.shared.infrastructure.core.context_aiogram import (
@@ -73,6 +69,10 @@ from vectorguard.shared.infrastructure.core.registry import (
 )
 from vectorguard.shared.infrastructure.db import Group, async_session_factory
 from vectorguard.shared.infrastructure.db.migrate import upgrade_to_head
+from vectorguard.shared.presentation.activity import ActivityMiddleware
+from vectorguard.shared.presentation.cleancmd import CleanCommandMiddleware
+from vectorguard.shared.presentation.menu import setup_commands
+from vectorguard.shared.presentation.middleware import DbSessionMiddleware
 from vectorguard.shared.presentation.security_headers import SecurityHeadersMiddleware
 
 log = logging.getLogger(__name__)
@@ -351,7 +351,7 @@ def create_app() -> FastAPI:
     @app.get("/api/policy")
     async def policy_data() -> JSONResponse:
         # Maxfiylik siyosati matni (uz/ru/en) — privacy.html shundan o'qiydi (single source).
-        from vectorguard.bot import privacy_content as pc
+        from vectorguard.shared.presentation import privacy_content as pc
 
         return JSONResponse(pc.raw_langs())
 

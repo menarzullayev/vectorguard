@@ -71,7 +71,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "tests/test_blocklist.py" = ["RUF001", "RUF002", "RUF003"]
 # shortcut: UI text and comments written in Uzbek/Russian (Cyrillic letters), intentional, bound: PR3 Fluent move
 "src/vectorguard/shared/emoji.py" = ["RUF001"]
-"src/vectorguard/bot/help_content.py" = ["RUF001"]
+"src/vectorguard/shared/presentation/help_content.py" = ["RUF001"]
 "src/vectorguard/modules/monetize/presentation/handlers.py" = ["RUF001"]
 "src/vectorguard/modules/antiad/presentation/handlers.py" = ["RUF003"]
 "src/vectorguard/modules/verification/presentation/routes.py" = ["RUF003"]
@@ -193,7 +193,6 @@ modules = [
     "vectorguard.modules.announcements",
     "vectorguard.modules.antiad",
     "vectorguard.modules.antiraid",
-    "vectorguard.modules.approval",
     "vectorguard.modules.audit",
     "vectorguard.modules.clone",
     "vectorguard.modules.commands",
@@ -212,7 +211,6 @@ modules = [
     "vectorguard.modules.panel",
     "vectorguard.modules.security",
     "vectorguard.modules.setup_health",
-    "vectorguard.modules.user_lang",
     "vectorguard.modules.verification",
 ]
 ignore_imports = [
@@ -232,23 +230,9 @@ ignore_imports = [
     # uses the antiraid feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.antiraid.application.antiraid",
     "vectorguard.modules.security.presentation.handlers -> vectorguard.modules.antiraid.application.antiraid",
-    # uses the approval feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.approval.infrastructure.approval",
-    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.modules.approval.infrastructure.approval",
-    "vectorguard.modules.filters.presentation.handlers -> vectorguard.modules.approval.infrastructure.approval",
-    "vectorguard.modules.locks.presentation.handlers -> vectorguard.modules.approval.infrastructure.approval",
-    "vectorguard.modules.open_captcha.presentation.handlers -> vectorguard.modules.approval.infrastructure.approval",
     # uses the audit feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.audit.infrastructure.audit",
     "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.audit.infrastructure.audit",
-    # flood/admin cache lives in the bot package until the bot/ move (L3 PR2)
-    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.bot.antiflood",
-    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.bot.antiflood",
-    "vectorguard.modules.filters.presentation.handlers -> vectorguard.bot.antiflood",
-    "vectorguard.modules.locks.presentation.handlers -> vectorguard.bot.antiflood",
-    "vectorguard.modules.moderation.presentation.handlers -> vectorguard.bot.antiflood",
-    "vectorguard.modules.open_captcha.presentation.handlers -> vectorguard.bot.antiflood",
-    "vectorguard.modules.security.presentation.handlers -> vectorguard.bot.antiflood",
     # uses the clone feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.monetize.presentation.handlers -> vectorguard.modules.clone.application.clone",
     # uses the federation feature's service; extract it to shared/ (L3 debt)
@@ -279,26 +263,12 @@ ignore_imports = [
     # uses the setup_health feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.setup_health.application.setup_health",
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.setup_health.application.setup_health",
-    # uses the user_lang feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.user_lang.infrastructure.user_lang",
-    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.modules.user_lang.infrastructure.user_lang",
-    "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.user_lang.infrastructure.user_lang",
-    "vectorguard.modules.connections.presentation.handlers -> vectorguard.modules.user_lang.infrastructure.user_lang",
-    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.user_lang.infrastructure.user_lang",
-    "vectorguard.modules.moderation.presentation.handlers -> vectorguard.modules.user_lang.infrastructure.user_lang",
-    "vectorguard.modules.monetize.presentation.handlers -> vectorguard.modules.user_lang.infrastructure.user_lang",
-    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.user_lang.infrastructure.user_lang",
     # uses the verification feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.modules.verification.application.verification",
     "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.verification.application.verification",
-    "vectorguard.modules.federation.presentation.handlers -> vectorguard.modules.verification.application.verification",
-    "vectorguard.modules.filters.presentation.handlers -> vectorguard.modules.verification.application.verification",
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.verification.application.verification",
-    "vectorguard.modules.locks.presentation.handlers -> vectorguard.modules.verification.application.verification",
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.verification.application.verification",
     "vectorguard.modules.moderation.presentation.handlers -> vectorguard.modules.verification.application.verification",
     "vectorguard.modules.open_captcha.presentation.handlers -> vectorguard.modules.verification.application.verification",
-    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.verification.application.verification",
 ]
 
 # Core layers do not import bot handlers or the API.

@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.keyboards import start_keyboard
 from vectorguard.modules.admin_ux.presentation.handlers import _delete_user_data
 from vectorguard.shared.infrastructure.db.models import (
     ApprovedUser,
@@ -18,6 +17,7 @@ from vectorguard.shared.infrastructure.db.models import (
     JoinRequest,
     Warn,
 )
+from vectorguard.shared.presentation.keyboards import start_keyboard
 
 # ── /start klaviatura (Rose'dan farqli — ko'p qator, custom, monetizatsiya) ──
 
@@ -134,7 +134,7 @@ def test_help_content_current_and_rich():
     """Help: ~30 mayda kategoriya (Rose kabi) + yangi user-buyruqlar bor."""
     import re
 
-    from vectorguard.bot import help_content as hc
+    from vectorguard.shared.presentation import help_content as hc
 
     all_cmds = " ".join(cmds for *_, cmds in hc.HELP_CATEGORIES)
     cmd_set = set(re.findall(r"/([a-z]+)", all_cmds))
@@ -148,7 +148,7 @@ def test_help_content_current_and_rich():
 
 def test_help_drilldown_content():
     """Drill-down: 3/qator tugmalar + har kategoriya batafsil (sintaksis+tavsif)."""
-    from vectorguard.bot import help_content as hc
+    from vectorguard.shared.presentation import help_content as hc
 
     hc.reload_details()
     cbs = [b.callback_data for row in hc.help_menu_kb("uz").inline_keyboard for b in row]

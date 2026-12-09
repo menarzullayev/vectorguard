@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
 from vectorguard.modules.moderation.presentation import handlers as mod
-from vectorguard.modules.verification.application import verification
+from vectorguard.shared.infrastructure import member_actions
 from vectorguard.shared.infrastructure.db.models import Group, ModLog, Warn
 
 GID = -1005100
@@ -306,7 +306,9 @@ async def test_cleancommands_toggles_the_group_setting(
 async def test_reaching_the_warn_limit_applies_the_action_and_resets_warns(
     session: AsyncSession, bot: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(verification, "get_bot", lambda bot_id: bot)  # restrict_member's bot lookup
+    monkeypatch.setattr(
+        member_actions, "get_bot", lambda bot_id: bot
+    )  # restrict_member's bot lookup
     await _group(session, warn_limit=2, warn_action="mute", warn_time_min=0)
     bot.restrict_chat_member = AsyncMock(return_value=True)
     bot.send_message = AsyncMock()

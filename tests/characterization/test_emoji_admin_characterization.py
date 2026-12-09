@@ -16,13 +16,13 @@ from aiogram.types import BotCommandScopeAllGroupChats, BotCommandScopeAllPrivat
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot import menu
 from vectorguard.config import settings
 from vectorguard.i18n import SUPPORTED
 from vectorguard.modules.emoji_admin.presentation import handlers as ea
 from vectorguard.shared import emoji as em
 from vectorguard.shared.application import member_tags
 from vectorguard.shared.infrastructure.db.models import EmojiPackItem, EmojiSlot
+from vectorguard.shared.presentation import menu
 
 ROOT = 777
 PLAIN = 42

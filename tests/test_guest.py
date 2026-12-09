@@ -8,8 +8,8 @@ from aiogram.types import Chat, Message, MessageEntity
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.activity import classify
 from vectorguard.modules.guest.presentation import handlers as guest
+from vectorguard.shared.presentation.activity import classify
 
 AD = (
     "🔥 SOTILADI! Arzon narxda akkauntlar 💰\n✅ Kafolat beriladi\n✅ Tez yetkazib berish\n"
