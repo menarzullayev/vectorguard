@@ -39453,7 +39453,7 @@
 "shield",
 "unlock"
 ],
-"expected": "🧙 Шаг 2/2 — выберите уровень защиты:"
+"expected": "🧙 Шаг 2/2 — выберите уровень защиты:\n\nV<{x}>&\"' Ё Мягкий · V<{x}>&\"' Ё Средний · V<{x}>&\"' Ё Строгий"
 },
 {
 "key": "wiz_step_preset",
@@ -39464,7 +39464,7 @@
 "shield",
 "unlock"
 ],
-"expected": "🧙 Шаг 2/2 — выберите уровень защиты:"
+"expected": "🧙 Шаг 2/2 — выберите уровень защиты:\n\n1234567 Мягкий · 1234567 Средний · 1234567 Строгий"
 },
 {
 "key": "wiz_step_preset",
@@ -39475,7 +39475,7 @@
 "shield",
 "unlock"
 ],
-"expected": "🧙 Шаг 2/2 — выберите уровень защиты:"
+"expected": "🧙 Шаг 2/2 — выберите уровень защиты:\n\n<tg-emoji emoji-id=\"6034962180875490251\">🔓</tg-emoji> Мягкий · <tg-emoji emoji-id=\"5895483165182529286\">🛡</tg-emoji> Средний · <tg-emoji emoji-id=\"5393302369024882368\">🔒</tg-emoji> Строгий"
 },
 {
 "key": "wiz_step_preset",
@@ -39486,7 +39486,7 @@
 "shield",
 "unlock"
 ],
-"expected": "🧙 Step 2/2 — choose a protection level:"
+"expected": "🧙 Step 2/2 — choose a protection level:\n\nV<{x}>&\"' Ё Soft · V<{x}>&\"' Ё Medium · V<{x}>&\"' Ё Strict"
 },
 {
 "key": "wiz_step_preset",
@@ -39497,7 +39497,7 @@
 "shield",
 "unlock"
 ],
-"expected": "🧙 Step 2/2 — choose a protection level:"
+"expected": "🧙 Step 2/2 — choose a protection level:\n\n1234567 Soft · 1234567 Medium · 1234567 Strict"
 },
 {
 "key": "wiz_step_preset",
@@ -39508,7 +39508,7 @@
 "shield",
 "unlock"
 ],
-"expected": "🧙 Step 2/2 — choose a protection level:"
+"expected": "🧙 Step 2/2 — choose a protection level:\n\n<tg-emoji emoji-id=\"6034962180875490251\">🔓</tg-emoji> Soft · <tg-emoji emoji-id=\"5895483165182529286\">🛡</tg-emoji> Medium · <tg-emoji emoji-id=\"5393302369024882368\">🔒</tg-emoji> Strict"
 },
 {
 "key": "wiz_step_preset",
@@ -39519,7 +39519,7 @@
 "shield",
 "unlock"
 ],
-"expected": "🧙 Step 2/2 — choose a protection level:"
+"expected": "🧙 Step 2/2 — choose a protection level:\n\nV<{x}>&\"' Ё Soft · V<{x}>&\"' Ё Medium · V<{x}>&\"' Ё Strict"
 },
 {
 "key": "no_such_key",
