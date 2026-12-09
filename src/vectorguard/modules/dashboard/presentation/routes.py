@@ -15,9 +15,9 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from vectorguard.modules.audit.infrastructure.audit import audit_admin
 from vectorguard.modules.verification.application.verification import validate_init_data
 from vectorguard.shared.infrastructure.analytics import extended_stats
+from vectorguard.shared.infrastructure.audit import audit_admin
 from vectorguard.shared.infrastructure.core.registry import all_bots
 from vectorguard.shared.infrastructure.db import Group, async_session_factory
 from vectorguard.shared.infrastructure.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX
@@ -250,7 +250,7 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
 
     # filter_links o'zgarsa — filtr keshini yangilaymiz
     if field == "filter_links":
-        from vectorguard.modules.filters.infrastructure.filter_cache import filter_cache
+        from vectorguard.shared.infrastructure.filter_cache import filter_cache
 
         filter_cache.invalidate(body.group_id)
     return {"ok": True}

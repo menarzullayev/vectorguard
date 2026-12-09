@@ -66,7 +66,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 # shortcut: i18n translation strings long on purpose (E501); removed when the strings move to Fluent .ftl (PR3)
 "src/vectorguard/i18n/__init__.py" = ["RUF001", "RUF002", "RUF003", "E501"]
 # shortcut: spam pattern word lists contain look-alike characters on purpose, bound: data file review
-"src/vectorguard/modules/filters/application/blocklist.py" = ["RUF001", "RUF002", "RUF003"]
+"src/vectorguard/shared/domain/blocklist.py" = ["RUF001", "RUF002", "RUF003"]
 "src/vectorguard/modules/antiad/domain/antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_blocklist.py" = ["RUF001", "RUF002", "RUF003"]
@@ -215,7 +215,6 @@ modules = [
     "vectorguard.modules.announcements",
     "vectorguard.modules.antiad",
     "vectorguard.modules.antiraid",
-    "vectorguard.modules.audit",
     "vectorguard.modules.clone",
     "vectorguard.modules.commands",
     "vectorguard.modules.connections",
@@ -242,9 +241,6 @@ ignore_imports = [
     "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.setup_health.presentation.checks",
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.setup_health.presentation.checks",
     # uses the allowlist feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.modules.allowlist.application.allowlist",
-    "vectorguard.modules.filters.presentation.handlers -> vectorguard.modules.allowlist.application.allowlist",
-    "vectorguard.modules.locks.presentation.handlers -> vectorguard.modules.allowlist.application.allowlist",
     # uses the announcements feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.announcements.infrastructure.announcements",
     "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.announcements.presentation.add",
@@ -260,8 +256,6 @@ ignore_imports = [
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.antiraid.application.antiraid",
     "vectorguard.modules.security.presentation.handlers -> vectorguard.modules.antiraid.application.antiraid",
     # uses the audit feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.audit.infrastructure.audit",
-    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.audit.infrastructure.audit",
     # uses the clone feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.monetize.presentation.handlers -> vectorguard.modules.clone.infrastructure.clone",
     # uses the federation feature's service; extract it to shared/ (L3 debt)
@@ -269,10 +263,6 @@ ignore_imports = [
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.federation.presentation.enforce",
     "vectorguard.modules.verification.presentation.routes -> vectorguard.modules.federation.presentation.enforce",
     # uses the filters feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.filters.application.blocklist",
-    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.filters.infrastructure.filter_cache",
-    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.filters.infrastructure.filter_cache",
-    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.filters.infrastructure.filter_cache",
     # uses the locks feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.locks.presentation.handlers",
     "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.locks.presentation.handlers",

@@ -39,7 +39,6 @@ from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.modules.allowlist.application.allowlist import origin_channel_id
 from vectorguard.modules.antiad.domain import antiad as engine
 from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
 from vectorguard.modules.moderation.presentation.handlers import (
@@ -70,6 +69,7 @@ from vectorguard.shared.infrastructure.member_actions import (
     restrict_member,
 )
 from vectorguard.shared.infrastructure.user_lang import resolve_lang
+from vectorguard.shared.presentation.allowlist_origin import origin_channel_id
 from vectorguard.shared.presentation.ephemeral import Notice, reply_private, send_notice
 from vectorguard.shared.presentation.keyboards import antiad_keyboard, antiad_undo_keyboard
 

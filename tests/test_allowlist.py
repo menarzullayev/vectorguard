@@ -6,11 +6,11 @@ from unittest.mock import AsyncMock
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.modules.allowlist.application.allowlist import origin_channel_id
 from vectorguard.modules.antiad.presentation import handlers as antiad
 from vectorguard.shared.infrastructure.allowlist import allowed_channel_cache, is_allowed_origin
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.db.models import AllowedChannel
+from vectorguard.shared.presentation.allowlist_origin import origin_channel_id
 
 GID = -1009990
 CHAN = -1001234567

@@ -28,10 +28,10 @@ from vectorguard.modules.announcements.infrastructure.announcements import (
 )
 from vectorguard.modules.announcements.presentation.add import add_announcement
 from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
-from vectorguard.modules.audit.infrastructure.audit import audit_admin
 from vectorguard.shared.application.member_tags import sanitize_tag
 from vectorguard.shared.application.presets import PRESETS
 from vectorguard.shared.infrastructure.analytics import extended_stats
+from vectorguard.shared.infrastructure.audit import audit_admin
 from vectorguard.shared.infrastructure.db.models import (
     RULES_TEXT_MAX,
     WELCOME_MESSAGE_MAX,
@@ -394,7 +394,7 @@ async def cb_clean(query: CallbackQuery, bot: Bot, session: AsyncSession) -> Non
 
 @router.callback_query(F.data.startswith("fl:"))
 async def cb_links(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
-    from vectorguard.modules.filters.infrastructure.filter_cache import filter_cache
+    from vectorguard.shared.infrastructure.filter_cache import filter_cache
 
     group_id = int(_cb_data(query).split(":", 1)[1])
     lang = await _lang(query, session)

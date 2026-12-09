@@ -30,10 +30,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
 from vectorguard.i18n import t
-from vectorguard.modules.filters.application.blocklist import ACTIONS as BL_ACTIONS
-from vectorguard.modules.filters.application.blocklist import MODES as BL_MODES
-from vectorguard.modules.filters.application.blocklist import TEXT_MODES
-from vectorguard.modules.filters.infrastructure.filter_cache import filter_cache
 from vectorguard.modules.locks.presentation.handlers import LOCK_TYPES, lock_cache
 from vectorguard.modules.moderation.presentation.handlers import (
     _ensure_group,
@@ -43,6 +39,9 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _resolve,
 )
 from vectorguard.shared.application.tiers import effective_tier, limit_for
+from vectorguard.shared.domain.blocklist import ACTIONS as BL_ACTIONS
+from vectorguard.shared.domain.blocklist import MODES as BL_MODES
+from vectorguard.shared.domain.blocklist import TEXT_MODES
 from vectorguard.shared.domain.emoji import icon as _emoji_icon
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.approval import approved_cache
@@ -63,6 +62,7 @@ from vectorguard.shared.infrastructure.db.models import (
     Note,
     Warn,
 )
+from vectorguard.shared.infrastructure.filter_cache import filter_cache
 from vectorguard.shared.infrastructure.user_lang import resolve_lang
 from vectorguard.shared.presentation import privacy_content as pc
 

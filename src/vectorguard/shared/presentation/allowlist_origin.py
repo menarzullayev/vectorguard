@@ -1,7 +1,6 @@
-"""Kanal oq ro'yxati — oq ro'yxatdagi kanalning post/forwardlari antiad/link/lock filtridan OZOD.
+"""Xabar qaysi kanal nomidan/forward'idan kelganini aniqlaydi (oq ro'yxat tekshiruvi uchun).
 
-origin_channel_id() xabar qaysi kanaldan kelganini (kanal nomidan post YOKI forward) aniqlaydi.
-Kesh va DB so'rovi: shared/infrastructure/allowlist.py.
+Kesh va DB: shared/infrastructure/allowlist.py.
 """
 
 from __future__ import annotations

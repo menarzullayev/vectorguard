@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from vectorguard.modules.audit.infrastructure.audit import audit_admin
+from vectorguard.shared.infrastructure.audit import audit_admin
 from vectorguard.shared.infrastructure.db.models import ModLog
 
 
