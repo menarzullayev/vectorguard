@@ -1,6 +1,6 @@
 """Mini App dashboard API — initData auth + endpoint himoyasi."""
 
-from fastapi.testclient import TestClient
+import httpx2
 
 from tests.conftest import make_init_data
 from vectorguard.config import settings
@@ -13,12 +13,12 @@ from vectorguard.modules.dashboard.presentation.routes import (
 )
 
 
-def test_user_id_valid():
+async def test_user_id_valid():
     init = make_init_data(settings.bot_token, user_id=42)
     assert _user_id(init) == 42
 
 
-def test_user_id_rejects_bad():
+async def test_user_id_rejects_bad():
     assert _user_id("bad=data") is None
     assert _user_id("") is None
 
@@ -53,7 +53,7 @@ async def test_dashboard_lang_follows_bot_rule(session, monkeypatch):
     assert await dashboard._dashboard_lang(_init_with_lang("ru"), 77) == "uz"  # explicit pick wins
 
 
-def test_setting_whitelist():
+async def test_setting_whitelist():
     # Faqat ma'lum maydonlar yoziladi (SSRF/ixtiyoriy-yozuv oldini)
     assert "welcome_message" in _STR_FIELDS
     assert "verify_timeout_min" in _INT_FIELDS
@@ -64,17 +64,17 @@ def test_setting_whitelist():
     )
 
 
-def test_dashboard_groups_requires_valid_init(client: TestClient):
-    r = client.post("/api/dashboard/groups", json={"init_data": "bad"})
+async def test_dashboard_groups_requires_valid_init(client: httpx2.AsyncClient):
+    r = await client.post("/api/dashboard/groups", json={"init_data": "bad"})
     assert r.status_code == 401
 
 
-def test_dashboard_group_requires_valid_init(client: TestClient):
-    r = client.post("/api/dashboard/group", json={"init_data": "bad", "group_id": -1})
+async def test_dashboard_group_requires_valid_init(client: httpx2.AsyncClient):
+    r = await client.post("/api/dashboard/group", json={"init_data": "bad", "group_id": -1})
     assert r.status_code == 401
 
 
-def test_announcement_endpoints_require_valid_init(client):
+async def test_announcement_endpoints_require_valid_init(client):
     """Yangi e'lon endpointlari ham bad initData'ni rad etadi (401)."""
     for path, payload in [
         ("/api/dashboard/announcements", {"init_data": "bad", "group_id": -1}),
@@ -85,7 +85,7 @@ def test_announcement_endpoints_require_valid_init(client):
         ("/api/dashboard/announce_toggle", {"init_data": "bad", "group_id": -1, "ann_id": 1}),
         ("/api/dashboard/announce_remove", {"init_data": "bad", "group_id": -1, "ann_id": 1}),
     ]:
-        r = client.post(path, json=payload)
+        r = await client.post(path, json=payload)
         assert r.status_code == 401, path
 
 

@@ -9,38 +9,88 @@ import urllib.parse
 from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock
 
+import httpx2
 import pytest
 import pytest_asyncio
+from fastapi import FastAPI
 from hypothesis import HealthCheck, settings
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy import MetaData
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 import vectorguard.core.registry as registry
+from tests.db_fixtures import db_engine, db_schema, db_session
+from tests.db_marker import pytest_addoption, pytest_collection_modifyitems, pytest_configure
 from vectorguard.db.models import Base
+
+__all__ = [
+    "db_engine",
+    "db_schema",
+    "db_session",
+    "pytest_addoption",
+    "pytest_collection_modifyitems",
+    "pytest_configure",
+]
 
 TEST_BOT_ID = 111222333
 TEST_BOT_TOKEN = f"{TEST_BOT_ID}:AAtest-token-for-hmac-checks-only"
 
 
-@pytest_asyncio.fixture
-async def session() -> AsyncGenerator[AsyncSession]:
-    """Har test uchun toza in-memory SQLite sessiyasi."""
-    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    factory = async_sessionmaker(engine, expire_on_commit=False)
-    async with factory() as s:
-        yield s
-    await engine.dispose()
+@pytest.fixture(scope="session")
+def db_url(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """The matrix leg's URL (DATABASE_URL); locally a temp SQLite file, never a shared server."""
+    return (
+        os.environ.get("DATABASE_URL")
+        or f"sqlite+aiosqlite:///{tmp_path_factory.mktemp('db') / 'test.db'}"
+    )
 
 
 @pytest.fixture(scope="session")
-def client():
-    """FastAPI TestClient — session bo'yicha bir marta (routerlar global attach)."""
-    from fastapi.testclient import TestClient
+def db_metadata() -> MetaData:
+    return Base.metadata
 
+
+@pytest_asyncio.fixture
+async def db_clean(db_engine: AsyncEngine, db_metadata: MetaData) -> AsyncGenerator[None]:
+    """Empties every table before and after a DB test. Code under test may commit through the app's
+    own session factory, which the rollback of db_session does not reach, and tests that do not use
+    a DB fixture may leave such rows behind; this keeps DB tests independent."""
+
+    async def _clear() -> None:
+        async with db_engine.begin() as conn:
+            for table in reversed(db_metadata.sorted_tables):
+                await conn.execute(table.delete())
+
+    await _clear()
+    yield
+    await _clear()
+
+
+@pytest_asyncio.fixture
+async def session(db_clean: None, db_session: AsyncSession) -> AsyncGenerator[AsyncSession]:
+    """Per-test session on the db_session fixtures (rolled back at the end of each test)."""
+    yield db_session
+
+
+@pytest.fixture(scope="session")
+def app() -> FastAPI:
+    """The FastAPI app, built once per session (routers attach globally)."""
     from vectorguard.api.app import create_app
 
-    return TestClient(create_app())
+    return create_app()
+
+
+@pytest_asyncio.fixture
+async def client(app: FastAPI) -> AsyncGenerator[httpx2.AsyncClient]:
+    """Requests run on the test's own event loop, so DB connections from the db fixtures work."""
+    from vectorguard.db import engine as app_engine
+
+    await app_engine.dispose()  # pooled connections from an earlier test's loop cannot be reused
+    async with httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=app), base_url="http://test"
+    ) as c:
+        c.app = app  # tests read client.app.state
+        yield c
+    await app_engine.dispose()
 
 
 @pytest.fixture

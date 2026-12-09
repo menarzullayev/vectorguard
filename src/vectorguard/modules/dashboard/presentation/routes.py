@@ -26,6 +26,8 @@ log = logging.getLogger(__name__)
 
 # Yozishga ruxsat etilgan sozlamalar (whitelist) — tur bilan.
 _STR_FIELDS = {"welcome_message", "rules_text"}
+# max length = the column (models.Group): PostgreSQL and MySQL reject longer values
+_STR_MAX = {"welcome_message": 1000, "rules_text": 2000}
 # int maydon -> (min, max)
 _INT_FIELDS = {"verify_timeout_min": (1, 60), "warn_limit": (1, 10), "flood_max": (3, 50)}
 _BOOL_FIELDS = {
@@ -214,7 +216,7 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
         if g is None:
             raise HTTPException(status_code=404, detail="Group not found")
         if field in _STR_FIELDS:
-            setattr(g, field, (str(value)[:2000]) or None)
+            setattr(g, field, (str(value)[: _STR_MAX[field]]) or None)
         elif field == "verified_tag":
             from vectorguard.modules.member_tags.application.member_tags import sanitize_tag
 

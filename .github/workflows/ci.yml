@@ -17,5 +17,9 @@ jobs:
       diff-cover-min: 0
       logging-smoke-required: true
       import-linter: true
+      # 0008.102-0008.105: the same suite on PostgreSQL 18 and MySQL 8.4 (db-marked tests) and SQLite (all)
+      db-matrix: true
+      db-matrix-marker: true
+      alembic-url-var: DATABASE_URL
       required-files: false
       env-json: '{"BOT_TOKEN":"123456:TEST","WEBHOOK_SECRET":"ci-test-secret","WEBAPP_URL":"https://example.test","VERIFY_URL":"https://example.test/verify","WEBHOOK_BASE_URL":"https://example.test"}'

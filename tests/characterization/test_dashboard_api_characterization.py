@@ -9,8 +9,8 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
+import httpx2
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_TOKEN, make_init_data
@@ -66,7 +66,7 @@ def _init(uid: int = ADMIN) -> str:
 
 
 # ── auth gates ──────────────────────────────────────────────────────────────────
-def test_invalid_init_data_is_401_on_every_endpoint(client: TestClient) -> None:
+async def test_invalid_init_data_is_401_on_every_endpoint(client: httpx2.AsyncClient) -> None:
     bad = {"init_data": "x=1&hash=00", "group_id": GID, "field": "rules_text", "value": "x"}
     paths = {
         "/api/dashboard/group": {"init_data": "x=1&hash=00", "group_id": GID},
@@ -80,25 +80,25 @@ def test_invalid_init_data_is_401_on_every_endpoint(client: TestClient) -> None:
         },
     }
     for path, payload in paths.items():
-        r = client.post(path, json=payload)
+        r = await client.post(path, json=payload)
         assert r.status_code == 401, path
         assert r.json() == {"detail": "Invalid initData"}
 
 
 async def test_non_admin_is_403_and_missing_group_is_404(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
-    r = client.post("/api/dashboard/group", json={"init_data": _init(PLAIN), "group_id": GID})
+    r = await client.post("/api/dashboard/group", json={"init_data": _init(PLAIN), "group_id": GID})
     assert r.status_code == 403
     assert r.json() == {"detail": "Not an admin"}
 
-    r2 = client.post("/api/dashboard/group", json={"init_data": _init(), "group_id": GID})
+    r2 = await client.post("/api/dashboard/group", json={"init_data": _init(), "group_id": GID})
     assert r2.status_code == 404
     assert r2.json() == {"detail": "Group not found"}
 
 
 async def test_setting_rate_limit_is_30_writes_per_minute(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     await _group(db)
     payload = {
@@ -108,18 +108,18 @@ async def test_setting_rate_limit_is_30_writes_per_minute(
         "value": "r",
     }
     for _ in range(dashboard._RATE_MAX):
-        assert client.post("/api/dashboard/setting", json=payload).status_code == 200
-    blocked = client.post("/api/dashboard/setting", json=payload)
+        assert (await client.post("/api/dashboard/setting", json=payload)).status_code == 200
+    blocked = await client.post("/api/dashboard/setting", json=payload)
     assert blocked.status_code == 429
     assert blocked.json() == {"detail": "Too many requests"}
 
 
 # ── /group (read) ───────────────────────────────────────────────────────────────
 async def test_group_returns_settings_with_defaults_and_stats(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     await _group(db)
-    r = client.post("/api/dashboard/group", json={"init_data": _init(), "group_id": GID})
+    r = await client.post("/api/dashboard/group", json={"init_data": _init(), "group_id": GID})
     assert r.status_code == 200
     body = r.json()
     s = body["settings"]
@@ -154,11 +154,11 @@ async def test_group_returns_settings_with_defaults_and_stats(
 
 # ── /setting (write) ────────────────────────────────────────────────────────────
 async def test_setting_text_field_truncates_and_empty_becomes_null(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     await _group(db)
     long_text = "x" * 2500
-    r = client.post(
+    r = await client.post(
         "/api/dashboard/setting",
         json={
             "init_data": _init(),
@@ -169,9 +169,9 @@ async def test_setting_text_field_truncates_and_empty_becomes_null(
     )
     assert r.json() == {"ok": True}
     await db.refresh(await db.get(Group, GID))
-    assert (await db.get(Group, GID)).welcome_message == "x" * 2000
+    assert (await db.get(Group, GID)).welcome_message == "x" * 1000  # the column length
 
-    client.post(
+    await client.post(
         "/api/dashboard/setting",
         json={"init_data": _init(), "group_id": GID, "field": "rules_text", "value": ""},
     )
@@ -179,7 +179,7 @@ async def test_setting_text_field_truncates_and_empty_becomes_null(
 
 
 async def test_setting_int_field_is_clamped_to_range(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     await _group(db)
     for field, raw, expected in (
@@ -188,7 +188,7 @@ async def test_setting_int_field_is_clamped_to_range(
         ("flood_max", "7", 7),
         ("flood_max", 1000, 50),
     ):
-        client.post(
+        await client.post(
             "/api/dashboard/setting",
             json={"init_data": _init(), "group_id": GID, "field": field, "value": raw},
         )
@@ -196,10 +196,10 @@ async def test_setting_int_field_is_clamped_to_range(
 
 
 async def test_setting_int_rejects_non_numeric(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     await _group(db)
-    r = client.post(
+    r = await client.post(
         "/api/dashboard/setting",
         json={"init_data": _init(), "group_id": GID, "field": "warn_limit", "value": "many"},
     )
@@ -208,17 +208,17 @@ async def test_setting_int_rejects_non_numeric(
 
 
 async def test_setting_enum_whitelist(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     await _group(db)
-    ok = client.post(
+    ok = await client.post(
         "/api/dashboard/setting",
         json={"init_data": _init(), "group_id": GID, "field": "captcha_mode", "value": "button"},
     )
     assert ok.status_code == 200
     assert (await db.get(Group, GID)).captcha_mode == "button"
 
-    bad = client.post(
+    bad = await client.post(
         "/api/dashboard/setting",
         json={"init_data": _init(), "group_id": GID, "field": "warn_action", "value": "nuke"},
     )
@@ -226,21 +226,21 @@ async def test_setting_enum_whitelist(
 
 
 async def test_setting_bool_and_language_rules(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     await _group(db)
-    client.post(
+    await client.post(
         "/api/dashboard/setting",
         json={"init_data": _init(), "group_id": GID, "field": "filter_links", "value": 1},
     )
     assert (await db.get(Group, GID)).filter_links is True
 
-    client.post(
+    await client.post(
         "/api/dashboard/setting",
         json={"init_data": _init(), "group_id": GID, "field": "language", "value": "ru"},
     )
     assert (await db.get(Group, GID)).language == "ru"
-    client.post(
+    await client.post(
         "/api/dashboard/setting",
         json={"init_data": _init(), "group_id": GID, "field": "language", "value": "de"},
     )
@@ -248,10 +248,10 @@ async def test_setting_bool_and_language_rules(
 
 
 async def test_setting_verified_tag_is_sanitised(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     await _group(db)
-    client.post(
+    await client.post(
         "/api/dashboard/setting",
         json={
             "init_data": _init(),
@@ -264,10 +264,10 @@ async def test_setting_verified_tag_is_sanitised(
 
 
 async def test_setting_unknown_field_is_400(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     await _group(db)
-    r = client.post(
+    r = await client.post(
         "/api/dashboard/setting",
         json={"init_data": _init(), "group_id": GID, "field": "bot_token", "value": "x"},
     )
@@ -276,14 +276,14 @@ async def test_setting_unknown_field_is_400(
 
 
 async def test_setting_writes_audit_row(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     from sqlalchemy import select
 
     from vectorguard.db.models import ModLog
 
     await _group(db)
-    client.post(
+    await client.post(
         "/api/dashboard/setting",
         json={"init_data": _init(), "group_id": GID, "field": "clean_service", "value": True},
     )
@@ -294,12 +294,12 @@ async def test_setting_writes_audit_row(
 
 # ── /preset ─────────────────────────────────────────────────────────────────────
 async def test_preset_rejects_unknown_level_and_applies_known(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     from vectorguard.modules.presets.application.presets import PRESETS
 
     await _group(db)
-    bad = client.post(
+    bad = await client.post(
         "/api/dashboard/preset",
         json={"init_data": _init(), "group_id": GID, "level": "ultra"},
     )
@@ -307,7 +307,7 @@ async def test_preset_rejects_unknown_level_and_applies_known(
     assert bad.json() == {"detail": "Bad level"}
 
     level = next(iter(PRESETS))
-    ok = client.post(
+    ok = await client.post(
         "/api/dashboard/preset",
         json={"init_data": _init(), "group_id": GID, "level": level},
     )
@@ -317,45 +317,48 @@ async def test_preset_rejects_unknown_level_and_applies_known(
 
 # ── announcements ───────────────────────────────────────────────────────────────
 async def test_announcement_add_list_toggle_remove_cycle(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock
+    client: httpx2.AsyncClient, db: AsyncSession, admin_bot: AsyncMock
 ) -> None:
     await _group(db)
     base = {"init_data": _init(), "group_id": GID}
 
-    empty = client.post("/api/dashboard/announcements", json=base)
+    empty = await client.post("/api/dashboard/announcements", json=base)
     assert empty.json() == {"announcements": []}
 
-    added = client.post(
+    added = await client.post(
         "/api/dashboard/announce_add", json={**base, "text": "Hello", "interval_hours": 0}
     )
     assert added.status_code == 200
     ann_id = added.json()["id"]
     assert added.json()["ok"] is True
 
-    listed = client.post("/api/dashboard/announcements", json=base).json()["announcements"]
+    listed = (await client.post("/api/dashboard/announcements", json=base)).json()["announcements"]
     assert listed[0]["id"] == ann_id and listed[0]["text"] == "Hello"
     assert listed[0]["enabled"] is True
 
-    t1 = client.post("/api/dashboard/announce_toggle", json={**base, "ann_id": ann_id})
+    t1 = await client.post("/api/dashboard/announce_toggle", json={**base, "ann_id": ann_id})
     assert t1.json() == {"ok": True, "enabled": False}
 
-    t2 = client.post("/api/dashboard/announce_toggle", json={**base, "ann_id": 999999})
+    t2 = await client.post("/api/dashboard/announce_toggle", json={**base, "ann_id": 999999})
     assert t2.json() == {"ok": False, "enabled": False}
 
-    rm = client.post("/api/dashboard/announce_remove", json={**base, "ann_id": ann_id})
+    rm = await client.post("/api/dashboard/announce_remove", json={**base, "ann_id": ann_id})
     assert rm.json() == {"ok": True}
-    rm2 = client.post("/api/dashboard/announce_remove", json={**base, "ann_id": ann_id})
+    rm2 = await client.post("/api/dashboard/announce_remove", json={**base, "ann_id": ann_id})
     assert rm2.json() == {"ok": False}
 
 
 async def test_announcement_add_rejected_when_limit_reached(
-    client: TestClient, db: AsyncSession, admin_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    admin_bot: AsyncMock,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from vectorguard.modules.announcements.application import announcements
 
     await _group(db)
     monkeypatch.setattr(announcements, "MAX_PER_GROUP", 0, raising=False)
-    r = client.post(
+    r = await client.post(
         "/api/dashboard/announce_add",
         json={"init_data": _init(), "group_id": GID, "text": "x", "interval_hours": 2},
     )

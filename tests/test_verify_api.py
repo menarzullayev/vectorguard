@@ -2,8 +2,8 @@
 
 from unittest.mock import AsyncMock
 
+import httpx2
 import pytest
-from fastapi.testclient import TestClient
 
 from tests.conftest import TEST_BOT_ID, make_init_data
 from vectorguard.config import settings
@@ -20,8 +20,8 @@ GID = -1001234500000
 # ── /verify validatsiya qatlamlari (client fixture conftest'da) ──────────────
 
 
-def test_verify_unknown_bot_id(client: TestClient):
-    r = client.post(
+async def test_verify_unknown_bot_id(client: httpx2.AsyncClient):
+    r = await client.post(
         "/verify",
         json={
             "init_data": "x",
@@ -34,9 +34,9 @@ def test_verify_unknown_bot_id(client: TestClient):
     assert r.status_code == 400  # tanish bo'lmagan bot_id
 
 
-def test_verify_invalid_initdata(client: TestClient):
+async def test_verify_invalid_initdata(client: httpx2.AsyncClient):
     real_bot_id = int(settings.bot_token.split(":", 1)[0])
-    r = client.post(
+    r = await client.post(
         "/verify",
         json={
             "init_data": "bad=data",
@@ -49,10 +49,10 @@ def test_verify_invalid_initdata(client: TestClient):
     assert r.status_code == 401  # HMAC yaroqsiz
 
 
-def test_verify_too_fast(client: TestClient):
+async def test_verify_too_fast(client: httpx2.AsyncClient):
     real_bot_id = int(settings.bot_token.split(":", 1)[0])
     init = make_init_data(settings.bot_token)
-    r = client.post(
+    r = await client.post(
         "/verify",
         json={
             "init_data": init,

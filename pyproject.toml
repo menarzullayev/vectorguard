@@ -104,6 +104,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["src"]
 testpaths = ["tests"]
+db_fixtures = ["db_session", "db_engine"]  # a test using them gets the db marker (0008.102)
 
 [tool.deptry]
 known_first_party = ["vectorguard"]
@@ -111,6 +112,8 @@ known_first_party = ["vectorguard"]
 exclude = [".git", ".mypy_cache", ".ruff_cache", ".tox", ".venv", "build", "dist", "node_modules", "venv", "marketing"]
 
 [tool.deptry.per_rule_ignores]
+# httpx2: the tests' ASGI client (dev dependency, imported only by tests; 0008.105)
+DEP004 = ["httpx2"]
 DEP002 = [
     "asyncpg", "asyncmy", "aiosqlite",  # loaded by name from DATABASE_URL (0008.43)
     "uvicorn",  # started as CLI by deploy/run_api.sh and vectorguard-api.service

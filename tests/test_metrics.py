@@ -1,10 +1,10 @@
 """Health va Prometheus /metrics endpointlari (client fixture conftest'da)."""
 
-from fastapi.testclient import TestClient
+import httpx2
 
 
-def test_health_has_db_and_bots(client: TestClient):
-    r = client.get("/health")
+async def test_health_has_db_and_bots(client: httpx2.AsyncClient):
+    r = await client.get("/health")
     assert r.status_code == 200
     body = r.json()
     assert "ok" in body
@@ -12,8 +12,8 @@ def test_health_has_db_and_bots(client: TestClient):
     assert "bots" in body  # sozlangan bot soni
 
 
-def test_metrics_endpoint_prometheus_format(client: TestClient):
-    r = client.get("/metrics")
+async def test_metrics_endpoint_prometheus_format(client: httpx2.AsyncClient):
+    r = await client.get("/metrics")
     assert r.status_code == 200
     assert "text/plain" in r.headers["content-type"]
     body = r.text
@@ -23,10 +23,10 @@ def test_metrics_endpoint_prometheus_format(client: TestClient):
     assert "vectorguard_slide_ms" in body
 
 
-def test_metrics_reflect_increment(client: TestClient):
+async def test_metrics_reflect_increment(client: httpx2.AsyncClient):
     from vectorguard.core.metrics import verify_total
 
     verify_total.labels(result="success").inc()
-    body = client.get("/metrics").text
+    body = (await client.get("/metrics")).text
     # success label bilan qator bor
     assert 'vectorguard_verify_total{result="success"}' in body
