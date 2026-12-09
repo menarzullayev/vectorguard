@@ -9,7 +9,6 @@ from __future__ import annotations
 import contextlib
 import html
 import logging
-import re
 from datetime import UTC, datetime, timedelta
 
 from aiogram import Bot, F, Router
@@ -59,15 +58,8 @@ from vectorguard.shared.presentation.rich import esc, reply_rich, table, tg_time
 log = logging.getLogger(__name__)
 router = Router(name="moderation")
 
-_DUR_RE = re.compile(r"^(\d+)([mhd])$")
-_UNIT = {"m": "minutes", "h": "hours", "d": "days"}
-
 
 # ── Helper'lar ────────────────────────────────────────────────────────────────
-
-
-_ONOFF_ON = {"on", "yes", "true", "1", "ha", "да"}
-_ONOFF_OFF = {"off", "no", "false", "0", "yoq", "yo'q", "нет"}
 
 
 async def _target_ok(msg: Message, bot: Bot, lang: str) -> tuple[int, str, str | None] | None:
