@@ -9,7 +9,8 @@ from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.bot.handlers.moderation import (
+from vectorguard.db.models import Warn
+from vectorguard.modules.moderation.presentation.handlers import (
     _active_warns,
     _fmt_dur,
     _mention,
@@ -18,7 +19,6 @@ from vectorguard.bot.handlers.moderation import (
     cmd_purgereactions,
     parse_duration,
 )
-from vectorguard.db.models import Warn
 from vectorguard.modules.verification.application.verification import ban_member, unban_member
 
 GID = -1002000
@@ -172,8 +172,8 @@ async def test_purgereactions_non_admin_blocked(session: AsyncSession, mock_bot:
 
 
 async def test_setlog_stores_channel(session: AsyncSession, mock_bot: AsyncMock):
-    from vectorguard.bot.handlers.moderation import cmd_setlog
     from vectorguard.db.models import Group
+    from vectorguard.modules.moderation.presentation.handlers import cmd_setlog
 
     mock_bot.id = TEST_BOT_ID
     mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))
@@ -194,8 +194,8 @@ async def test_setlog_stores_channel(session: AsyncSession, mock_bot: AsyncMock)
 
 
 async def test_log_mirrors_to_channel(session: AsyncSession, mock_bot: AsyncMock, monkeypatch):
-    from vectorguard.bot.handlers import moderation
     from vectorguard.db.models import Group
+    from vectorguard.modules.moderation.presentation import handlers as moderation
 
     monkeypatch.setattr(moderation.registry, "get_bot", lambda _bid: mock_bot)
     mock_bot.send_message = AsyncMock()
@@ -207,8 +207,8 @@ async def test_log_mirrors_to_channel(session: AsyncSession, mock_bot: AsyncMock
 
 
 async def test_log_no_mirror_when_off(session: AsyncSession, mock_bot: AsyncMock, monkeypatch):
-    from vectorguard.bot.handlers import moderation
     from vectorguard.db.models import Group
+    from vectorguard.modules.moderation.presentation import handlers as moderation
 
     monkeypatch.setattr(moderation.registry, "get_bot", lambda _bid: mock_bot)
     mock_bot.send_message = AsyncMock()
@@ -222,8 +222,8 @@ async def test_log_no_mirror_when_off(session: AsyncSession, mock_bot: AsyncMock
 
 
 async def test_cleancommands_toggle(session: AsyncSession, mock_bot: AsyncMock):
-    from vectorguard.bot.handlers.moderation import cmd_cleancommands
     from vectorguard.db.models import Group
+    from vectorguard.modules.moderation.presentation.handlers import cmd_cleancommands
 
     mock_bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))
     session.add(Group(id=GID, title="G"))

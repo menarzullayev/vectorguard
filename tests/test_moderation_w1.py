@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.bot.handlers.moderation import _apply_warn, _warn_cfg
 from vectorguard.config import settings
 from vectorguard.db.models import Group, ModLog, Warn
+from vectorguard.modules.moderation.presentation.handlers import _apply_warn, _warn_cfg
 from vectorguard.modules.verification.application.verification import (
     demote_member,
     pin_message,

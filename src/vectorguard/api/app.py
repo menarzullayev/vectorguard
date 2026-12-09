@@ -28,9 +28,6 @@ from vectorguard.api.verify import router as verify_router
 from vectorguard.bot.activity import ActivityMiddleware
 from vectorguard.bot.antiflood import AntiFloodMiddleware
 from vectorguard.bot.cleancmd import CleanCommandMiddleware
-from vectorguard.bot.handlers import (
-    moderation,
-)
 from vectorguard.bot.menu import setup_commands
 from vectorguard.bot.middleware import DbSessionMiddleware
 from vectorguard.config import settings
@@ -57,6 +54,7 @@ from vectorguard.modules.guest.presentation import handlers as guest
 from vectorguard.modules.join_request.presentation import handlers as join_request
 from vectorguard.modules.locks.presentation import handlers as locks
 from vectorguard.modules.membership.presentation import handlers as membership
+from vectorguard.modules.moderation.presentation import handlers as moderation
 from vectorguard.modules.monetize.presentation import handlers as monetize
 from vectorguard.modules.open_captcha.presentation import handlers as open_captcha
 from vectorguard.modules.panel.presentation import handlers as panel
