@@ -469,7 +469,8 @@ async def _referral_job() -> None:
 
 
 async def _setup_reminder_job() -> None:
-    """G2-B: yangi guruhlarda (14 kun) kritik sozlama muammosi bo'lsa egaga 72 soatda bir eslatma."""
+    """G2-B: yangi guruhlarda (14 kun) kritik sozlama muammosi bo'lsa egaga 72 soatda
+    bir eslatma."""
     from datetime import UTC, datetime, timedelta
 
     from vectorguard.services.growth import add_to_group_url
@@ -499,6 +500,7 @@ async def _setup_reminder_job() -> None:
                 try:
                     checks = await check_group(bot, g.id)
                 except Exception:
+                    log.debug("reminder check failed group=%s", g.id, exc_info=True)
                     continue
                 if has_critical(checks):
                     me = await bot.me()
@@ -577,6 +579,7 @@ async def _announce_loop() -> None:
                                 await bot.send_message(a.group_id, a.text, parse_mode=None)
                             break
                         except Exception:
+                            log.debug("announce send failed group=%s", a.group_id, exc_info=True)
                             continue
                     reschedule(a)
                 if due:

@@ -226,13 +226,14 @@ async def _admin_group_list(session: AsyncSession, bot: Bot, uid: int) -> list[l
             try:
                 m = await bot.get_chat_member(g.id, uid)
             except Exception:
+                log.debug("widget member check failed group=%s", g.id, exc_info=True)
                 continue
             if m.status in ("administrator", "creator"):
                 out.append([str(g.id), (g.title or "")[:14]])
                 if len(out) >= _GL_CAP:
                     break
     except Exception:
-        pass
+        log.debug("widget admin group list failed", exc_info=True)
     return out
 
 

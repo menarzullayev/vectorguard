@@ -7,6 +7,7 @@ Frontend-agnostik: xuddi shu API'ni Next.js ham ishlatishi mumkin.
 """
 
 import json
+import logging
 import time
 import urllib.parse
 
@@ -21,6 +22,7 @@ from vectorguard.services.audit import audit_admin
 from vectorguard.services.verification import validate_init_data
 
 router = APIRouter()
+log = logging.getLogger(__name__)
 
 # Yozishga ruxsat etilgan sozlamalar (whitelist) — tur bilan.
 _STR_FIELDS = {"welcome_message", "rules_text"}
@@ -79,6 +81,7 @@ async def _is_admin_of(user_id: int, group_id: int) -> bool:
         try:
             m = await bot.get_chat_member(group_id, user_id)
         except Exception:
+            log.debug("get_chat_member failed group=%s", group_id, exc_info=True)
             continue
         return m.status in ("administrator", "creator")
     return False
@@ -153,6 +156,7 @@ async def _add_url() -> str | None:
         try:
             username = (await bot.me()).username
         except Exception:
+            log.debug("bot.me failed", exc_info=True)
             continue
         if isinstance(username, str) and username:
             return add_to_group_url(username, "app")
