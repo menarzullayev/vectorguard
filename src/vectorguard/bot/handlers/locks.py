@@ -31,7 +31,7 @@ from vectorguard.bot.handlers.moderation import (
 )
 from vectorguard.db.models import Group, Lock
 from vectorguard.i18n import t
-from vectorguard.services.allowlist import is_allowed_origin
+from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
 from vectorguard.services.approval import approved_cache
 from vectorguard.services.tiers import effective_tier, limit_for
 from vectorguard.services.verification import ban_member, kick_member, restrict_member
