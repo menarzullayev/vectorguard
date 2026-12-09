@@ -13,11 +13,13 @@ doubled braces the old templates used.
 from __future__ import annotations
 
 import functools
+import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from fluent.runtime import FluentBundle
+from fluent.runtime.resolver import MAX_PART_LENGTH
 from fluent.runtime.resolver import Pattern as RuntimePattern
 from fluent.syntax import parse
 from fluent.syntax.ast import (
@@ -31,6 +33,8 @@ from fluent.syntax.ast import (
 
 DEFAULT_LANG = "en"
 SUPPORTED = ("uz", "ru", "en")
+
+log = logging.getLogger(__name__)
 
 _LOCALES = Path(__file__).parent / "locales"
 _UNICODE_ESCAPE = re.compile(r"\\u([0-9A-Fa-f]{4})")
@@ -116,7 +120,13 @@ def t(key: str, language_code: str | None = None, **kwargs: object) -> str:
             if name not in fmt:
                 return found.raw
             args[name] = format(fmt[name], "")
-        value, _errors = locale.bundle.format_pattern(found.pattern, args)
+        # fluent.runtime turns an argument longer than MAX_PART_LENGTH into {???}. The python
+        # source formats it exactly as the old templates did, so use that for such values.
+        if any(len(value) > MAX_PART_LENGTH for value in args.values()):
+            return found.raw.format(**args)
+        value, errors = locale.bundle.format_pattern(found.pattern, args)
+        if errors:
+            log.warning("i18n %s (%s): %d render error(s)", key, code, len(errors))
         return str(value)
     # Unknown key: the key itself, formatted with the same values as before.
     try:
