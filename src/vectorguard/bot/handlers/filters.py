@@ -34,7 +34,7 @@ from vectorguard.bot.handlers.moderation import (
 )
 from vectorguard.db.models import BlacklistWord, Group, KeywordFilter, Note
 from vectorguard.i18n import t
-from vectorguard.services.allowlist import is_allowed_origin
+from vectorguard.modules.allowlist.application.allowlist import is_allowed_origin
 from vectorguard.services.approval import approved_cache
 from vectorguard.services.blocklist import (
     MODES,

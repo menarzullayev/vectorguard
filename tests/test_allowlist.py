@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.bot.handlers import antiad
 from vectorguard.db.models import AllowedChannel
-from vectorguard.services.allowlist import (
+from vectorguard.modules.allowlist.application.allowlist import (
     allowed_channel_cache,
     is_allowed_origin,
     origin_channel_id,

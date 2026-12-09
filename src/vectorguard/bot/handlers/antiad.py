@@ -53,12 +53,12 @@ from vectorguard.bot.keyboards import antiad_keyboard, antiad_undo_keyboard
 from vectorguard.db import async_session_factory
 from vectorguard.db.models import AllowedChannel, JoinRequest, SpamSample, Warn
 from vectorguard.i18n import t
-from vectorguard.services import antiad as engine
-from vectorguard.services.allowlist import (
+from vectorguard.modules.allowlist.application.allowlist import (
     allowed_channel_cache,
     is_allowed_origin,
     origin_channel_id,
 )
+from vectorguard.services import antiad as engine
 from vectorguard.services.antiad_cache import antiad_cache
 from vectorguard.services.approval import approved_cache
 from vectorguard.services.growth import branding_html
