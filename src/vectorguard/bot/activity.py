@@ -1,4 +1,4 @@
-"""Update → faollik turi (services.activity). OUTER middleware, FAIL-OPEN."""
+"""Update → faollik turi (shared.application.activity). OUTER middleware, FAIL-OPEN."""
 
 import logging
 from collections.abc import Awaitable, Callable
