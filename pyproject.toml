@@ -64,7 +64,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "src/vectorguard/i18n/__init__.py" = ["RUF001", "RUF002", "RUF003", "E501"]
 # shortcut: spam pattern word lists contain look-alike characters on purpose, bound: data file review
 "src/vectorguard/services/blocklist.py" = ["RUF001", "RUF002", "RUF003"]
-"src/vectorguard/services/antiad.py" = ["RUF001", "RUF002", "RUF003"]
+"src/vectorguard/modules/antiad/domain/antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_blocklist.py" = ["RUF001", "RUF002", "RUF003"]
 # shortcut: UI text and comments written in Uzbek/Russian (Cyrillic letters), intentional, bound: PR3 Fluent move

@@ -3,7 +3,7 @@
 import pytest
 
 from vectorguard.db.models import Group
-from vectorguard.services.antiad import ACTIONS as ANTIAD_ACTIONS
+from vectorguard.modules.antiad.domain.antiad import ACTIONS as ANTIAD_ACTIONS
 from vectorguard.services.presets import LEVELS, PRESETS, apply_preset
 
 _WARN_FLOOD_ACTIONS = ("mute", "ban", "kick")
