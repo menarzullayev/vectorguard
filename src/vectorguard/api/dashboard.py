@@ -270,7 +270,7 @@ async def api_preset(body: PresetReq) -> dict[str, bool]:
         raise HTTPException(status_code=403, detail="Not an admin")
     _rate_limit(uid)
     from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
-    from vectorguard.services.presets import PRESETS, apply_preset
+    from vectorguard.modules.presets.application.presets import PRESETS, apply_preset
 
     if body.level not in PRESETS:
         raise HTTPException(status_code=400, detail="Bad level")

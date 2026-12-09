@@ -198,7 +198,7 @@ _HTML = (
 
 
 def _active_preset(group: Group) -> str:
-    from vectorguard.services.presets import PRESETS
+    from vectorguard.modules.presets.application.presets import PRESETS
 
     for level, p in PRESETS.items():
         if (
@@ -354,7 +354,7 @@ async def handle_widget_query(bot: Bot, wq: dict[str, Any], session: AsyncSessio
     Har amalda target gid uchun admin tekshiriladi. 15s ichida javob."""
     from vectorguard.i18n import SUPPORTED
     from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
-    from vectorguard.services.presets import PRESETS, apply_preset
+    from vectorguard.modules.presets.application.presets import PRESETS, apply_preset
 
     qid = wq.get("id")
     data = str(wq.get("data") or "")
