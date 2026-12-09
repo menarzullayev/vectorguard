@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.handlers.emoji_admin import _is_root
+from vectorguard.modules.emoji_admin.presentation.handlers import _is_root
 from vectorguard.config import settings
 from vectorguard.db.models import EmojiPackItem, EmojiSlot
 from vectorguard.shared import emoji

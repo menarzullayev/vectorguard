@@ -31,7 +31,6 @@ from vectorguard.bot.cleancmd import CleanCommandMiddleware
 from vectorguard.bot.handlers import (
     admin_ux,
     commands,
-    emoji_admin,
     filters,
     join_request,
     membership,
@@ -40,6 +39,7 @@ from vectorguard.bot.handlers import (
     open_captcha,
     panel,
 )
+from vectorguard.modules.emoji_admin.presentation import handlers as emoji_admin
 from vectorguard.bot.menu import setup_commands
 from vectorguard.bot.middleware import DbSessionMiddleware
 from vectorguard.config import settings
