@@ -26,7 +26,7 @@ dependencies = [
 [project.optional-dependencies]
 postgres = ["asyncpg>=0.32.0"]
 mysql = ["asyncmy>=0.2.18"]
-redis = ["redis>=5.3.1,<6"]  # 0008.47: arq needs redis<6
+redis = ["redis>=5.3.1,<9"]  # 0008.47: arq needs redis<6
 dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
