@@ -75,7 +75,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "src/vectorguard/api/verify.py" = ["RUF003"]
 "src/vectorguard/config.py" = ["S104", "RUF003"]
 "src/vectorguard/db/models.py" = ["RUF003"]
-"src/vectorguard/services/announcements.py" = ["RUF002"]
+"src/vectorguard/modules/announcements/application/announcements.py" = ["RUF002"]
 "src/vectorguard/services/widgets.py" = ["RUF001", "RUF002"]
 # shortcut: offline marketing render and preview scripts, not in the bot runtime, bound: PR2 moves them out of the package or types them
 "marketing/**" = ["S603", "S607", "ASYNC109", "ASYNC210", "ASYNC221", "ASYNC240", "ASYNC251", "T201", "E501", "S608"]
