@@ -1,7 +1,7 @@
 # VectorGuard — Production-readiness ledger (2026-11-14, v1.1.0)
 
 Stack: FastAPI (webhook) + aiogram 3.31 + SQLite (aiosqlite) + Mini App (static HTML/JS),
-yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail (non-root).
+yagona instans, reverse proxy (TLS) orqali. Non-root jarayon.
 391 test. Telegram identity (parol/login UI yo'q) → ko'p B/C bandlari NA.
 
 | ID | Item | Status | Priority | Evidence |
@@ -10,7 +10,7 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | A02 | Secrets Management | PASS | - | `.gitignore`: `.env`,`.env.*`,`!.env.example`; `git ls-files` da `.env` yo'q |
 | A03 | Secret Rotation | PASS | - | token `.env` da; tahrir + restart bilan rotatsiya (`_mp_boot`/force-restart) |
 | A04 | API Keys | PASS | - | BOT_TOKEN/WEBHOOK_SECRET `.env`da, URL/logda emas (structlog redaksiya) |
-| B01 | Authentication | PASS | - | webhook `x-telegram-bot-api-secret-token` (app.py:207); Mini App initData HMAC |
+| B01 | Authentication | PASS | - | webhook `x-telegram-bot-api-secret-token` (api/presentation/routes.py); Mini App initData HMAC |
 | B02 | Authorization | PASS | - | har panel/widget/picker/announce/dashboard amalida server-side admin tekshiruvi |
 | B03 | Session Management | NA | - | sessiya yo'q (Telegram identity, FSM MemoryStorage) |
 | B04 | Two-Factor Authentication | NA | - | parol login yo'q; Telegram akkaunt o'z 2FA'si |
@@ -24,7 +24,7 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | B12 | Row-Level Security | PASS | - | har amal `group_id`+admin bilan cheklangan; announce toggle/remove group_id tekshiradi |
 | B13 | Brute Force Protection | NA | - | parol endpoint yo'q; auth = HMAC/secret-token (taxmin qilib bo'lmaydi) |
 | B14 | Account Lockout | NA | - | parol yo'q |
-| B15 | Principle of Least Privilege | PASS | - | jail non-root (uid 1047), bot token doirali; DB lokal fayl |
+| B15 | Principle of Least Privilege | PASS | - | non-root jarayon, bot token doirali; DB lokal fayl |
 | B16 | Hashing vs Encryption | NA | - | parol saqlanmaydi |
 | B17 | Salting | NA | - | parol yo'q |
 | C01 | Input Validation | PASS | - | enum/clamp: preset/captcha/warn/interval(1-720)/tag sanitize; `_INT_FIELDS` range |
@@ -36,7 +36,7 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | C07 | SSRF | PASS | - | user-URL fetch yo'q; gphoto ichki Telegram (cid int) |
 | C08 | Open Redirects | NA | - | redirect yo'q |
 | C09 | Path Traversal | PASS | - | webapp static qat'iy yo'l (`WEBAPP_DIR/"index.html"`), user input yo'q |
-| C10 | Command Injection | PASS | - | bot app'da shell exec yo'q; jail launcherlar (infra) alohida, user-input'siz |
+| C10 | Command Injection | PASS | - | bot app'da shell exec yo'q; ishga tushirish skriptlari (infra) alohida, user-input'siz |
 | C11 | Mass Assignment | PASS | - | Mini App setting field whitelist (_STR/_INT/_BOOL/_ENUM); owner yozilmaydi (test) |
 | C12 | IDOR | PASS | - | har obyekt lookup admin+group_id tekshiradi; test `owner_user_id` yozilmasligi |
 | C13 | Clickjacking | PASS | - | SecurityHeadersMiddleware CSP frame-ancestors self+telegram.org+web.telegram.org; X-Frame-Options ataylab yo`q (test_security_headers.py) |
@@ -48,17 +48,17 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | C19 | Encryption in Transit | PASS | - | Telegram API TLS (aiogram), tunnel TLS |
 | C20 | Audit Logs | PASS | - | audit_admin -> ModLog: preset/antiad/member/vtag/announce (panel + Mini App API); test_audit.py (4 test) |
 | C21 | Penetration Testing | PASS | - | deploy/pentest_probe.sh baseline (11 PASS/0 FAIL) localhost+public tunnel; docs/PENTEST_REPORT.md; nuclei=kelajak |
-| C22 | Data Privacy (GDPR) | PASS | - | `/forgetme` + `privacy.html` mavjud; data export |
+| C22 | Data Privacy (GDPR) | PASS | - | `/forgetme` + `webapp/privacy.html` mavjud; data export |
 | D01 | HTTP Status Codes | PASS | - | 401/403/404/400 dashboard API + webhook 403 |
 | D02 | Error Handling | PASS | - | webhook global try/except → 200 + log.exception; javobда stack yo'q |
-| D03 | API Versioning | PASS | - | /api/v1/dashboard/* aliaslar + /api/version endpoint; eski /api/dashboard/* mos qoladi (app.py) |
+| D03 | API Versioning | PASS | - | /api/v1/dashboard/* aliaslar + /api/version endpoint; eski /api/dashboard/* mos qoladi (api/presentation/routes.py) |
 | D04 | API Documentation | PASS | - | FastAPI avto OpenAPI (`/openapi.json`) |
 | D05 | Rate Limiting | PASS | - | dashboard yozuv endpointlari user_id bo`yicha sliding-window 30/60s -> 429 (_rate_limit); test_api_hardening.py |
 | D06 | Idempotency | PASS | - | verify 'approved' tekshiruvi; announce reschedule; webhook Telegram retry |
-| D07 | Webhooks | PASS | - | kiruvchi: secret-token tekshiriladi (app.py:207), noma'lum bot 404 |
+| D07 | Webhooks | PASS | - | kiruvchi: secret-token tekshiriladi (api/presentation/routes.py), noma'lum bot 404 |
 | D08 | API Gateways | NA | - | yagona servis |
 | E01 | Database Indexing | PASS | - | group_id/next_run_at/created_at indekslari (migratsiyalar) |
-| E02 | Database Migrations | PASS | - | alembic versioned, startup'da `upgrade_to_head` (app.py:111), bo'sh DB'dan |
+| E02 | Database Migrations | PASS | - | alembic versioned, startup'da `upgrade_to_head` (runtime/app.py lifespan), bo'sh DB'dan |
 | E03 | Database Normalization | PASS | - | asosli sxema; takror manba yo'q |
 | E04 | Soft Deletes | NA | - | Group `is_active`; announce/warn hard-delete (tiklash shart emas) |
 | E05 | Connection Pooling | NA | - | SQLite yagona fayl (aiosqlite), pool kerakmas |
@@ -73,11 +73,11 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | F04 | Cache Invalidation | PASS | - | yozuvда `invalidate()` (antiad/filter/dashboard setting) |
 | F05 | CDNs | NA | - | static kichik (dashboard.html ~8KB), CDN kerakmas |
 | F06 | Timeouts | PASS | - | aiogram session request_timeout; telegram_resilience |
-| F07 | Exponential Backoff | PASS | - | `core/telegram_resilience.py` retry middleware |
+| F07 | Exponential Backoff | PASS | - | `shared/infrastructure/core/telegram_resilience.py` retry middleware |
 | F08 | Circuit Breakers | NA | - | kam bog'liqlik (Telegram API + SQLite) |
 | F09 | Message Queues | NA | - | navbat yo'q; fon loop'lar yetarli |
 | F10 | Background Jobs | PASS | - | sweep/digest/announce loop; DB-backed next_run restart'dan omon qoladi |
-| F11 | Cron Jobs | PASS | - | host-cron watchdog (wd-heartbeat), FORCE-restart flag single-run |
+| F11 | Cron Jobs | PASS | - | watchdog (wd-heartbeat), FORCE-restart flag single-run |
 | F12 | Horizontal/Vertical Scaling | NA | - | yagona instans qarori (SQLite, in-proc FSM) |
 | F13 | Stateless Services | NA | - | FSM MemoryStorage (restart'da yo'qoladi) — yagona instans, qabul qilingan |
 | F14 | Health Checks | PASS | - | `/health` (db+bots); watchdog o'qiydi |
@@ -96,7 +96,7 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | G07 | Uptime Monitoring | PASS | - | watchdog heartbeat (3daq liveness) + health-fail TG alert = uptime; docs/OBSERVABILITY.md (faceid probe=kelajak) |
 | G08 | Cost Monitoring | NA | - | o'z-hostда (cloud xarajat yo'q) |
 | G09 | Profiling | NA | - | kichik yuk; bottleneck yo'q |
-| H01 | Docker | NA | - | konteyner emas; hsm jail'да uvicorn (HestiaCP muhiti) |
+| H01 | Docker | NA | - | konteyner emas; uvicorn to'g'ridan-to'g'ri ishlaydi |
 | H02 | CI/CD | PASS | - | .github/workflows/ci.yml: uv sync -> ruff -> pytest(380) -> pip-audit; har push/PR gate |
 | H03 | Infrastructure as Code | PASS | - | deploy skriptlari repo'da (update.sh/run_api/run_tunnel/watchdog) |
 | H04 | Staging Environments | PASS | - | docs/STAGING.md: Test-guruh=staging + CI gate (yengil qaror) |
@@ -113,3 +113,9 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | J02 | Reading Documentation | PASS | - | widget/tags API rasmiy Telegram docs'dan tekshirildi (ixtiro yo'q) |
 | J03 | Reading Error Messages | PASS | - | CHAT_ADMIN_REQUIRED, set\|dict TypeError xom keltirilib tuzatildi |
 | J04 | Technical Debt | PASS | - | memory + bu ledger'da qayd (CI, security headers, audit log, rate-limit) |
+
+## Open items (three-database phase)
+
+- CI matrix: SQLite runs on every push; the PostgreSQL and MySQL legs are not in the caller yet.
+- `alembic-roundtrip` is on for SQLite only; the other engines still need the round trip.
+- The db-matrix exception stays until the three-database phase (owner decision 0008.117).

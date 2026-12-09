@@ -2,6 +2,26 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/), versiyalash: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Ops port on loopback (`OPS_PORT`): `/health`, `/ready` and `/metrics` on `127.0.0.1`. An empty `OPS_PORT` turns it off.
+- Heartbeat: the main bot is called every 60 seconds; readiness is database up and a recent Telegram call.
+- Healthchecks pings (`HC_PING_KEY`, `HC_SLUG`); nothing is sent without a key.
+- Sentry (`SENTRY_DSN`) with scrubbing: no local variables, request bodies or user data are sent.
+- Fluent: long argument values (over 2500 characters) render instead of becoming `{???}`.
+- Documents: `AGENTS.md`, `CLAUDE.md`, `SECURITY.md`, `.editorconfig`, `ARCHITECTURE.md`.
+
+### Changed
+- Layers: queries and Telegram calls moved out of the application layer; feature modules are split into
+  `application`, `infrastructure` and `presentation`. The API entry point is unchanged.
+- `/metrics` is no longer served on the public port. A scraper must use the ops port on loopback.
+- Runtime code (app factory, lifespan, background jobs) moved to `runtime/`.
+
+### Fixed
+- Member actions log and return `False` when the bot is missing or Telegram refuses; kick reports a failed unban.
+- Request and update context no longer leaks into the next request or handler error line.
+
 ## [1.4.0] - 2026-11-27
 
 O'sish relizi — qarorlar: `docs/decisions/2026-11-27-growth.md`.
