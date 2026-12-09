@@ -17,6 +17,7 @@ from sqlalchemy import select
 
 from vectorguard.core.registry import all_bots
 from vectorguard.db import Group, async_session_factory
+from vectorguard.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX
 from vectorguard.modules.audit.application.audit import audit_admin
 from vectorguard.modules.verification.application.verification import validate_init_data
 from vectorguard.shared.application.analytics import extended_stats
@@ -26,8 +27,7 @@ log = logging.getLogger(__name__)
 
 # Yozishga ruxsat etilgan sozlamalar (whitelist) — tur bilan.
 _STR_FIELDS = {"welcome_message", "rules_text"}
-# max length = the column (models.Group): PostgreSQL and MySQL reject longer values
-_STR_MAX = {"welcome_message": 1000, "rules_text": 2000}
+_STR_MAX = {"welcome_message": WELCOME_MESSAGE_MAX, "rules_text": RULES_TEXT_MAX}
 # int maydon -> (min, max)
 _INT_FIELDS = {"verify_timeout_min": (1, 60), "warn_limit": (1, 10), "flood_max": (3, 50)}
 _BOOL_FIELDS = {

@@ -32,17 +32,23 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+# Column lengths of the Group text fields. PostgreSQL and MySQL reject longer values, so every write
+# clips to these (dashboard, commands, panel); SQLite would accept more and hide the bug.
+WELCOME_MESSAGE_MAX = 1000
+RULES_TEXT_MAX = 2000
+
+
 class Group(Base):
     __tablename__ = "groups"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)  # Telegram chat_id
     title: Mapped[str] = mapped_column(String(255))
-    welcome_message: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    welcome_message: Mapped[str | None] = mapped_column(String(WELCOME_MESSAGE_MAX), nullable=True)
     # Welcome media (ixtiyoriy): Telegram file_id + turi (photo/video/animation)
     welcome_media_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     welcome_media_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # Guruh qoidalari (/rules)
-    rules_text: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    rules_text: Mapped[str | None] = mapped_column(String(RULES_TEXT_MAX), nullable=True)
     # Xizmat xabarlarini (kirdi/chiqdi) avtomatik o'chirish
     clean_service: Mapped[bool] = mapped_column(Boolean, default=False)
     # Havola/forward filtri (admin bo'lmaganlarning link/forward xabarini o'chirish)

@@ -424,3 +424,18 @@ async def test_rules_and_setwelcome_in_private_refused(session: AsyncSession) ->
         msg = _msg(text, chat_type="private")
         await handler(msg, session)
         msg.answer.assert_awaited_once_with(t("only_group", "en"))
+
+
+async def test_setwelcome_clips_to_the_column_length(session: AsyncSession) -> None:
+    # PostgreSQL/MySQL reject longer text (db-matrix); the stored value must fit the column (1000)
+    await _add_group(session)
+    msg = _msg("/setwelcome " + "w" * 1500)
+    await commands.cmd_setwelcome(msg, session)
+    assert (await session.get(Group, GID)).welcome_message == "w" * 1000
+
+
+async def test_setrules_clips_to_the_column_length(session: AsyncSession) -> None:
+    await _add_group(session)
+    msg = _msg("/setrules " + "r" * 2500)
+    await commands.cmd_setrules(msg, session)
+    assert (await session.get(Group, GID)).rules_text == "r" * 2000
