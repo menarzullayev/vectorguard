@@ -8,7 +8,7 @@ from tests.conftest import TEST_BOT_ID
 from vectorguard.bot.antiflood import AntiFloodMiddleware, FloodConfigCache
 from vectorguard.config import settings
 from vectorguard.db.models import Group
-from vectorguard.services.antiraid import AntiRaid
+from vectorguard.modules.antiraid.application.antiraid import AntiRaid
 
 # ── Antiraid service ──────────────────────────────────────────────────────────
 

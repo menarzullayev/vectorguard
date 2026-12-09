@@ -24,6 +24,7 @@ from vectorguard.config import settings
 from vectorguard.core.metrics import join_flow_total, join_requests_total
 from vectorguard.db.models import Group
 from vectorguard.i18n import normalize_lang, t
+from vectorguard.modules.antiraid.application.antiraid import antiraid
 from vectorguard.modules.federation.application.federation import enforce_check
 from vectorguard.modules.tiers.application.tiers import as_utc
 from vectorguard.modules.verification.application.verification import (
@@ -33,7 +34,6 @@ from vectorguard.modules.verification.application.verification import (
     store_join_request,
     upsert_group,
 )
-from vectorguard.services.antiraid import antiraid
 from vectorguard.services.growth import add_to_group_url
 
 _CAPTCHA_MODES = ("slider", "button", "math")
