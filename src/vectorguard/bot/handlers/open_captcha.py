@@ -183,7 +183,7 @@ async def cb_open_captcha(query: CallbackQuery, bot: Bot, session: AsyncSession)
         await query.answer(t("oc_passed", lang))
         join_flow_total.labels(stage="open_passed").inc()
         await activity.record(req.user_id, "verified", req.group_id)
-        from vectorguard.api.verify import deliver_welcome
+        from vectorguard.services.welcome import deliver_welcome
 
         u = query.from_user
         await deliver_welcome(

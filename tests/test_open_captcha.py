@@ -120,7 +120,7 @@ async def test_correct_answer_unmutes_and_welcomes(
     session: AsyncSession, mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ):
     welcome = AsyncMock()
-    monkeypatch.setattr("vectorguard.api.verify.deliver_welcome", welcome)
+    monkeypatch.setattr("vectorguard.services.welcome.deliver_welcome", welcome)
     await _group(session)
     bot = _bot(mock_bot)
     await open_captcha.maybe_challenge(_joined(), bot, session)
