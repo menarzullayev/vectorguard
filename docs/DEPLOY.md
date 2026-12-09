@@ -8,12 +8,7 @@ stored in the repository.
 | Item | Value |
 |---|---|
 | Minimum SHA for this release | the commit on `main` that contains this page (`docs/DEPLOY.md`); the code is identical to `66e224b` |
-| Server runs today | `af0f60e` on top of `2eccf13` |
-| Fix in `af0f60e` | antiad button callback: the admin check uses a confirmed member lookup and fails closed |
-| Same fix on `main` | `b82e5f0` (`fix(antiad): buttons require a confirmed admin lookup (#60)`), `modules/antiad/presentation/handlers.py`, `_cb_guard` |
-| `af0f60e` on GitHub | no. Kept as a git bundle by the operator (the hotfix branch `local/antiad-buttons`). |
-
-The code of `af0f60e` and `b82e5f0` differs only in the layout of the L3 refactor; the callback check is the same.
+| Version on the server | in the operator's internal deploy notes |
 
 ## 2. New environment variables
 
@@ -39,7 +34,7 @@ the rest of `.env.example`) are unchanged.
   Such a reader must use the ops port after the deploy, or it stops receiving data.
   The repository contains no scraper configuration.
 
-## 4. Dependencies changed since `2eccf13`
+## 4. Dependencies changed since the last release
 
 Runtime and development packages (from `uv.lock`):
 
@@ -54,7 +49,7 @@ Runtime and development packages (from `uv.lock`):
 
 ## 5. Migrations
 
-- Revisions since `2eccf13`: none new. The set of 32 revisions is the same at `2eccf13` and at the release.
+- Revisions since the last release: none new. The set of 32 revisions is the same.
 - One migration module changed its import path (`20261115_c3d4e5f6a7b8_encrypt_clone_tokens.py` now imports
   the crypto helper from `vectorguard.shared.infrastructure.core.crypto`). It affects only a fresh database.
 - Steps (on a copy of the production database first):
@@ -101,8 +96,7 @@ uvicorn vectorguard.api.app:create_app --factory   (from the checkout's virtual 
 
 ## 9. Rollback
 
-- Target: `af0f60e`. Do not roll back to `2eccf13`: it does not contain the antiad button fix.
-- `af0f60e` is not on GitHub. The operator restores it from the git bundle kept with the release notes.
+- Target: the version that ran before this release (see the operator's internal deploy notes).
 - No migration needs reversing. The new variables can stay: empty values switch the new parts off.
 - Keep the journal of the failed release for the first hour.
 
