@@ -101,6 +101,7 @@ class Settings(BaseSettings):
     # Bo'sh bo'lsa /policy avval yaratilgan (data/policy_telegraph.json) URL'lardan foydalanadi.
     telegraph_token: str = ""
 
+    # reason: computed_field not typed as a property in the stubs
     @computed_field  # type: ignore[prop-decorator]
     @property
     def bot_tokens(self) -> list[str]:
@@ -114,6 +115,7 @@ class Settings(BaseSettings):
         ]
         return [t for t in raw if t.strip()]
 
+    # reason: computed_field not typed as a property in the stubs
     @computed_field  # type: ignore[prop-decorator]
     @property
     def root_admins(self) -> set[int]:
@@ -125,6 +127,7 @@ class Settings(BaseSettings):
                 out.add(int(part))
         return out
 
+    # reason: computed_field not typed as a property in the stubs
     @computed_field  # type: ignore[prop-decorator]
     @property
     def token_by_bot_id(self) -> dict[int, str]:

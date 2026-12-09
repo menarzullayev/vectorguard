@@ -97,6 +97,7 @@ class AntiFloodMiddleware(BaseMiddleware):
         data: dict[str, Any],
     ) -> Any:
         if settings.flood_enabled and _is_group_user_msg(event):
+            # reason: middleware data is a dict of Any
             await self._check(event, data["bot"], data.get("session"))  # type: ignore[arg-type]
         return await handler(event, data)
 

@@ -114,6 +114,7 @@ async def _referral_job() -> None:
                     break
         await session.commit()
         for g in await growth_db.due_referrals(session):
+            # reason: nullable column; the query selects set rows
             referrer = int(g.referred_by)  # type: ignore[arg-type]
             g.referral_rewarded = True  # mukofot bilan bitta commit'da — takroriy berilmaydi
             applied = await growth_db.grant_referral_reward(
@@ -180,6 +181,7 @@ async def _setup_reminder_job() -> None:
                             checks, lang, g.title or "", add_to_group_url(me.username or "", "fix")
                         )
                     )
+                    # reason: nullable column; the query selects set rows
                     await _send_to_owner(g.owner_user_id, text)  # type: ignore[arg-type]
                     g.setup_reminded_at = now
                 break
@@ -223,6 +225,7 @@ async def _digest_loop() -> None:
                         + "\n\n"
                         + t("stats_ext_body", lang, **stats)
                     )
+                    # reason: nullable column; the query selects set rows
                     await _send_to_owner(g.owner_user_id, body)  # type: ignore[arg-type]
         except Exception:
             log.exception("digest error")

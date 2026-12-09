@@ -96,6 +96,7 @@ async def cmd_upgrade(msg: Message, bot: Bot, session: AsyncSession) -> None:
 
 @router.callback_query(F.data.startswith("buy:"))
 async def cb_buy(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
+    # reason: callback data is Optional; the filter sets it
     tier = query.data.split(":", 1)[1]  # type: ignore[union-attr]
     lang = await resolve_lang(session, query.from_user)
     if tier not in STAR_PRICES or not isinstance(query.message, Message):

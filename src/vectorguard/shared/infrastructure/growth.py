@@ -116,6 +116,7 @@ async def apply_premium_credit(session: AsyncSession, owner_id: int, group: Grou
     if not days:
         return 0
     _grant_premium(group, days)
+    # reason: user loaded in this transaction; it exists
     user.premium_credit_days = 0  # type: ignore[union-attr]
     await session.commit()
     return days
