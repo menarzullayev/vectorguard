@@ -96,26 +96,8 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 python_version = "3.14"
 strict = true
 files = ["src"]
+plugins = ["pydantic.mypy"]
 
-# shortcut: PR1 tooling debt, 80 mypy --strict errors in these 14 modules; PR2 removes each module's entry when it is typed
-[[tool.mypy.overrides]]
-module = [
-    "vectorguard.bot.telegraph",
-    "vectorguard.bot.handlers.panel",
-    "vectorguard.services.widgets",
-    "vectorguard.bot.privacy_content",
-    "vectorguard.services.allowlist",
-    "vectorguard.core.cache",
-    "vectorguard.bot.help_content",
-    "vectorguard.bot.data_export",
-    "vectorguard.core.telegram_resilience",
-    "vectorguard.core.logging",
-    "vectorguard.bot.handlers.moderation",
-    "vectorguard.bot.handlers.antiad",
-    "vectorguard.bot.handlers.admin_ux",
-    "vectorguard.api.app",
-]
-disable_error_code = ["type-arg", "union-attr", "no-untyped-def", "unused-ignore", "arg-type", "no-any-return", "no-untyped-call", "import-not-found", "list-item", "misc", "return-value", "index", "assignment", "attr-defined"]
 
 [tool.tg-standard]
 logging = "vectorguard.core.logging:configure_logging"

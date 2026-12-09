@@ -28,6 +28,7 @@ import html
 import logging
 import time
 from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 
 from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
@@ -35,6 +36,7 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
@@ -512,19 +514,21 @@ async def cb_ad_spam(query: CallbackQuery, bot: Bot, session: AsyncSession) -> N
     lang = await _cb_guard(query, bot, session)
     if lang is None:
         return
-    chat_id = query.message.chat.id  # type: ignore[union-attr]
+    if not isinstance(query.message, Message):
+        return
+    chat_id = query.message.chat.id
     ad_id = _cb_ad_id(query.data or "")
     ctx = _ad_ctx.pop((chat_id, ad_id), None) if ad_id is not None else None
-    if ctx is None:
+    if ctx is None or ad_id is None:
         await query.answer(t("antiad_cb_expired", lang), show_alert=True)
         return
 
     if ctx.task is not None:
         ctx.task.cancel()  # grace vazifasi endi kerak emas
-    _pending.discard((chat_id, ad_id))  # type: ignore[arg-type]
+    _pending.discard((chat_id, ad_id))
 
     with contextlib.suppress(Exception):
-        await bot.delete_message(chat_id, ad_id)  # type: ignore[arg-type]
+        await bot.delete_message(chat_id, ad_id)
 
     await _add_ctx_sample(session, chat_id, ctx, query.from_user.id, is_spam=True)
 
@@ -535,9 +539,9 @@ async def cb_ad_spam(query: CallbackQuery, bot: Bot, session: AsyncSession) -> N
             query.message, bot, session, lang, cfg.action, "ad:admin", ctx.user_id, ctx.name
         )
     with contextlib.suppress(Exception):
-        await query.message.edit_text(  # type: ignore[union-attr]
+        await query.message.edit_text(
             await _enforced_text(bot, lang, ctx.user_id, ctx.name, cfg.branding),
-            reply_markup=antiad_undo_keyboard(ad_id, lang),  # type: ignore[arg-type]
+            reply_markup=antiad_undo_keyboard(ad_id, lang),
         )
     await query.answer(t("antiad_cb_spam_done", lang))
 
@@ -548,16 +552,18 @@ async def cb_ad_ham(query: CallbackQuery, bot: Bot, session: AsyncSession) -> No
     lang = await _cb_guard(query, bot, session)
     if lang is None:
         return
-    chat_id = query.message.chat.id  # type: ignore[union-attr]
+    if not isinstance(query.message, Message):
+        return
+    chat_id = query.message.chat.id
     ad_id = _cb_ad_id(query.data or "")
     ctx = _ad_ctx.pop((chat_id, ad_id), None) if ad_id is not None else None
-    if ctx is None:
+    if ctx is None or ad_id is None:
         await query.answer(t("antiad_cb_expired", lang), show_alert=True)
         return
 
     if ctx.task is not None:
         ctx.task.cancel()  # muhlat tugashiga yo'l qo'ymaymiz → xabar o'chmaydi
-    _pending.discard((chat_id, ad_id))  # type: ignore[arg-type]
+    _pending.discard((chat_id, ad_id))
 
     await _add_ctx_sample(session, chat_id, ctx, query.from_user.id, is_spam=False)
     await _log(
@@ -570,7 +576,7 @@ async def cb_ad_ham(query: CallbackQuery, bot: Bot, session: AsyncSession) -> No
     )
 
     with contextlib.suppress(Exception):
-        await query.message.delete()  # type: ignore[union-attr]
+        await query.message.delete()
     await query.answer(t("antiad_cb_ham_done", lang), show_alert=True)
 
 
@@ -584,10 +590,12 @@ async def cb_ad_undo(query: CallbackQuery, bot: Bot, session: AsyncSession) -> N
     lang = await _cb_guard(query, bot, session)
     if lang is None:
         return
-    chat_id = query.message.chat.id  # type: ignore[union-attr]
+    if not isinstance(query.message, Message):
+        return
+    chat_id = query.message.chat.id
     ad_id = _cb_ad_id(query.data or "")
     ctx = _ad_ctx.pop((chat_id, ad_id), None) if ad_id is not None else None
-    if ctx is None:
+    if ctx is None or ad_id is None:
         await query.answer(t("antiad_cb_expired", lang), show_alert=True)
         return
 
@@ -626,11 +634,15 @@ async def cb_ad_undo(query: CallbackQuery, bot: Bot, session: AsyncSession) -> N
     )
 
     with contextlib.suppress(Exception):
-        await query.message.edit_text(  # type: ignore[union-attr]
+        await query.message.edit_text(
             t("antiad_undone", lang, user=_mention(ctx.user_id, ctx.name)), reply_markup=None
         )
     await query.answer(
-        t("antiad_cb_undo_done", lang, n=(res.rowcount if res is not None else 0)),
+        t(
+            "antiad_cb_undo_done",
+            lang,
+            n=(cast(CursorResult[Any], res).rowcount if res is not None else 0),
+        ),
         show_alert=True,
     )
 

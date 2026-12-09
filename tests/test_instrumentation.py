@@ -98,7 +98,7 @@ async def test_mark_opened_once_and_only_owner(session: AsyncSession):
 
 def _patch_factory(monkeypatch: pytest.MonkeyPatch, target: str, session: AsyncSession) -> None:
     @asynccontextmanager
-    async def _ctx():  # type: ignore[no-untyped-def]
+    async def _ctx():
         yield session
 
     monkeypatch.setattr(target, _ctx)
@@ -106,7 +106,7 @@ def _patch_factory(monkeypatch: pytest.MonkeyPatch, target: str, session: AsyncS
 
 async def test_verify_opened_endpoint(
     client, session: AsyncSession, mock_bot: AsyncMock, monkeypatch: pytest.MonkeyPatch
-):  # type: ignore[no-untyped-def]
+):
     from vectorguard.config import settings
 
     monkeypatch.setattr(settings, "bot_token", TEST_BOT_TOKEN)
@@ -149,7 +149,7 @@ async def test_purge_old_modlogs(session: AsyncSession):
     assert len((await session.execute(select(ModLog))).scalars().all()) == 1
 
 
-async def test_flood_action_written_to_modlog(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
+async def test_flood_action_written_to_modlog(session: AsyncSession, monkeypatch):
     from vectorguard.bot import antiflood
 
     _patch_factory(monkeypatch, "vectorguard.db.async_session_factory", session)

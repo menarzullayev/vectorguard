@@ -1,5 +1,7 @@
 """Inline klaviaturalar — start menyusi (deep-link + guide)."""
 
+from collections.abc import Sequence
+
 from aiogram.enums import ButtonStyle
 from aiogram.types import (
     InlineKeyboardButton,
@@ -12,6 +14,7 @@ from aiogram.types import (
 
 from vectorguard.bot.emoji import icon as _icon
 from vectorguard.config import settings
+from vectorguard.db.models import Announcement
 from vectorguard.i18n import t
 
 # "Guruhga qo'shish" deep-link'da so'raladigan admin huquqlari (startgroup admin=).
@@ -574,7 +577,9 @@ def ma_actions_keyboard(
     )
 
 
-def announcements_keyboard(group_id, anns, language_code):  # type: ignore[no-untyped-def]
+def announcements_keyboard(
+    group_id: int, anns: Sequence[Announcement], language_code: str | None
+) -> InlineKeyboardMarkup:
     """Jadvalli e'lonlar ro'yxati: har biri toggle + o'chirish, + yangi qo'shish."""
     rows = []
     for a in anns:

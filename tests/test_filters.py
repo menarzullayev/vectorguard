@@ -43,7 +43,7 @@ async def test_filter_cache_empty_group(session: AsyncSession):
     assert cfg.filter_links is False
 
 
-def _msg(**kw) -> Message:  # type: ignore[no-untyped-def]
+def _msg(**kw) -> Message:
     base = {
         "message_id": 1,
         "date": datetime.now(UTC),
@@ -86,7 +86,7 @@ def test_blacklist_word_boundary():
     assert not hit("toza xabar")
 
 
-async def test_scan_hash_whitespace_no_crash(session: AsyncSession, mock_bot):  # type: ignore[no-untyped-def]
+async def test_scan_hash_whitespace_no_crash(session: AsyncSession, mock_bot):
     """'# ' (hash + bo'shliq) IndexError bermasligi kerak (log-flood oldini)."""
     import types
 
@@ -106,7 +106,7 @@ async def test_scan_hash_whitespace_no_crash(session: AsyncSession, mock_bot):  
         await scan(msg, mock_bot, session)  # crash bo'lmasligi kerak
 
 
-async def test_scan_trigger_replies(session: AsyncSession, mock_bot):  # type: ignore[no-untyped-def]
+async def test_scan_trigger_replies(session: AsyncSession, mock_bot):
     import types
 
     from vectorguard.bot.handlers.filters import filter_cache, scan
@@ -135,7 +135,7 @@ async def test_scan_trigger_replies(session: AsyncSession, mock_bot):  # type: i
     assert answered and "qoidalarga" in answered[0]
 
 
-async def test_scan_slash_noncommand_still_filtered(session: AsyncSession, mock_bot):  # type: ignore[no-untyped-def]
+async def test_scan_slash_noncommand_still_filtered(session: AsyncSession, mock_bot):
     """ "/" bilan boshlangan (lekin HAQIQIY buyruq EMAS) spam xabar endi filtrdan o'tmaydi.
     Oldin `~F.text.startswith("/")` tufayli butunlay bypass bo'lardi."""
     from vectorguard.bot.handlers.filters import filter_cache, scan
@@ -160,7 +160,7 @@ async def test_scan_slash_noncommand_still_filtered(session: AsyncSession, mock_
     mock_bot.delete_message.assert_awaited()  # bypass yo'q → o'chirildi
 
 
-async def test_scan_real_command_skipped(session: AsyncSession, mock_bot):  # type: ignore[no-untyped-def]
+async def test_scan_real_command_skipped(session: AsyncSession, mock_bot):
     """HAQIQIY buyruq (bot_command entity, offset 0) skanerdan o'tkazib yuboriladi."""
     from vectorguard.bot.handlers.filters import scan
 

@@ -76,7 +76,7 @@ async def test_upsert_group_idempotent(session: AsyncSession):
     assert g2.title == "Renamed"
 
 
-async def test_upsert_group_concurrent_onboard_drops_nobody(tmp_path):  # type: ignore[no-untyped-def]
+async def test_upsert_group_concurrent_onboard_drops_nobody(tmp_path):
     """Rank 3b fix: bot guruhga qo'shilganda burst — parallel yangi-guruh insert'lar
     (groups.id PK race) ikkala foydalanuvchini ham saqlaydi, birortasi tushmaydi."""
     import asyncio

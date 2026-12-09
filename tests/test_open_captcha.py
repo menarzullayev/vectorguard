@@ -21,7 +21,7 @@ ADMIN = TgUser(id=900, is_bot=False, first_name="Admin")
 
 
 @pytest.fixture(autouse=True)
-def _not_admin(monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
+def _not_admin(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         open_captcha.admin_cache, "is_admin", AsyncMock(side_effect=lambda b, c, u: u == ADMIN.id)
     )
@@ -107,7 +107,7 @@ async def test_only_target_user_can_answer(session: AsyncSession, mock_bot: Asyn
     await open_captcha.maybe_challenge(_joined(), bot, session)
     req = await _req(session)
 
-    q = _cb(req, req.challenge_answer, user=ADMIN)  # type: ignore[arg-type]
+    q = _cb(req, req.challenge_answer, user=ADMIN)
     await open_captcha.cb_open_captcha(q, bot, session)
 
     from vectorguard.i18n import t
@@ -127,7 +127,7 @@ async def test_correct_answer_unmutes_and_welcomes(
     req = await _req(session)
     mock_bot.restrict_chat_member.reset_mock()
 
-    await open_captcha.cb_open_captcha(_cb(req, req.challenge_answer), bot, session)  # type: ignore[arg-type]
+    await open_captcha.cb_open_captcha(_cb(req, req.challenge_answer), bot, session)
 
     assert req.status == "approved"
     perms = mock_bot.restrict_chat_member.await_args.kwargs["permissions"]

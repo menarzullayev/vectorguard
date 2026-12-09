@@ -130,4 +130,4 @@ class Settings(BaseSettings):
         return result
 
 
-settings = Settings()  # type: ignore[call-arg]
+settings = Settings()

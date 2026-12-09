@@ -193,7 +193,7 @@ async def test_verify_missing_answer_rejected(monkeypatch: pytest.MonkeyPatch):
     await engine.dispose()
 
 
-async def test_join_request_generates_math_challenge(session, mock_bot):  # type: ignore[no-untyped-def]
+async def test_join_request_generates_math_challenge(session, mock_bot):
     import types
 
     from sqlalchemy import select

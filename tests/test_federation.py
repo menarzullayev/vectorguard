@@ -64,7 +64,7 @@ async def test_fed_stats(session: AsyncSession):
 # ── command flows ─────────────────────────────────────────────────────────────
 
 
-def _msg(cid, text, uid=1, ctype="supergroup"):  # type: ignore[no-untyped-def]
+def _msg(cid, text, uid=1, ctype="supergroup"):
     return SimpleNamespace(
         chat=SimpleNamespace(id=cid, type=ctype, title="G"),
         from_user=SimpleNamespace(id=uid, language_code="en", full_name="U"),

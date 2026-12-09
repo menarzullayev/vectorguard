@@ -906,14 +906,14 @@ async def cmd_promote(msg: Message, bot: Bot, session: AsyncSession) -> None:
     title_requested = bool(title and title.strip())
     titled = False
     if title_requested:
-        title = title.strip()[:16]
+        title = (title or "").strip()[:16]
         with contextlib.suppress(Exception):
             await bot.set_chat_administrator_custom_title(msg.chat.id, uid, title)
             titled = True
     await _log(session, msg.chat.id, actor, uid, "promote", title if titled else None)
     if titled:
         await msg.answer(
-            t("mod_promoted_titled", lang, user=_mention(uid, name), title=html.escape(title))
+            t("mod_promoted_titled", lang, user=_mention(uid, name), title=html.escape(title or ""))
         )
     elif title_requested:
         # Ko'tarildi, lekin lavozim nomini o'rnatib bo'lmadi (bot huquqi yetmasligi mumkin) —

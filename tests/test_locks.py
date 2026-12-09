@@ -21,7 +21,7 @@ from vectorguard.bot.handlers.locks import (
 from vectorguard.db.models import Group, Lock
 
 
-def _m(**kw) -> Message:  # type: ignore[no-untyped-def]
+def _m(**kw) -> Message:
     base = {
         "message_id": 1,
         "date": datetime.now(UTC),

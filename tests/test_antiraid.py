@@ -89,7 +89,7 @@ async def test_flood_action_ban(session: AsyncSession, mock_bot: AsyncMock, monk
         chat=types.SimpleNamespace(id=-5002, type="supergroup"),
         from_user=types.SimpleNamespace(id=5, is_bot=False, first_name="U", language_code="uz"),
     )
-    await AntiFloodMiddleware()._check(ev, mock_bot, session)  # type: ignore[arg-type]
+    await AntiFloodMiddleware()._check(ev, mock_bot, session)
     mock_bot.ban_chat_member.assert_awaited_once()  # flood_action=ban
     mock_bot.restrict_chat_member.assert_not_awaited()
 
@@ -122,7 +122,7 @@ async def test_flood_config_failopen_on_db_error(mock_bot: AsyncMock, monkeypatc
         from_user=types.SimpleNamespace(id=5, is_bot=False, first_name="U", language_code="uz"),
     )
     # crash bo'lmasligi + global default (mute) bilan ishlashi kerak
-    await AntiFloodMiddleware()._check(ev, mock_bot, _BadSession())  # type: ignore[arg-type]
+    await AntiFloodMiddleware()._check(ev, mock_bot, _BadSession())
     mock_bot.restrict_chat_member.assert_awaited_once()  # global default action=mute
 
 

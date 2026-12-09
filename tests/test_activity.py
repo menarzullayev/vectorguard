@@ -28,16 +28,16 @@ def _msg(chat: Chat, text: str = "salom", user: TgUser = U) -> Message:
 
 
 @pytest.fixture(autouse=True)
-def _fresh_cache():  # type: ignore[no-untyped-def]
+def _fresh_cache():
     activity._cache.clear()
     activity._cache_day = None
     return
 
 
 @pytest.fixture
-def factory(session: AsyncSession, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
+def factory(session: AsyncSession, monkeypatch: pytest.MonkeyPatch):
     @asynccontextmanager
-    async def _ctx():  # type: ignore[no-untyped-def]
+    async def _ctx():
         yield session
 
     monkeypatch.setattr("vectorguard.db.async_session_factory", _ctx)
@@ -60,11 +60,11 @@ def test_classify_update_kinds():
     for kind, upd in cases.items():
         hit = classify(upd)
         assert hit is not None and hit[1] == kind, kind
-    assert classify(cases["private"])[2] == 0  # type: ignore[index]
-    assert classify(cases["command"])[2] == -100  # type: ignore[index]
+    assert classify(cases["private"])[2] == 0
+    assert classify(cases["command"])[2] == -100
 
 
-async def test_record_once_per_day(session: AsyncSession, factory):  # type: ignore[no-untyped-def]
+async def test_record_once_per_day(session: AsyncSession, factory):
     await activity.record(7, "command", -100)
     await activity.record(7, "command", -100)  # kesh → DB'ga ikkinchi marta bormaydi
     activity._cache.clear()  # restart simulyatsiyasi — DB unique cheklovi ushlaydi

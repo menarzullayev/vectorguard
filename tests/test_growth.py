@@ -117,19 +117,19 @@ async def test_grant_reward_extends_premium_on_referrer_groups(session: AsyncSes
 
     assert await growth.grant_referral_reward(session, 5, 30) == 1
 
-    left = as_utc(mine.tier_until) - NOW  # type: ignore[operator]
+    left = as_utc(mine.tier_until) - NOW
     assert timedelta(days=39) < left <= timedelta(days=40)
     assert effective_tier(gone) == "free"
 
 
 async def test_reward_saved_as_credit_then_applied_to_new_group(session: AsyncSession):
     assert await growth.grant_referral_reward(session, 8, 30) == 0
-    assert (await session.get(User, 8)).premium_credit_days == 30  # type: ignore[union-attr]
+    assert (await session.get(User, 8)).premium_credit_days == 30
 
     g = await _group(session, -40, owner_user_id=8, bot_present=True)
     assert await growth.apply_premium_credit(session, 8, g) == 30
     assert effective_tier(g) == "premium"
-    assert (await session.get(User, 8)).premium_credit_days == 0  # type: ignore[union-attr]
+    assert (await session.get(User, 8)).premium_credit_days == 0
 
 
 async def test_start_payload_in_group_records_source(session: AsyncSession):
@@ -188,7 +188,7 @@ def test_webapp_url_carries_add_link():
     assert "add=https%3A%2F%2Ft.me%2Fvg%3Fstartgroup%3Dverify" in url
 
 
-async def test_branding_command_premium_gate(session: AsyncSession, monkeypatch):  # type: ignore[no-untyped-def]
+async def test_branding_command_premium_gate(session: AsyncSession, monkeypatch):
     from vectorguard.bot.handlers import commands
 
     g = await _group(session, -70)

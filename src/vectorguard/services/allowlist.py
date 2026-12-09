@@ -7,8 +7,9 @@ kelganini (kanal nomidan post YOKI forward) aniqlaydi.
 from __future__ import annotations
 
 import time
+from typing import Any
 
-from aiogram.types import Message
+from aiogram.types import Chat, Message
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,14 +50,14 @@ def origin_channel_id(msg: Message) -> int | None:
     (1) sender_chat — "kanal nomidan yozish" (anonim admin bo'lsa sender_chat==chat, uni EMAS);
     (2) forward_from_chat / forward_origin.chat — kanaldan forward qilingan xabar.
     """
-    sc = getattr(msg, "sender_chat", None)
+    sc: Chat | None = getattr(msg, "sender_chat", None)
     if sc is not None and sc.id != msg.chat.id:
         return sc.id
-    ffc = getattr(msg, "forward_from_chat", None)
+    ffc: Chat | None = getattr(msg, "forward_from_chat", None)
     if ffc is not None:
         return ffc.id
-    fo = getattr(msg, "forward_origin", None)
-    ch = getattr(fo, "chat", None) if fo is not None else None
+    fo: Any = getattr(msg, "forward_origin", None)
+    ch: Chat | None = getattr(fo, "chat", None) if fo is not None else None
     if ch is not None:
         return ch.id
     return None

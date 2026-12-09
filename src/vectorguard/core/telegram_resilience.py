@@ -124,7 +124,7 @@ class ResilientRequestMiddleware(BaseRequestMiddleware):
                 return None  # Telegram juda uzoq kutishni so'radi — latency uchun tashlaymiz
             return float(exc.retry_after) + 0.1
         # Network/Server — eksponensial backoff (0.3 → 0.6 → 1.2 ...)
-        return settings.tg_retry_base_delay * (2 ** (attempt - 1))
+        return float(settings.tg_retry_base_delay * (2 ** (attempt - 1)))
 
     async def __call__(
         self,

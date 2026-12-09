@@ -7,7 +7,7 @@ Redis (bir necha instance orasida umumiy, restart-safe). App kodi o'zgarmaydi.
 from __future__ import annotations
 
 import time
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from vectorguard.config import settings
 
@@ -117,7 +117,7 @@ def _get_redis() -> Any:
     if _redis_client is None:
         import redis.asyncio as aioredis  # lazy — faqat REDIS_URL bo'lganda
 
-        _redis_client = aioredis.from_url(settings.redis_url, decode_responses=True)
+        _redis_client = cast(Any, aioredis).from_url(settings.redis_url, decode_responses=True)
     return _redis_client
 
 

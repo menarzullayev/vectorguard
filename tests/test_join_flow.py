@@ -56,7 +56,7 @@ async def _rows(session: AsyncSession, chat_id: int) -> list[JoinRequest]:
 
 
 @pytest.fixture(autouse=True)
-def _no_raid():  # type: ignore[no-untyped-def]
+def _no_raid():
     from vectorguard.bot.handlers import join_request
 
     join_request._dm_seen.clear()
@@ -140,7 +140,7 @@ async def test_dm_failure_hands_off_to_group_captcha(session: AsyncSession, mock
     bot = _bot()
     bot.id = TEST_BOT_ID
 
-    async def _send(chat_id, text, **kw):  # type: ignore[no-untyped-def]
+    async def _send(chat_id, text, **kw):
         if chat_id > 0:  # DM
             raise RuntimeError("Forbidden: bot can't initiate conversation with a user")
         return SimpleNamespace(message_id=55)
@@ -209,7 +209,7 @@ async def test_antiraid_decline_is_recorded(session: AsyncSession, mock_bot: Asy
     assert req.status == "declined" and req.decline_reason == "antiraid"
 
 
-def _entered(chat_id: int, user_id: int):  # type: ignore[no-untyped-def]
+def _entered(chat_id: int, user_id: int):
     from aiogram.types import ChatMemberLeft, ChatMemberMember, ChatMemberUpdated
 
     u = TgUser(id=user_id, is_bot=False, first_name="U")

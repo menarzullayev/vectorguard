@@ -87,7 +87,7 @@ async def test_setup_reminder_job_throttled(session: AsyncSession, monkeypatch: 
     from vectorguard.api import app as app_mod
 
     @asynccontextmanager
-    async def _ctx():  # type: ignore[no-untyped-def]
+    async def _ctx():
         yield session
 
     sent: list[int] = []

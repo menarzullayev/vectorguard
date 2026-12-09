@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+from typing import Any
 
 from vectorguard.bot.emoji import ce
 from vectorguard.i18n import normalize_lang
@@ -42,19 +43,21 @@ SECTION_ICON: dict[str, str] = {
 _CHUNK_LIMIT = 3800
 
 
-def _load() -> dict:
-    return json.loads(_DATA_FILE.read_text(encoding="utf-8"))
+def _load() -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(_DATA_FILE.read_text(encoding="utf-8"))
+    return data
 
 
-def _load_tg() -> dict:
+def _load_tg() -> dict[str, Any]:
     try:
-        return json.loads(_TG_FILE.read_text(encoding="utf-8"))
+        tg: dict[str, Any] = json.loads(_TG_FILE.read_text(encoding="utf-8"))
+        return tg
     except Exception:
         return {}
 
 
-_CONTENT: dict = _load()
-_TELEGRAPH: dict = _load_tg()
+_CONTENT: dict[str, Any] = _load()
+_TELEGRAPH: dict[str, Any] = _load_tg()
 
 
 def reload_content() -> None:
@@ -68,7 +71,8 @@ def telegraph_url(language_code: str | None) -> str | None:
     """Til uchun oldindan yaratilgan Telegraph Instant View sahifasi URL'i (yoki None)."""
     lang = _lang(language_code)
     page = _TELEGRAPH.get("pages", {}).get(lang) or _TELEGRAPH.get("pages", {}).get("en")
-    return page.get("url") if isinstance(page, dict) else None
+    url = page.get("url") if isinstance(page, dict) else None
+    return url if isinstance(url, str) else None
 
 
 def _lang(language_code: str | None) -> str:
@@ -78,22 +82,22 @@ def _lang(language_code: str | None) -> str:
 
 def section(language_code: str | None, key: str) -> str:
     lang = _lang(language_code)
-    return _CONTENT["langs"][lang].get(key, "")
+    return str(_CONTENT["langs"][lang].get(key, ""))
 
 
 def heading(language_code: str | None, key: str) -> str:
     lang = _lang(language_code)
-    hs = _CONTENT.get("headings", {}).get(key, {})
+    hs: dict[str, str] = _CONTENT.get("headings", {}).get(key, {})
     return hs.get(lang) or hs.get("en") or key
 
 
 def ui(language_code: str | None, key: str) -> str:
     lang = _lang(language_code)
-    u = _CONTENT["ui"][lang]
+    u: dict[str, str] = _CONTENT["ui"][lang]
     return u.get(key) or _CONTENT["ui"]["en"].get(key) or key
 
 
-def raw_langs() -> dict:
+def raw_langs() -> dict[str, Any]:
     """WebApp API uchun barcha tillar + ui + sarlavhalar (xom JSON)."""
     return _CONTENT
 
