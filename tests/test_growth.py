@@ -133,7 +133,7 @@ async def test_reward_saved_as_credit_then_applied_to_new_group(session: AsyncSe
 
 
 async def test_start_payload_in_group_records_source(session: AsyncSession):
-    from vectorguard.bot.handlers.commands import cmd_start
+    from vectorguard.modules.commands.presentation.handlers import cmd_start
 
     g = await _group(session, -50)
     msg = Message.model_construct(
@@ -189,7 +189,7 @@ def test_webapp_url_carries_add_link():
 
 
 async def test_branding_command_premium_gate(session: AsyncSession, monkeypatch):
-    from vectorguard.bot.handlers import commands
+    from vectorguard.modules.commands.presentation import handlers as commands
 
     g = await _group(session, -70)
     monkeypatch.setattr(commands, "_is_admin", AsyncMock(return_value=True))

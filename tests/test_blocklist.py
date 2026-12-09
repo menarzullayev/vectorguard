@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.bot.handlers.filters import filter_cache, scan
 from vectorguard.db.models import BlacklistWord, Group
 from vectorguard.modules.filters.application.blocklist import (
     compile_item,
@@ -17,6 +16,7 @@ from vectorguard.modules.filters.application.blocklist import (
     normalize_lookalike,
     parse_add,
 )
+from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
 
 
 def _mk(text: str | None = None, **kw) -> Message:

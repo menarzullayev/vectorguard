@@ -10,9 +10,9 @@ from aiogram.types import Chat, Message, MessageEntity
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.handlers.filters import _has_link
 from vectorguard.db.models import BlacklistWord, Group, Note
 from vectorguard.modules.filters.application.filter_cache import FilterCache
+from vectorguard.modules.filters.presentation.handlers import _has_link
 
 GID = -1003000
 
@@ -91,7 +91,7 @@ async def test_scan_hash_whitespace_no_crash(session: AsyncSession, mock_bot):
     """'# ' (hash + bo'shliq) IndexError bermasligi kerak (log-flood oldini)."""
     import types
 
-    from vectorguard.bot.handlers.filters import scan
+    from vectorguard.modules.filters.presentation.handlers import scan
 
     for text in ("#  ", "#\t", "# x"):
         msg = types.SimpleNamespace(
@@ -110,7 +110,7 @@ async def test_scan_hash_whitespace_no_crash(session: AsyncSession, mock_bot):
 async def test_scan_trigger_replies(session: AsyncSession, mock_bot):
     import types
 
-    from vectorguard.bot.handlers.filters import filter_cache, scan
+    from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
 
     session.add(Group(id=-7780, title="T"))
     session.add(Note(group_id=-7780, trigger="rules", content="Iltimos qoidalarga rioya"))
@@ -139,7 +139,7 @@ async def test_scan_trigger_replies(session: AsyncSession, mock_bot):
 async def test_scan_slash_noncommand_still_filtered(session: AsyncSession, mock_bot):
     """ "/" bilan boshlangan (lekin HAQIQIY buyruq EMAS) spam xabar endi filtrdan o'tmaydi.
     Oldin `~F.text.startswith("/")` tufayli butunlay bypass bo'lardi."""
-    from vectorguard.bot.handlers.filters import filter_cache, scan
+    from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
 
     session.add(Group(id=-7795, title="T", blocklist_action="delete"))
     session.add(BlacklistWord(group_id=-7795, word="spamword"))
@@ -163,7 +163,7 @@ async def test_scan_slash_noncommand_still_filtered(session: AsyncSession, mock_
 
 async def test_scan_real_command_skipped(session: AsyncSession, mock_bot):
     """HAQIQIY buyruq (bot_command entity, offset 0) skanerdan o'tkazib yuboriladi."""
-    from vectorguard.bot.handlers.filters import scan
+    from vectorguard.modules.filters.presentation.handlers import scan
 
     msg = types.SimpleNamespace(
         text="/ban 123",

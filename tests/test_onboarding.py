@@ -113,7 +113,7 @@ async def test_forgetme_only_own_fed(session: AsyncSession):
 async def test_help_command_sends_native_rich(session: AsyncSession, mock_bot: AsyncMock):
     from types import SimpleNamespace
 
-    from vectorguard.bot.handlers.commands import cmd_help
+    from vectorguard.modules.commands.presentation.handlers import cmd_help
 
     mock_bot.send_rich_message = AsyncMock()
     msg = SimpleNamespace(

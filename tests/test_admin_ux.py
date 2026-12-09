@@ -16,7 +16,6 @@ from vectorguard.bot.handlers.admin_ux import (
     _build_export,
     disabled_cache,
 )
-from vectorguard.bot.handlers.filters import filter_cache, scan
 from vectorguard.db.models import (
     ApprovedUser,
     BlacklistWord,
@@ -27,6 +26,7 @@ from vectorguard.db.models import (
     Note,
 )
 from vectorguard.modules.approval.application.approval import approved_cache
+from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
 
 
 def _mk(gid: int, text: str, uid: int = 5) -> Message:

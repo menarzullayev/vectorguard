@@ -32,7 +32,7 @@ from vectorguard.shared.application.analytics import extended_stats
 log = logging.getLogger(__name__)
 router = Router(name="commands")
 
-GUIDE_PHOTO = pathlib.Path(__file__).parent.parent.parent / "assets" / "guard.png"
+GUIDE_PHOTO = pathlib.Path(__file__).parents[3] / "assets" / "guard.png"
 
 
 async def _lang(msg: Message, session: AsyncSession) -> str:
