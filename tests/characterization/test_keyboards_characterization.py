@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from aiogram.types import InlineKeyboardMarkup
 
-from vectorguard.bot import keyboards as k
+from vectorguard.shared.presentation import keyboards as k
 
 SNAPSHOT: dict[str, Any] = json.loads(
     (Path(__file__).parent / "keyboards_snapshot.json").read_text(encoding="utf-8")

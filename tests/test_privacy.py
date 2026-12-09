@@ -9,9 +9,8 @@ from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import vectorguard.modules.admin_ux.presentation.handlers as ax
-from vectorguard.bot import privacy_content as pc
-from vectorguard.bot.data_export import build_export
 from vectorguard.modules.admin_ux.presentation.handlers import _privacy_menu_kb
+from vectorguard.shared.application.data_export import build_export
 from vectorguard.shared.infrastructure.db.models import (
     ApprovedUser,
     FedAdmin,
@@ -23,6 +22,7 @@ from vectorguard.shared.infrastructure.db.models import (
     User,
     Warn,
 )
+from vectorguard.shared.presentation import privacy_content as pc
 
 # ── Siyosat kontenti ──────────────────────────────────────────────────────────
 
@@ -262,7 +262,7 @@ async def test_start_privacy_menu_not_posted_in_group(session: AsyncSession, mon
 
 
 def test_telegraph_build_content_structure():
-    from vectorguard.bot import telegraph
+    from vectorguard.shared.presentation import telegraph
 
     for lang in ("uz", "ru", "en"):
         c = telegraph.build_content(lang)

@@ -19,7 +19,9 @@ from vectorguard.i18n import normalize_lang
 from vectorguard.shared.emoji import ce
 from vectorguard.shared.emoji import icon as _icon
 
-_CMDS_FILE = pathlib.Path(__file__).parent.parent / "data" / "help_commands.json"
+# src/vectorguard/data (JSON files), resolved from this file's location.
+DATA_DIR = pathlib.Path(__file__).resolve().parents[2] / "data"
+_CMDS_FILE = DATA_DIR / "help_commands.json"
 
 # (key, icon_slot, {til: nom}, "buyruq nomlari" | "") — buyruqsiz doc-kategoriya = _DOC.
 HELP_CATEGORIES: list[tuple[str, str, dict[str, str], str]] = [

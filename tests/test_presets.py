@@ -78,7 +78,7 @@ def test_preset_does_not_touch_identity_fields():
 
 
 def test_keyboards_expose_preset_callbacks():
-    from vectorguard.bot.keyboards import panel_keyboard, setup_dm_keyboard
+    from vectorguard.shared.presentation.keyboards import panel_keyboard, setup_dm_keyboard
 
     gid = -1001234567890
     cbs = {btn.callback_data for row in panel_keyboard(gid, "uz").inline_keyboard for btn in row}

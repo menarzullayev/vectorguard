@@ -28,12 +28,8 @@ from aiogram.types import (
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot import privacy_content as pc
-from vectorguard.bot.antiflood import admin_cache
-from vectorguard.bot.data_export import build_export
 from vectorguard.config import settings
 from vectorguard.i18n import t
-from vectorguard.modules.approval.infrastructure.approval import approved_cache
 from vectorguard.modules.filters.application.blocklist import ACTIONS as BL_ACTIONS
 from vectorguard.modules.filters.application.blocklist import MODES as BL_MODES
 from vectorguard.modules.filters.application.blocklist import TEXT_MODES
@@ -46,9 +42,11 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _mention,
     _resolve,
 )
-from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
+from vectorguard.shared.application.data_export import build_export
 from vectorguard.shared.application.tiers import effective_tier, limit_for
 from vectorguard.shared.emoji import icon as _emoji_icon
+from vectorguard.shared.infrastructure.antiflood import admin_cache
+from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.db.models import (
     ApprovedUser,
     BlacklistWord,
@@ -65,6 +63,8 @@ from vectorguard.shared.infrastructure.db.models import (
     Note,
     Warn,
 )
+from vectorguard.shared.infrastructure.user_lang import resolve_lang
+from vectorguard.shared.presentation import privacy_content as pc
 
 log = logging.getLogger(__name__)
 router = Router(name="admin_ux")
@@ -737,11 +737,10 @@ async def cmd_policybuild(msg: Message, session: AsyncSession) -> None:
     """ROOT: Telegraph siyosat sahifalarini (uz/ru/en) qayta yaratadi/yangilaydi."""
     if msg.from_user is None or msg.from_user.id not in settings.root_admins:
         return
-    import pathlib
 
-    from vectorguard.bot import telegraph
+    from vectorguard.shared.presentation import telegraph
 
-    data_file = pathlib.Path(pc.__file__).parent.parent / "data" / "policy_telegraph.json"
+    data_file = pc.DATA_DIR / "policy_telegraph.json"
     existing = None
     try:
         existing = json.loads(data_file.read_text(encoding="utf-8")).get("pages")

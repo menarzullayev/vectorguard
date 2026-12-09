@@ -125,7 +125,7 @@ class AntiFloodMiddleware(BaseMiddleware):
             return  # limit ichida — flood emas
         if await admin_cache.is_admin(bot, chat_id, user.id):
             return  # adminni mute qilmaymiz
-        from vectorguard.modules.verification.application.verification import (
+        from vectorguard.shared.infrastructure.member_actions import (
             ban_member,
             kick_member,
             restrict_member,

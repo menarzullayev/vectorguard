@@ -17,17 +17,17 @@ from aiogram.types import (
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.ephemeral import reply_private
-from vectorguard.bot.keyboards import start_keyboard
-from vectorguard.bot.rich import esc, reply_rich, table
 from vectorguard.config import settings
 from vectorguard.i18n import t
 from vectorguard.modules.setup_health.application import setup_health
-from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang, set_user_lang
 from vectorguard.shared.application import activity, growth
 from vectorguard.shared.application.tiers import effective_tier
 from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX, Group
+from vectorguard.shared.infrastructure.user_lang import resolve_lang, set_user_lang
+from vectorguard.shared.presentation.ephemeral import reply_private
+from vectorguard.shared.presentation.keyboards import start_keyboard
+from vectorguard.shared.presentation.rich import esc, reply_rich, table
 
 log = logging.getLogger(__name__)
 router = Router(name="commands")
@@ -94,7 +94,7 @@ async def cb_user_lang(query: CallbackQuery, bot: Bot, session: AsyncSession) ->
 
 async def _send_help(target: Message, bot: Bot, lang: str) -> None:
     """/help — native rich (custom-emoji kategoriyalar) + kategoriya tugmalari (drill-down)."""
-    from vectorguard.bot import help_content as hc
+    from vectorguard.shared.presentation import help_content as hc
 
     try:
         await bot.send_rich_message(
@@ -134,7 +134,7 @@ async def cb_help_category(query: CallbackQuery, bot: Bot, session: AsyncSession
     if not isinstance(query.message, Message) or query.data is None:
         await query.answer()
         return
-    from vectorguard.bot import help_content as hc
+    from vectorguard.shared.presentation import help_content as hc
 
     key = query.data.split(":", 2)[2]
     try:

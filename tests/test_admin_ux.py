@@ -9,15 +9,15 @@ from aiogram.types import User as TgUser
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.antiflood import admin_cache
 from vectorguard.modules.admin_ux.presentation.handlers import (
     DisableMiddleware,
     _apply_import,
     _build_export,
     disabled_cache,
 )
-from vectorguard.modules.approval.infrastructure.approval import approved_cache
 from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
+from vectorguard.shared.infrastructure.antiflood import admin_cache
+from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.db.models import (
     ApprovedUser,
     BlacklistWord,

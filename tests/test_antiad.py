@@ -20,7 +20,6 @@ from aiogram.types import User as TgUser
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.antiflood import admin_cache
 from vectorguard.modules.antiad.domain import antiad as engine
 from vectorguard.modules.antiad.presentation.handlers import (
     _ad_ctx,
@@ -32,6 +31,7 @@ from vectorguard.modules.antiad.presentation.handlers import (
     antiad_cache,
     antiad_scan,
 )
+from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog, SpamSample, Warn
 
 # ── Haqiqiy namunalar (foydalanuvchi bergan) ─────────────────────────────────
@@ -523,7 +523,7 @@ async def test_grace_enforces_when_message_stays(session: AsyncSession, monkeypa
 async def test_grace_ephemeral_enforce_posts_public_undo(session: AsyncSession, monkeypatch):
     """Ephemeral ogohlantirish: jazodan keyin u o'chiriladi va adminlar uchun OCHIQ
     "jazolandi" xabari "xato edi" tugmasi bilan yuboriladi."""
-    from vectorguard.bot.ephemeral import Notice
+    from vectorguard.shared.presentation.ephemeral import Notice
 
     await _enable(session)
     monkeypatch.setattr(

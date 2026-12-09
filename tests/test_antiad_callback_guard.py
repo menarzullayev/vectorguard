@@ -14,10 +14,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.bot import antiflood
-from vectorguard.bot.antiflood import admin_cache
 from vectorguard.i18n import t
 from vectorguard.modules.antiad.presentation import handlers as antiad
+from vectorguard.shared.infrastructure import antiflood
+from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.db.models import Group, ModLog, SpamSample, Warn
 
 GID = -1005000

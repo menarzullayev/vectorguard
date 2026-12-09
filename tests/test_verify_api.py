@@ -7,12 +7,8 @@ import pytest
 
 from tests.conftest import TEST_BOT_ID, make_init_data
 from vectorguard.config import settings
-from vectorguard.modules.verification.application.verification import (
-    approve_join,
-    decline_join,
-    kick_member,
-    restrict_member,
-)
+from vectorguard.modules.verification.application.verification import approve_join, decline_join
+from vectorguard.shared.infrastructure.member_actions import kick_member, restrict_member
 
 GID = -1001234500000
 

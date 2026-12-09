@@ -18,7 +18,29 @@ from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message, Telegram
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.keyboards import (
+from vectorguard.i18n import SUPPORTED, t
+from vectorguard.modules.announcements.application.announcements import (
+    add_announcement,
+    count_announcements,
+    list_announcements,
+    remove_announcement,
+    toggle_announcement,
+)
+from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
+from vectorguard.modules.audit.infrastructure.audit import audit_admin
+from vectorguard.shared.application.member_tags import sanitize_tag, tag_member
+from vectorguard.shared.application.presets import PRESETS, apply_preset
+from vectorguard.shared.infrastructure.analytics import extended_stats
+from vectorguard.shared.infrastructure.db.models import (
+    RULES_TEXT_MAX,
+    WELCOME_MESSAGE_MAX,
+    Announcement,
+    Group,
+    Lock,
+)
+from vectorguard.shared.infrastructure.member_actions import ban_member, unban_member
+from vectorguard.shared.infrastructure.user_lang import resolve_lang
+from vectorguard.shared.presentation.keyboards import (
     announcements_keyboard,
     groups_keyboard,
     lang_keyboard,
@@ -34,28 +56,6 @@ from vectorguard.bot.keyboards import (
     wizard_done_keyboard,
     wizard_lang_keyboard,
     wizard_preset_keyboard,
-)
-from vectorguard.i18n import SUPPORTED, t
-from vectorguard.modules.announcements.application.announcements import (
-    add_announcement,
-    count_announcements,
-    list_announcements,
-    remove_announcement,
-    toggle_announcement,
-)
-from vectorguard.modules.antiad.infrastructure.antiad_cache import antiad_cache
-from vectorguard.modules.audit.infrastructure.audit import audit_admin
-from vectorguard.modules.user_lang.infrastructure.user_lang import resolve_lang
-from vectorguard.modules.verification.application.verification import ban_member, unban_member
-from vectorguard.shared.application.member_tags import sanitize_tag, tag_member
-from vectorguard.shared.application.presets import PRESETS, apply_preset
-from vectorguard.shared.infrastructure.analytics import extended_stats
-from vectorguard.shared.infrastructure.db.models import (
-    RULES_TEXT_MAX,
-    WELCOME_MESSAGE_MAX,
-    Announcement,
-    Group,
-    Lock,
 )
 
 log = logging.getLogger(__name__)
@@ -866,11 +866,7 @@ async def welcome_media_received(
 @router.callback_query(F.data.startswith("wp:"))
 async def cb_welcome_preview(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
     """Welcome preview — adminga yangi a'zo ko'radigan welcome'ni DM'da yuboradi."""
-    from vectorguard.shared.application.fillings import (
-        apply_fillings,
-        build_context,
-        has_greeting,
-    )
+    from vectorguard.shared.application.fillings import apply_fillings, build_context, has_greeting
     from vectorguard.shared.emoji import ce
 
     group_id = int(_cb_data(query).split(":", 1)[1])

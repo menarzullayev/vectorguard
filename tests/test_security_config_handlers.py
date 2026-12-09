@@ -12,10 +12,10 @@ from unittest.mock import AsyncMock
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.antiflood import flood_config
 from vectorguard.i18n import t
 from vectorguard.modules.antiraid.application.antiraid import antiraid
 from vectorguard.modules.security.presentation import handlers as sec
+from vectorguard.shared.infrastructure.antiflood import flood_config
 from vectorguard.shared.infrastructure.db.models import Group
 
 GID = -1004500
