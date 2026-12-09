@@ -88,6 +88,7 @@ async def _admin_groups(session: AsyncSession, bot: Bot, user_id: int) -> list[t
         try:
             member = await bot.get_chat_member(g.id, user_id)
         except Exception:
+            log.debug("get_chat_member failed group=%s", g.id, exc_info=True)
             continue
         if member.status in ("administrator", "creator"):
             out.append((g.id, g.title))

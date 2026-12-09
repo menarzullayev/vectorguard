@@ -53,6 +53,9 @@ def _welcome_lock(chat_id: int) -> asyncio.Lock:
     return lock
 
 
+_unmute_tasks: set[asyncio.Task[None]] = set()
+
+
 async def _delayed_unmute(bot_id: int, chat_id: int, user_id: int) -> None:
     """2s keyin yana unmute — kechikkan chat_member restrict update'ni bekor qiladi."""
     await asyncio.sleep(2)
@@ -267,7 +270,9 @@ async def verify(body: VerifyRequest) -> dict[str, bool]:
         # Race'ga qarshi kafolat: 2s keyin yana bir marta unmute (kechikkan chat_member
         # restrict update'ni ham bekor qiladi).
         await restrict_member(body.bot_id, body.chat_id, user_id, can_send=True)
-        asyncio.create_task(_delayed_unmute(body.bot_id, body.chat_id, user_id))
+        task = asyncio.create_task(_delayed_unmute(body.bot_id, body.chat_id, user_id))
+        _unmute_tasks.add(task)  # keep a strong reference until the task finishes
+        task.add_done_callback(_unmute_tasks.discard)
 
         # 8. Welcome (matn yoki media — agar sozlangan bo'lsa) — W5 fillings bilan
         group: Group | None = await session.get(Group, body.chat_id)

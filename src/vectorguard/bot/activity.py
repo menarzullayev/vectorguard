@@ -1,5 +1,6 @@
 """Update → faollik turi (services.activity). OUTER middleware, FAIL-OPEN."""
 
+import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -7,6 +8,8 @@ from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, Update, User
 
 from vectorguard.services import activity
+
+log = logging.getLogger(__name__)
 
 _GROUP = {"group", "supergroup"}
 
@@ -49,5 +52,5 @@ class ActivityMiddleware(BaseMiddleware):
                 if hit is not None and not hit[0].is_bot:
                     await activity.record(hit[0].id, hit[1], hit[2])
             except Exception:
-                pass
+                log.debug("activity record failed", exc_info=True)
         return await handler(event, data)

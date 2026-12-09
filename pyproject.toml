@@ -64,7 +64,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "src/vectorguard/services/antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_blocklist.py" = ["RUF001", "RUF002", "RUF003"]
-# shortcut: widget templates have long literal HTML/JSON lines and best-effort cleanup try/except, PR2 splits them, bound: services/widgets.py rewrite
+# shortcut: widget templates have long literal HTML/JSON lines, PR2 splits them, bound: services/widgets.py rewrite
 # shortcut: offline marketing render and preview scripts, not in the bot runtime, bound: PR2 moves them out of the package or types them
 "marketing/**" = ["S603", "S607", "ASYNC109", "ASYNC210", "ASYNC221", "ASYNC240", "ASYNC251", "T201", "E501", "S608"]
 # shortcut: deploy helper and old Alembic migration with a literal SQL, bound: PR2 rewrites them
@@ -80,17 +80,18 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "src/vectorguard/config.py" = ["S104", "RUF003"]
 "src/vectorguard/db/models.py" = ["RUF003"]
 "src/vectorguard/services/announcements.py" = ["RUF002"]
-"src/vectorguard/services/widgets.py" = ["E501", "S112", "S110", "RUF001", "RUF002"]
+"src/vectorguard/services/widgets.py" = ["E501", "RUF001", "RUF002"]
 # shortcut: best-effort loops and nested ifs, behaviour pinned by tests, bound: PR2 characterization then rewrite of these handlers
-"src/vectorguard/api/app.py" = ["E501", "S112"]
-"src/vectorguard/api/dashboard.py" = ["S112"]
-"src/vectorguard/bot/activity.py" = ["S110"]
+
+
 "src/vectorguard/bot/handlers/panel.py" = ["S112", "SIM102"]
-"src/vectorguard/bot/handlers/filters.py" = ["SIM102"]
-"src/vectorguard/bot/rich.py" = ["E501"]
+
+
 # shortcut: fire-and-forget task kept as is, bound: PR2 keeps a strong reference to the task
-"src/vectorguard/api/verify.py" = ["RUF003", "RUF006"]
+"src/vectorguard/api/verify.py" = ["RUF003"]
 "tests/test_instrumentation.py" = ["ASYNC109"]
+# shortcut: nested if in the report-tag branch, merging it needs a body re-indent, bound: filters handler split
+"src/vectorguard/bot/handlers/filters.py" = ["SIM102"]
 
 [tool.mypy]
 python_version = "3.14"

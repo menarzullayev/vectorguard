@@ -200,13 +200,16 @@ async def scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
 
     # 2. Link/forward filtri (admin + approved bo'lmaganlar uchun)
-    if cfg.filter_links and _has_link(msg) and msg.from_user is not None:
-        if msg.from_user.id not in approved and not await admin_cache.is_admin(
-            bot, msg.chat.id, msg.from_user.id
-        ):
-            with contextlib.suppress(Exception):
-                await bot.delete_message(msg.chat.id, msg.message_id)
-            return
+    if (
+        cfg.filter_links
+        and _has_link(msg)
+        and msg.from_user is not None
+        and msg.from_user.id not in approved
+        and not await admin_cache.is_admin(bot, msg.chat.id, msg.from_user.id)
+    ):
+        with contextlib.suppress(Exception):
+            await bot.delete_message(msg.chat.id, msg.message_id)
+        return
 
     # 2b. @admin/@admins tag (W1 report) — blacklist/link'dan KEYIN, shu bitta
     # handler ichida (alohida router-handler bo'lsa skanerni yutib yuborardi).

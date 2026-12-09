@@ -27,7 +27,8 @@ def tg_time(dt: datetime | None, fmt: str = "dt") -> str:
     """Foydalanuvchi vaqt mintaqasida ko'rinadigan sana-vaqt (date_time entity)."""
     if dt is None:
         return "—"
-    return f'<tg-time unix="{int(dt.timestamp())}" format="{fmt}">{esc(dt.strftime("%d.%m %H:%M"))}</tg-time>'
+    stamp = esc(dt.strftime("%d.%m %H:%M"))
+    return f'<tg-time unix="{int(dt.timestamp())}" format="{fmt}">{stamp}</tg-time>'
 
 
 def table(headers: Sequence[str], rows: Sequence[Sequence[str]], caption: str = "") -> str:
