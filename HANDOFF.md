@@ -26,6 +26,8 @@ uv run --no-sync --with import-linter==2.17 lint-imports --no-cache
 
 ## 3. Deploy
 
+The deploy page (versions, variables, migrations, checks, rollback) is in [docs/DEPLOY.md](docs/DEPLOY.md).
+
 - The API runs as `uvicorn vectorguard.api.app:create_app`. The factory is `create_app`; the entry point name is part of
   the deploy scripts and must not change.
 - Deploys are done by the operator through the server's release path. `deploy/update.sh` is the manual
@@ -55,7 +57,7 @@ uv run --no-sync --with import-linter==2.17 lint-imports --no-cache
 
 ## 6. Open work
 
-- Three-database phase (PostgreSQL and MySQL legs of CI): see `PRODUCTION-READINESS.md`, section "Open items".
+- Three-database phase (PostgreSQL and MySQL legs of CI): see [docs/THREE-DATABASE.md](docs/THREE-DATABASE.md).
 - Documentation of the ops port for the release environment (which reader scrapes `/metrics`).
 - Typing debt: 17 `type: ignore` lines remain, each with a reason in the code.
 
