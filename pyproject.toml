@@ -56,15 +56,27 @@ select = ["E", "F", "I", "UP"]
 allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 
 [tool.ruff.lint.per-file-ignores]
-# shortcut: test asserts and fixtures use plain literals; PT018 composite asserts kept for readability, PR2 splits them, bound: test files only
+# shortcut: test asserts and fixtures use plain literals; PT018 composite asserts kept for readability, bound: test files only
 "tests/**" = ["S101", "S105", "S106", "PT018", "PT011", "B017", "RUF059", "S608", "S603", "S607", "N801", "T201"]
-# shortcut: Uzbek/Russian UI strings and word lists contain Cyrillic and long literals, intentional text; PR3 moves UI strings to Fluent .ftl, bound: i18n/word lists
+# Text rules (RUF001/002/003) stay per file, by explicit path: Cyrillic and look-alike characters are
+# the data in these files (translations, spam patterns), not a mistake. Reviewed by CTO, 0008.97.
+# shortcut: i18n translation strings long on purpose (E501); removed when the strings move to Fluent .ftl (PR3)
 "src/vectorguard/i18n/__init__.py" = ["RUF001", "RUF002", "RUF003", "E501"]
+# shortcut: spam pattern word lists contain look-alike characters on purpose, bound: data file review
 "src/vectorguard/services/blocklist.py" = ["RUF001", "RUF002", "RUF003"]
 "src/vectorguard/services/antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_antiad.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_blocklist.py" = ["RUF001", "RUF002", "RUF003"]
-# shortcut: widget templates have long literal HTML/JSON lines, PR2 splits them, bound: services/widgets.py rewrite
+# shortcut: UI text and comments written in Uzbek/Russian (Cyrillic letters), intentional, bound: PR3 Fluent move
+"src/vectorguard/bot/emoji.py" = ["RUF001"]
+"src/vectorguard/bot/help_content.py" = ["RUF001"]
+"src/vectorguard/bot/handlers/monetize.py" = ["RUF001"]
+"src/vectorguard/bot/handlers/antiad.py" = ["RUF003"]
+"src/vectorguard/api/verify.py" = ["RUF003"]
+"src/vectorguard/config.py" = ["S104", "RUF003"]
+"src/vectorguard/db/models.py" = ["RUF003"]
+"src/vectorguard/services/announcements.py" = ["RUF002"]
+"src/vectorguard/services/widgets.py" = ["RUF001", "RUF002"]
 # shortcut: offline marketing render and preview scripts, not in the bot runtime, bound: PR2 moves them out of the package or types them
 "marketing/**" = ["S603", "S607", "ASYNC109", "ASYNC210", "ASYNC221", "ASYNC240", "ASYNC251", "T201", "E501", "S608"]
 # shortcut: deploy helper and old Alembic migration with a literal SQL, bound: PR2 rewrites them
@@ -72,26 +84,8 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "alembic/versions/**" = ["S608"]
 # shortcut: public API names and fixed bind address kept for compatibility, bound: a breaking-change PR
 "src/vectorguard/core/telegram_resilience.py" = ["N818"]
-# shortcut: Cyrillic letters in Uzbek/Russian comments and docstrings, intentional text, bound: PR3 Fluent move and comment cleanup
-"src/vectorguard/bot/handlers/antiad.py" = ["RUF003"]
-"src/vectorguard/bot/emoji.py" = ["RUF001"]
-"src/vectorguard/bot/handlers/monetize.py" = ["RUF001"]
-"src/vectorguard/bot/help_content.py" = ["RUF001"]
-"src/vectorguard/config.py" = ["S104", "RUF003"]
-"src/vectorguard/db/models.py" = ["RUF003"]
-"src/vectorguard/services/announcements.py" = ["RUF002"]
-"src/vectorguard/services/widgets.py" = ["RUF001", "RUF002"]
-# shortcut: best-effort loops and nested ifs, behaviour pinned by tests, bound: PR2 characterization then rewrite of these handlers
-
-
-"src/vectorguard/bot/handlers/panel.py" = ["SIM102"]
-
-
-# shortcut: fire-and-forget task kept as is, bound: PR2 keeps a strong reference to the task
-"src/vectorguard/api/verify.py" = ["RUF003"]
+# shortcut: test helper takes a timeout parameter by name (ASYNC109 false positive), bound: test rewrite
 "tests/test_instrumentation.py" = ["ASYNC109"]
-# shortcut: nested if in the report-tag branch, merging it needs a body re-indent, bound: filters handler split
-"src/vectorguard/bot/handlers/filters.py" = ["SIM102"]
 
 [tool.mypy]
 python_version = "3.14"
