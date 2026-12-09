@@ -267,13 +267,6 @@ ignore_imports = [
     "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.locks.presentation.handlers",
     "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.locks.presentation.handlers",
     # uses the moderation feature's service; extract it to shared/ (L3 debt)
-    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
-    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
-    "vectorguard.modules.federation.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
-    "vectorguard.modules.filters.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
-    "vectorguard.modules.locks.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
-    "vectorguard.modules.monetize.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
-    "vectorguard.modules.security.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
     # uses the open_captcha feature's service; extract it to shared/ (L3 debt)
     "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.open_captcha.presentation.handlers",
     "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.open_captcha.presentation.handlers",

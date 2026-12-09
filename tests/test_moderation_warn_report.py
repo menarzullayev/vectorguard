@@ -133,10 +133,18 @@ async def test_warn_settings_refused_for_a_non_admin(session: AsyncSession, bot:
 
 
 def test_report_tag_matches_admin_mentions_only() -> None:
-    assert mod.REPORT_TAG_RE.search("hey @admin look")
-    assert mod.REPORT_TAG_RE.search("@Admins please")
-    assert mod.REPORT_TAG_RE.search("contact @admin_user") is None
-    assert mod.REPORT_TAG_RE.search("mail me@admin.com") is None
+    from vectorguard.shared.presentation.moderation_helpers import REPORT_TAG_RE
+
+    assert REPORT_TAG_RE.search("hey @admin look")
+    from vectorguard.shared.presentation.moderation_helpers import REPORT_TAG_RE
+
+    assert REPORT_TAG_RE.search("@Admins please")
+    from vectorguard.shared.presentation.moderation_helpers import REPORT_TAG_RE
+
+    assert REPORT_TAG_RE.search("contact @admin_user") is None
+    from vectorguard.shared.presentation.moderation_helpers import REPORT_TAG_RE
+
+    assert REPORT_TAG_RE.search("mail me@admin.com") is None
 
 
 async def test_report_notifies_listed_admins_as_a_reply(

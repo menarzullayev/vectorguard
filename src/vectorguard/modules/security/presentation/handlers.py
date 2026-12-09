@@ -14,13 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
 from vectorguard.modules.antiraid.application.antiraid import antiraid
-from vectorguard.modules.moderation.presentation.handlers import (
-    _ensure_group,
-    _fmt_dur,
-    _guard,
-    parse_duration,
-)
 from vectorguard.shared.infrastructure.antiflood import flood_config
+from vectorguard.shared.infrastructure.moderation_helpers import _ensure_group
+from vectorguard.shared.presentation.moderation_helpers import _fmt_dur, _guard, parse_duration
 
 log = logging.getLogger(__name__)
 router = Router(name="security")

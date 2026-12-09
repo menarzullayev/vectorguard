@@ -23,15 +23,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.modules.moderation.presentation.handlers import (
-    REPORT_TAG_RE,
-    _apply_warn,
-    _ensure_group,
-    _guard,
-    _lang,
-    _log,
-    _notify_admins,
-)
 from vectorguard.shared.application.fillings import apply_fillings, build_context
 from vectorguard.shared.domain.blocklist import (
     MODES,
@@ -51,7 +42,14 @@ from vectorguard.shared.infrastructure.member_actions import (
     kick_member,
     restrict_member,
 )
+from vectorguard.shared.infrastructure.moderation_helpers import (
+    _ensure_group,
+    _lang,
+    _log,
+    _notify_admins,
+)
 from vectorguard.shared.presentation.allowlist_origin import origin_channel_id
+from vectorguard.shared.presentation.moderation_helpers import REPORT_TAG_RE, _apply_warn, _guard
 from vectorguard.shared.presentation.tiers import at_limit
 
 log = logging.getLogger(__name__)

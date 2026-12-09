@@ -273,11 +273,11 @@ async def test_unsetlog_clears_the_channel_and_logchannel_reports_it(
 async def test_actions_are_mirrored_to_the_log_channel(
     session: AsyncSession, bot: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from vectorguard.shared.infrastructure.core import registry
+
     await _group(session, log_chat_id=-100777, log_bot_id=424242)
     log_bot = AsyncMock()
-    monkeypatch.setattr(
-        mod.registry, "get_bot", lambda bot_id: log_bot if bot_id == 424242 else None
-    )
+    monkeypatch.setattr(registry, "get_bot", lambda bot_id: log_bot if bot_id == 424242 else None)
     await mod._log(session, GID, ADMIN, TARGET, "warn", "spam")
     log_bot.send_message.assert_awaited_once()
     chat_id, text = log_bot.send_message.await_args.args

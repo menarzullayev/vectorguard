@@ -21,12 +21,6 @@ from vectorguard.modules.federation.infrastructure.federation import (
     get_chat_fed,
     is_fed_admin,
 )
-from vectorguard.modules.moderation.presentation.handlers import (
-    _is_admin,
-    _lang,
-    _mention,
-    _resolve,
-)
 from vectorguard.shared.infrastructure.db.models import (
     FedAdmin,
     FedBan,
@@ -35,6 +29,12 @@ from vectorguard.shared.infrastructure.db.models import (
     FedSub,
 )
 from vectorguard.shared.infrastructure.member_actions import ban_member, unban_member
+from vectorguard.shared.infrastructure.moderation_helpers import (
+    _is_admin,
+    _lang,
+    _mention,
+    _resolve,
+)
 
 log = logging.getLogger(__name__)
 router = Router(name="federation")

@@ -12,8 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
 from vectorguard.modules.moderation.presentation.handlers import (
-    _guard,
-    _parse_onoff,
     cmd_admincache,
     cmd_adminerror,
     cmd_anonadmin,
@@ -22,6 +20,7 @@ from vectorguard.modules.moderation.presentation.handlers import (
 )
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.db.models import Group
+from vectorguard.shared.presentation.moderation_helpers import _guard, _parse_onoff
 
 GID = -1002500
 

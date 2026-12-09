@@ -22,13 +22,6 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.modules.moderation.presentation.handlers import (
-    _apply_warn,
-    _ensure_group,
-    _guard,
-    _lang,
-    _log,
-)
 from vectorguard.shared.application.tiers import effective_tier, limit_for
 from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.shared.infrastructure.antiflood import admin_cache
@@ -39,7 +32,9 @@ from vectorguard.shared.infrastructure.member_actions import (
     kick_member,
     restrict_member,
 )
+from vectorguard.shared.infrastructure.moderation_helpers import _ensure_group, _lang, _log
 from vectorguard.shared.presentation.allowlist_origin import origin_channel_id
+from vectorguard.shared.presentation.moderation_helpers import _apply_warn, _guard
 
 log = logging.getLogger(__name__)
 router = Router(name="locks")

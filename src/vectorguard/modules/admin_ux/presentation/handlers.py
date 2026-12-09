@@ -31,13 +31,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.config import settings
 from vectorguard.i18n import t
 from vectorguard.modules.locks.presentation.handlers import LOCK_TYPES, lock_cache
-from vectorguard.modules.moderation.presentation.handlers import (
-    _ensure_group,
-    _guard,
-    _lang,
-    _mention,
-    _resolve,
-)
 from vectorguard.shared.application.tiers import effective_tier, limit_for
 from vectorguard.shared.domain.blocklist import ACTIONS as BL_ACTIONS
 from vectorguard.shared.domain.blocklist import MODES as BL_MODES
@@ -63,8 +56,15 @@ from vectorguard.shared.infrastructure.db.models import (
     Warn,
 )
 from vectorguard.shared.infrastructure.filter_cache import filter_cache
+from vectorguard.shared.infrastructure.moderation_helpers import (
+    _ensure_group,
+    _lang,
+    _mention,
+    _resolve,
+)
 from vectorguard.shared.infrastructure.user_lang import resolve_lang
 from vectorguard.shared.presentation import privacy_content as pc
+from vectorguard.shared.presentation.moderation_helpers import _guard
 
 log = logging.getLogger(__name__)
 router = Router(name="admin_ux")
