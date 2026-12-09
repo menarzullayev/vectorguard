@@ -23,4 +23,7 @@ jobs:
       alembic-url-var: DATABASE_URL
       alembic-roundtrip: true  # upgrade head, downgrade base, upgrade head on each matrix leg (0008.102)
       required-files: false
+      # Fluent key check: off until the texts move to Fluent (0007.16); with no locale directories it checks nothing.
+      fluent-check: false  # on when the texts move to Fluent (0007.16)
+      # required-files stays off: AGENTS.md, .editorconfig and SECURITY.md are missing (3 problems).
       env-json: '{"BOT_TOKEN":"123456:TEST","WEBHOOK_SECRET":"ci-test-secret","WEBAPP_URL":"https://example.test","VERIFY_URL":"https://example.test/verify","WEBHOOK_BASE_URL":"https://example.test"}'
