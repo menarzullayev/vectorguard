@@ -309,7 +309,7 @@ def _lang_row(current: str | None) -> list[InlineKeyboardButton]:
 
 
 def start_keyboard(bot_username: str, language_code: str | None) -> InlineKeyboardMarkup:
-    from vectorguard.services.growth import add_to_group_url
+    from vectorguard.shared.application.growth import add_to_group_url
 
     add_url = add_to_group_url(bot_username, "start")
     rows = [

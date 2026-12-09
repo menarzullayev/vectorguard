@@ -56,7 +56,7 @@ async def on_my_chat_member(event: ChatMemberUpdated, bot: Bot, session: AsyncSe
 
     # Referal kreditlari (guruhi yo'q referrer uchun saqlangan Premium) — yangi guruhga
     if present and group.owner_user_id is not None:
-        from vectorguard.services.growth import apply_premium_credit
+        from vectorguard.shared.application.growth import apply_premium_credit
 
         await apply_premium_credit(session, group.owner_user_id, group)
     log.info(
@@ -102,7 +102,7 @@ async def _notify_setup(
         has_critical,
         render,
     )
-    from vectorguard.services.growth import add_to_group_url
+    from vectorguard.shared.application.growth import add_to_group_url
 
     lang = normalize_lang(language_code)
     safe_title = _html.escape(title)
