@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import logging
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 from aiogram import Bot
 from aiogram.methods.base import TelegramMethod
@@ -21,7 +20,7 @@ from aiogram.types import Message
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Group, JoinRequest, ModLog
+from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog
 
 log = logging.getLogger(__name__)
 
@@ -198,7 +197,7 @@ _HTML = (
 
 
 def _active_preset(group: Group) -> str:
-    from vectorguard.modules.presets.application.presets import PRESETS
+    from vectorguard.shared.application.presets import PRESETS
 
     for level, p in PRESETS.items():
         if (
@@ -347,67 +346,3 @@ async def send_dashboard(bot: Bot, chat_id: int, group: Group, session: AsyncSes
 def build_dashboard_html(group: Group, stats: dict[str, int]) -> str:
     """Test/compat — stats dict'dan HTML (gl/ev bo'sh, mc 0)."""
     return _html_from_state(_state(group, stats, [0] * 7, 0, [], []))
-
-
-async def handle_widget_query(bot: Bot, wq: dict[str, Any], session: AsyncSession) -> None:
-    """widget_query: r:GID (refresh/almashish) · p:LVL:GID · t:FIELD:GID · l:LANG:GID.
-    Har amalda target gid uchun admin tekshiriladi. 15s ichida javob."""
-    from vectorguard.i18n import SUPPORTED
-    from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
-    from vectorguard.modules.presets.application.presets import PRESETS, apply_preset
-
-    qid = wq.get("id")
-    data = str(wq.get("data") or "")
-    uid = (wq.get("from") or {}).get("id")
-
-    async def _answer(payload: str) -> None:
-        if qid:
-            try:
-                await bot(AnswerWidgetQuery(widget_query_id=qid, data=payload))
-            except Exception:
-                log.warning("answerWidgetQuery failed qid=%s", qid)
-
-    parts = data.split(":")
-    op = parts[0] if parts else ""
-    gid: int | None = None
-    arg: str | None = None
-    if op == "r" and len(parts) >= 2 and parts[1].lstrip("-").isdigit():
-        gid = int(parts[1])
-    elif op in ("p", "t", "l") and len(parts) >= 3 and parts[2].lstrip("-").isdigit():
-        arg, gid = parts[1], int(parts[2])
-
-    if gid is None or uid is None:
-        await _answer("{}")
-        return
-
-    try:
-        member = await bot.get_chat_member(gid, uid)
-        is_admin = member.status in ("administrator", "creator")
-    except Exception:
-        is_admin = False
-    if not is_admin:
-        await _answer("{}")
-        return
-
-    group = await session.get(Group, gid)
-    if group is None:
-        await _answer("{}")
-        return
-
-    changed = False
-    if op == "p" and arg in PRESETS:
-        apply_preset(group, arg)
-        changed = True
-    elif op == "t" and arg in _TOGGLE_ATTR:
-        attr = _TOGGLE_ATTR[arg]
-        setattr(group, attr, not bool(getattr(group, attr)))
-        changed = True
-    elif op == "l" and arg in SUPPORTED:
-        group.language = arg
-        changed = True
-
-    if changed:
-        await session.commit()
-        antiad_cache.invalidate(gid)
-
-    await _answer(_state_json(await _build_state(session, group, bot, uid)))

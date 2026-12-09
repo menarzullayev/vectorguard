@@ -17,10 +17,10 @@ from hypothesis import HealthCheck, settings
 from sqlalchemy import MetaData
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-import vectorguard.core.registry as registry
+import vectorguard.shared.infrastructure.core.registry as registry
 from tests.db_fixtures import db_engine, db_schema, db_session
 from tests.db_marker import pytest_addoption, pytest_collection_modifyitems, pytest_configure
-from vectorguard.db.models import Base
+from vectorguard.shared.infrastructure.db.models import Base
 
 __all__ = [
     "db_engine",
@@ -82,7 +82,7 @@ def app() -> FastAPI:
 @pytest_asyncio.fixture
 async def client(app: FastAPI) -> AsyncGenerator[httpx2.AsyncClient]:
     """Requests run on the test's own event loop, so DB connections from the db fixtures work."""
-    from vectorguard.db import engine as app_engine
+    from vectorguard.shared.infrastructure.db import engine as app_engine
 
     await app_engine.dispose()  # pooled connections from an earlier test's loop cannot be reused
     async with httpx2.AsyncClient(

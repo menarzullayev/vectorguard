@@ -12,13 +12,13 @@ import urllib.parse
 from datetime import UTC, datetime, timedelta
 
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
-from vectorguard.core.registry import get_bot
-from vectorguard.db.models import Group, JoinRequest
+from vectorguard.shared.infrastructure.core.registry import get_bot
+from vectorguard.shared.infrastructure.db.models import Group, JoinRequest
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +72,7 @@ def new_nonce() -> str:
 
 async def rate_limit_ok(user_id: int) -> bool:
     """True — ruxsat. In-memory yoki Redis (REDIS_URL bo'lsa) orqali."""
-    from vectorguard.core.cache import rate_limiter
+    from vectorguard.shared.infrastructure.core.cache import rate_limiter
 
     return await rate_limiter.hit(str(user_id))
 
@@ -373,34 +373,6 @@ async def send_message(bot_id: int, chat_id: int, text: str) -> None:
         log.exception("send_message failed bot=%s chat=%s", bot_id, chat_id)
 
 
-async def send_welcome(
-    bot_id: int,
-    chat_id: int,
-    text: str | None,
-    media_id: str | None = None,
-    media_type: str | None = None,
-) -> object | None:
-    """Welcome yuboradi — media bo'lsa caption bilan, aks holda matn. Xabarni qaytaradi."""
-    bot = get_bot(bot_id)
-    if bot is None:
-        return None
-    caption = text[:1024] if text else None  # media caption Telegram limiti
-    try:
-        if media_id and media_type == "photo":
-            return await bot.send_photo(chat_id=chat_id, photo=media_id, caption=caption)
-        if media_id and media_type == "video":
-            return await bot.send_video(chat_id=chat_id, video=media_id, caption=caption)
-        if media_id and media_type == "animation":
-            return await bot.send_animation(chat_id=chat_id, animation=media_id, caption=caption)
-        if text:
-            return await bot.send_message(chat_id=chat_id, text=text)
-    except TelegramAPIError as e:
-        log.warning("send_welcome failed bot=%s chat=%s: %s", bot_id, chat_id, type(e).__name__)
-    except Exception:
-        log.exception("send_welcome failed bot=%s chat=%s", bot_id, chat_id)
-    return None
-
-
 # ── DB helpers ────────────────────────────────────────────────────────────────
 
 
@@ -487,7 +459,7 @@ async def purge_old_modlogs(session: AsyncSession, days: int) -> int:
         return 0
     from sqlalchemy import delete
 
-    from vectorguard.db.models import ModLog
+    from vectorguard.shared.infrastructure.db.models import ModLog
 
     cutoff = datetime.now(UTC) - timedelta(days=days)
     res = await session.execute(delete(ModLog).where(ModLog.created_at < cutoff))
@@ -537,31 +509,12 @@ async def resolve_request(
 # ── Statistics ────────────────────────────────────────────────────────────────
 
 
-async def get_group_stats(session: AsyncSession, group_id: int) -> dict[str, int]:
-    result = await session.execute(
-        select(JoinRequest.status, func.count().label("cnt"))
-        .where(JoinRequest.group_id == group_id)
-        .group_by(JoinRequest.status)
-    )
-    stats = {row.status: row.cnt for row in result.all()}
-    # handoff — DM so'rovi guruh captcha'siga o'tgan; natija o'sha "open" qatorida sanaladi.
-    stats.pop("handoff", None)
-    return {
-        "total": sum(stats.values()),
-        "approved": stats.get("approved", 0),
-        "declined": stats.get("declined", 0),
-        "timeout": stats.get("timeout", 0),
-        "pending": stats.get("pending", 0),
-        "queued": stats.get("queued", 0),
-    }
-
-
 # ── Timeout sweep (scheduler har minutda) ─────────────────────────────────────
 
 
 async def timeout_sweep(session: AsyncSession) -> int:
     """Guruh timeout'idan (effective_timeout_min) oshgan pending so'rovlarni rad etadi."""
-    from vectorguard.modules.tiers.application.tiers import as_utc
+    from vectorguard.shared.application.tiers import as_utc
 
     now = datetime.now(UTC)
     rows = (
@@ -610,7 +563,7 @@ async def timeout_sweep(session: AsyncSession) -> int:
         req.status = "timeout"
         req.resolved_at = datetime.now(UTC)
         kicked += 1
-        from vectorguard.core.metrics import join_requests_total, kicks_total
+        from vectorguard.shared.infrastructure.core.metrics import join_requests_total, kicks_total
 
         kicks_total.inc()
         join_requests_total.labels(result="timeout").inc()

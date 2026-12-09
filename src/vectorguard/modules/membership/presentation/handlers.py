@@ -11,15 +11,15 @@ from aiogram import Bot, Router
 from aiogram.types import ChatMemberUpdated
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.core.metrics import members_left_total
-from vectorguard.db.models import Group
 from vectorguard.modules.federation.application.federation import enforce_check
-from vectorguard.modules.fillings.application.fillings import apply_fillings, build_context
 from vectorguard.modules.verification.application.verification import (
     ban_member,
     get_pending_by_user,
     restrict_member,
 )
+from vectorguard.shared.application.fillings import apply_fillings, build_context
+from vectorguard.shared.infrastructure.core.metrics import members_left_total
+from vectorguard.shared.infrastructure.db.models import Group
 
 log = logging.getLogger(__name__)
 router = Router(name="membership")
@@ -119,7 +119,7 @@ async def _notify_setup(
         checklist = render(checks, lang, title, add_to_group_url(me.username or "", "fix"))
     if checklist:
         text = f"{text}\n\n{checklist}"
-    from vectorguard.core.metrics import onboarding_total
+    from vectorguard.shared.infrastructure.core.metrics import onboarding_total
 
     try:
         await bot.send_message(owner_id, text, reply_markup=kb, parse_mode="HTML")

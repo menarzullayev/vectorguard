@@ -18,11 +18,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot import menu
 from vectorguard.config import settings
-from vectorguard.db.models import EmojiPackItem, EmojiSlot
 from vectorguard.i18n import SUPPORTED
 from vectorguard.modules.emoji_admin.presentation import handlers as ea
-from vectorguard.modules.member_tags.application import member_tags
 from vectorguard.shared import emoji as em
+from vectorguard.shared.application import member_tags
+from vectorguard.shared.infrastructure.db.models import EmojiPackItem, EmojiSlot
 
 ROOT = 777
 PLAIN = 42

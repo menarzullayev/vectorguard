@@ -10,8 +10,8 @@ from unittest.mock import AsyncMock
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.db.models import BlacklistWord, Group, ReportAdmin
 from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
+from vectorguard.shared.infrastructure.db.models import BlacklistWord, Group, ReportAdmin
 
 
 def _adm(uid: int, is_bot: bool = False) -> SimpleNamespace:

@@ -10,15 +10,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.db.models import (
-    ApprovedUser,
-    BlacklistWord,
-    DisabledCommand,
-    Group,
-    KeywordFilter,
-    Lock,
-    Note,
-)
 from vectorguard.modules.admin_ux.presentation.handlers import (
     DisableMiddleware,
     _apply_import,
@@ -27,6 +18,15 @@ from vectorguard.modules.admin_ux.presentation.handlers import (
 )
 from vectorguard.modules.approval.application.approval import approved_cache
 from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
+from vectorguard.shared.infrastructure.db.models import (
+    ApprovedUser,
+    BlacklistWord,
+    DisabledCommand,
+    Group,
+    KeywordFilter,
+    Lock,
+    Note,
+)
 
 
 def _mk(gid: int, text: str, uid: int = 5) -> Message:

@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Announcement
+from vectorguard.shared.infrastructure.db.models import Announcement
 
 log = logging.getLogger(__name__)
 

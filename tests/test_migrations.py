@@ -72,7 +72,7 @@ async def test_startup_migration_keeps_app_logging(tmp_path: pathlib.Path, monke
     import logging
 
     from vectorguard.config import settings
-    from vectorguard.db.migrate import upgrade_to_head
+    from vectorguard.shared.infrastructure.db.migrate import upgrade_to_head
 
     monkeypatch.setattr(
         settings, "database_url", f"sqlite+aiosqlite:///{(tmp_path / 'a.db').as_posix()}"

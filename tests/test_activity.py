@@ -11,8 +11,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.activity import ActivityMiddleware, classify
-from vectorguard.db.models import UserActivity
 from vectorguard.shared.application import activity
+from vectorguard.shared.infrastructure.db.models import UserActivity
 
 U = TgUser(id=7, is_bot=False, first_name="U")
 GROUP = Chat(id=-100, type="supergroup")
@@ -40,7 +40,7 @@ def factory(session: AsyncSession, monkeypatch: pytest.MonkeyPatch):
     async def _ctx():
         yield session
 
-    monkeypatch.setattr("vectorguard.db.async_session_factory", _ctx)
+    monkeypatch.setattr("vectorguard.shared.infrastructure.db.async_session_factory", _ctx)
     return _ctx
 
 

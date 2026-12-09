@@ -15,12 +15,12 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from vectorguard.core.registry import all_bots
-from vectorguard.db import Group, async_session_factory
-from vectorguard.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX
 from vectorguard.modules.audit.application.audit import audit_admin
 from vectorguard.modules.verification.application.verification import validate_init_data
 from vectorguard.shared.application.analytics import extended_stats
+from vectorguard.shared.infrastructure.core.registry import all_bots
+from vectorguard.shared.infrastructure.db import Group, async_session_factory
+from vectorguard.shared.infrastructure.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -151,8 +151,8 @@ async def _dashboard_lang(init_data: str, user_id: int) -> str:
 
 async def _add_url() -> str | None:
     """G5: Main Mini App'dan "guruhga qo'shish" (admin huquqlari + ref=app)."""
-    from vectorguard.core.registry import all_bots
     from vectorguard.shared.application.growth import add_to_group_url
+    from vectorguard.shared.infrastructure.core.registry import all_bots
 
     for bot in all_bots():
         try:
@@ -218,7 +218,7 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
         if field in _STR_FIELDS:
             setattr(g, field, (str(value)[: _STR_MAX[field]]) or None)
         elif field == "verified_tag":
-            from vectorguard.modules.member_tags.application.member_tags import sanitize_tag
+            from vectorguard.shared.application.member_tags import sanitize_tag
 
             g.verified_tag = sanitize_tag(str(value)) or None
         elif field in _INT_FIELDS:
@@ -272,7 +272,7 @@ async def api_preset(body: PresetReq) -> dict[str, bool]:
         raise HTTPException(status_code=403, detail="Not an admin")
     _rate_limit(uid)
     from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
-    from vectorguard.modules.presets.application.presets import PRESETS, apply_preset
+    from vectorguard.shared.application.presets import PRESETS, apply_preset
 
     if body.level not in PRESETS:
         raise HTTPException(status_code=400, detail="Bad level")

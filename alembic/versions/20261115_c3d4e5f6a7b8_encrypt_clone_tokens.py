@@ -22,7 +22,7 @@ def upgrade() -> None:
     with op.batch_alter_table("clone_bots") as b:
         b.alter_column("token", type_=sa.String(length=255))
     # mavjud plaintext tokenlarni shifrlash
-    from vectorguard.core.crypto import encrypt_secret, is_encrypted
+    from vectorguard.shared.infrastructure.core.crypto import encrypt_secret, is_encrypted
 
     conn = op.get_bind()
     rows = conn.execute(sa.text("SELECT bot_id, token FROM clone_bots")).fetchall()
@@ -35,7 +35,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    from vectorguard.core.crypto import decrypt_secret
+    from vectorguard.shared.infrastructure.core.crypto import decrypt_secret
 
     conn = op.get_bind()
     rows = conn.execute(sa.text("SELECT bot_id, token FROM clone_bots")).fetchall()

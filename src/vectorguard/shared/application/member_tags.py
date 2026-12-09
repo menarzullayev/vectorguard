@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 import unicodedata
 
-from vectorguard.core.registry import get_bot
+from vectorguard.shared.infrastructure.core.registry import get_bot
 
 log = logging.getLogger(__name__)
 

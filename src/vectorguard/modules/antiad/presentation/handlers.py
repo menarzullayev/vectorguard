@@ -41,8 +41,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.bot.antiflood import admin_cache
 from vectorguard.bot.ephemeral import Notice, reply_private, send_notice
 from vectorguard.bot.keyboards import antiad_keyboard, antiad_undo_keyboard
-from vectorguard.db import async_session_factory
-from vectorguard.db.models import AllowedChannel, JoinRequest, SpamSample, Warn
 from vectorguard.i18n import t
 from vectorguard.modules.allowlist.application.allowlist import (
     allowed_channel_cache,
@@ -62,7 +60,6 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _mention,
     _parse_onoff,
 )
-from vectorguard.modules.tiers.application.tiers import as_utc
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 from vectorguard.modules.verification.application.verification import (
     ban_member,
@@ -70,6 +67,14 @@ from vectorguard.modules.verification.application.verification import (
     restrict_member,
 )
 from vectorguard.shared.application.growth import branding_html
+from vectorguard.shared.application.tiers import as_utc
+from vectorguard.shared.infrastructure.db import async_session_factory
+from vectorguard.shared.infrastructure.db.models import (
+    AllowedChannel,
+    JoinRequest,
+    SpamSample,
+    Warn,
+)
 
 log = logging.getLogger(__name__)
 router = Router(name="antiad")

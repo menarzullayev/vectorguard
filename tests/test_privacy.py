@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import vectorguard.modules.admin_ux.presentation.handlers as ax
 from vectorguard.bot import privacy_content as pc
 from vectorguard.bot.data_export import build_export
-from vectorguard.db.models import (
+from vectorguard.modules.admin_ux.presentation.handlers import _privacy_menu_kb
+from vectorguard.shared.infrastructure.db.models import (
     ApprovedUser,
     FedAdmin,
     FedBan,
@@ -22,7 +23,6 @@ from vectorguard.db.models import (
     User,
     Warn,
 )
-from vectorguard.modules.admin_ux.presentation.handlers import _privacy_menu_kb
 
 # ── Siyosat kontenti ──────────────────────────────────────────────────────────
 

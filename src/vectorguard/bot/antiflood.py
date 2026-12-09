@@ -20,10 +20,10 @@ from aiogram.types import Message, TelegramObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
-from vectorguard.core.cache import flood_limiter
-from vectorguard.core.metrics import flood_mutes_total
-from vectorguard.db.models import Group
 from vectorguard.i18n import normalize_lang, t
+from vectorguard.shared.infrastructure.core.cache import flood_limiter
+from vectorguard.shared.infrastructure.core.metrics import flood_mutes_total
+from vectorguard.shared.infrastructure.db.models import Group
 
 log = logging.getLogger(__name__)
 
@@ -156,8 +156,8 @@ class AntiFloodMiddleware(BaseMiddleware):
 async def _record_flood(chat_id: int, user_id: int, action: str, reason: str) -> None:
     """Flood harakatini mod_logs'ga yozadi. FAIL-OPEN: DB xatosi xabar oqimini to'xtatmaydi."""
     try:
-        from vectorguard.db import async_session_factory
-        from vectorguard.db.models import ModLog
+        from vectorguard.shared.infrastructure.db import async_session_factory
+        from vectorguard.shared.infrastructure.db.models import ModLog
 
         async with async_session_factory() as s:
             s.add(

@@ -15,7 +15,6 @@ import pytest
 from aiogram.types import CallbackQuery, Chat, Message, User
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Group
 from vectorguard.i18n import t
 from vectorguard.modules.announcements.application.announcements import (
     add_announcement,
@@ -24,7 +23,8 @@ from vectorguard.modules.announcements.application.announcements import (
 )
 from vectorguard.modules.panel.presentation import handlers as panel
 from vectorguard.modules.panel.presentation.handlers import AnnFSM, MemberFSM
-from vectorguard.modules.presets.application.presets import PRESETS
+from vectorguard.shared.application.presets import PRESETS
+from vectorguard.shared.infrastructure.db.models import Group
 
 GID = -1005200
 ADMIN = 5201

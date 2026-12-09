@@ -6,12 +6,12 @@ from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.db.engine import _engine_kwargs
-from vectorguard.db.models import JoinRequest
 from vectorguard.modules.verification.application.verification import (
     store_join_request,
     upsert_group,
 )
+from vectorguard.shared.infrastructure.db.engine import _engine_kwargs
+from vectorguard.shared.infrastructure.db.models import JoinRequest
 
 # ── Engine sozlamalari dialekt bo'yicha ──────────────────────────────────────
 
@@ -44,7 +44,7 @@ async def test_sqlite_pragmas_applied(tmp_path):
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import create_async_engine
 
-    from vectorguard.db.engine import set_sqlite_pragmas
+    from vectorguard.shared.infrastructure.db.engine import set_sqlite_pragmas
 
     db = tmp_path / "prag.db"
     eng = create_async_engine(f"sqlite+aiosqlite:///{db}")

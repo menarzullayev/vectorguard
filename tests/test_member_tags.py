@@ -1,6 +1,6 @@
 """B2 — sanitize_tag birligi."""
 
-from vectorguard.modules.member_tags.application.member_tags import TAG_MAX, sanitize_tag
+from vectorguard.shared.application.member_tags import TAG_MAX, sanitize_tag
 
 
 def test_truncates_to_16():

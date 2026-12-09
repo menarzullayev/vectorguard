@@ -28,17 +28,6 @@ from vectorguard.bot.cleancmd import CleanCommandMiddleware
 from vectorguard.bot.menu import setup_commands
 from vectorguard.bot.middleware import DbSessionMiddleware
 from vectorguard.config import settings
-from vectorguard.core import registry
-from vectorguard.core.cache import close_cache
-from vectorguard.core.context_aiogram import HandlerLogContext, UpdateLogContext
-from vectorguard.core.context_asgi import RequestLogContext
-from vectorguard.core.limiter import TelegramSendLimiter
-from vectorguard.core.logging import configure_logging
-from vectorguard.core.metrics import active_groups, reach_users_30d
-from vectorguard.core.metrics import active_users as active_users_g
-from vectorguard.core.registry import all_bots, build_bots, close_bots, get_bot
-from vectorguard.db import Group, async_session_factory
-from vectorguard.db.migrate import upgrade_to_head
 from vectorguard.i18n import t
 from vectorguard.modules.admin_ux.presentation import handlers as admin_ux
 from vectorguard.modules.antiad.presentation import handlers as antiad
@@ -65,6 +54,25 @@ from vectorguard.modules.verification.presentation.routes import router as verif
 from vectorguard.shared.application import activity
 from vectorguard.shared.application.alerting import alert_admin
 from vectorguard.shared.application.analytics import extended_stats
+from vectorguard.shared.infrastructure.core import registry
+from vectorguard.shared.infrastructure.core.cache import close_cache
+from vectorguard.shared.infrastructure.core.context_aiogram import (
+    HandlerLogContext,
+    UpdateLogContext,
+)
+from vectorguard.shared.infrastructure.core.context_asgi import RequestLogContext
+from vectorguard.shared.infrastructure.core.limiter import TelegramSendLimiter
+from vectorguard.shared.infrastructure.core.logging import configure_logging
+from vectorguard.shared.infrastructure.core.metrics import active_groups, reach_users_30d
+from vectorguard.shared.infrastructure.core.metrics import active_users as active_users_g
+from vectorguard.shared.infrastructure.core.registry import (
+    all_bots,
+    build_bots,
+    close_bots,
+    get_bot,
+)
+from vectorguard.shared.infrastructure.db import Group, async_session_factory
+from vectorguard.shared.infrastructure.db.migrate import upgrade_to_head
 from vectorguard.shared.presentation.security_headers import SecurityHeadersMiddleware
 
 log = logging.getLogger(__name__)
@@ -263,7 +271,7 @@ def create_app() -> FastAPI:
         data = await request.json()
         # Bot API 10.4 widget_query — aiogram qamramaydi, aiogram'dan oldin ushlaymiz.
         if "widget_query" in data:
-            from vectorguard.shared.application.widgets import handle_widget_query
+            from vectorguard.modules.dashboard.presentation.widget_query import handle_widget_query
 
             async with async_session_factory() as s:
                 try:
@@ -424,8 +432,8 @@ async def _sweep_loop() -> None:
 
 async def _referral_job() -> None:
     """G4b: shartlar bajarilgan tavsiyalar uchun referrer'ga +30 kun Premium (idempotent)."""
-    from vectorguard.db.models import User
     from vectorguard.shared.application import growth
+    from vectorguard.shared.infrastructure.db.models import User
 
     async with async_session_factory() as session:
         pending = (
@@ -479,8 +487,8 @@ async def _setup_reminder_job() -> None:
         has_critical,
         render,
     )
-    from vectorguard.modules.tiers.application.tiers import as_utc
     from vectorguard.shared.application.growth import add_to_group_url
+    from vectorguard.shared.application.tiers import as_utc
 
     now = datetime.now(UTC)
     async with async_session_factory() as session:

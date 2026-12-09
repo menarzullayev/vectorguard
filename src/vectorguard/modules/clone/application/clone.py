@@ -15,9 +15,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
-from vectorguard.core import registry
-from vectorguard.core.crypto import decrypt_secret, encrypt_secret
-from vectorguard.db.models import CloneBot
+from vectorguard.shared.infrastructure.core import registry
+from vectorguard.shared.infrastructure.core.crypto import decrypt_secret, encrypt_secret
+from vectorguard.shared.infrastructure.db.models import CloneBot
 
 log = logging.getLogger(__name__)
 

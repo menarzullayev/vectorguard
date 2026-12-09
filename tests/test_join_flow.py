@@ -10,9 +10,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.db.models import Group, JoinRequest
 from vectorguard.modules.antiraid.application.antiraid import antiraid
 from vectorguard.modules.join_request.presentation.handlers import handle_join_request
+from vectorguard.shared.infrastructure.db.models import Group, JoinRequest
 
 OWNER = 4242
 

@@ -6,7 +6,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.keyboards import start_keyboard
-from vectorguard.db.models import (
+from vectorguard.modules.admin_ux.presentation.handlers import _delete_user_data
+from vectorguard.shared.infrastructure.db.models import (
     ApprovedUser,
     FedAdmin,
     FedBan,
@@ -17,7 +18,6 @@ from vectorguard.db.models import (
     JoinRequest,
     Warn,
 )
-from vectorguard.modules.admin_ux.presentation.handlers import _delete_user_data
 
 # ── /start klaviatura (Rose'dan farqli — ko'p qator, custom, monetizatsiya) ──
 

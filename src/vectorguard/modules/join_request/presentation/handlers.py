@@ -21,12 +21,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
-from vectorguard.core.metrics import join_flow_total, join_requests_total
-from vectorguard.db.models import Group
 from vectorguard.i18n import normalize_lang, t
 from vectorguard.modules.antiraid.application.antiraid import antiraid
 from vectorguard.modules.federation.application.federation import enforce_check
-from vectorguard.modules.tiers.application.tiers import as_utc
 from vectorguard.modules.verification.application.verification import (
     decline_join,
     effective_timeout_min,
@@ -35,6 +32,9 @@ from vectorguard.modules.verification.application.verification import (
     upsert_group,
 )
 from vectorguard.shared.application.growth import add_to_group_url
+from vectorguard.shared.application.tiers import as_utc
+from vectorguard.shared.infrastructure.core.metrics import join_flow_total, join_requests_total
+from vectorguard.shared.infrastructure.db.models import Group
 
 _CAPTCHA_MODES = ("slider", "button", "math")
 # DM yo'lida query_id yo'q → Telegram webhook retry'ini so'rovning o'z sanasi bilan ajratamiz:
@@ -162,7 +162,7 @@ async def _send_dm_captcha(
 
 
 async def _queue(session: AsyncSession, req_id: int) -> None:
-    from vectorguard.db.models import JoinRequest
+    from vectorguard.shared.infrastructure.db.models import JoinRequest
 
     req = await session.get(JoinRequest, req_id)
     if req is not None and req.status == "pending":
@@ -178,9 +178,9 @@ async def _handoff_to_group_captcha(
     """DM yetmadi (bot foydalanuvchiga birinchi bo'lib yoza olmaydi): so'rovni tasdiqlab,
     a'zoni mute holda guruh ichidagi captcha'ga o'tkazamiz. Admin kerak emas, himoya saqlanadi.
     Tasdiqlab bo'lmasa (huquq yo'q) — adminlarga qoldiriladi (queued)."""
-    from vectorguard.db.models import JoinRequest
     from vectorguard.modules.open_captcha.presentation.handlers import start_challenge
     from vectorguard.modules.verification.application.verification import approve_join
+    from vectorguard.shared.infrastructure.db.models import JoinRequest
 
     req = await session.get(JoinRequest, req_id)
     if req is None:

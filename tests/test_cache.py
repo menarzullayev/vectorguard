@@ -1,6 +1,10 @@
 """Redis-ready abstraksiya: in-memory rate-limiter va KV-cache."""
 
-from vectorguard.core.cache import InMemoryKV, InMemoryRateLimiter, create_rate_limiter
+from vectorguard.shared.infrastructure.core.cache import (
+    InMemoryKV,
+    InMemoryRateLimiter,
+    create_rate_limiter,
+)
 
 # ── InMemoryRateLimiter ──────────────────────────────────────────────────────
 

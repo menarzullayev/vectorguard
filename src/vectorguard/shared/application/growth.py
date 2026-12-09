@@ -16,9 +16,9 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Group, User, UserActivity
-from vectorguard.modules.tiers.application.tiers import as_utc
 from vectorguard.shared.admin_rights import ADMIN_RIGHTS
+from vectorguard.shared.application.tiers import as_utc
+from vectorguard.shared.infrastructure.db.models import Group, User, UserActivity
 
 log = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ def referral_ref(user_id: int) -> str:
 
 def branding_enabled(group: Group | None) -> bool:
     """ "@bot himoyasida" yozuvi: faqat amaldagi Premium o'chira oladi (muddati tugasa qaytadi)."""
-    from vectorguard.modules.tiers.application.tiers import effective_tier
+    from vectorguard.shared.application.tiers import effective_tier
 
     if group is None or group.show_branding:
         return True

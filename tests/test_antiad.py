@@ -21,7 +21,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.db.models import Group, JoinRequest, ModLog, SpamSample, Warn
 from vectorguard.modules.antiad.domain import antiad as engine
 from vectorguard.modules.antiad.presentation.handlers import (
     _ad_ctx,
@@ -33,6 +32,7 @@ from vectorguard.modules.antiad.presentation.handlers import (
     antiad_cache,
     antiad_scan,
 )
+from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog, SpamSample, Warn
 
 # ── Haqiqiy namunalar (foydalanuvchi bergan) ─────────────────────────────────
 

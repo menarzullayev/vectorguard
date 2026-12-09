@@ -4,13 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
 from vectorguard.modules.verification.application.verification import (
-    get_group_stats,
     get_pending_by_nonce,
     get_pending_by_user,
     resolve_request,
     store_join_request,
     upsert_group,
 )
+from vectorguard.shared.application.analytics import get_group_stats
 
 GID = -1001234567890
 UID = 555
@@ -84,8 +84,8 @@ async def test_upsert_group_concurrent_onboard_drops_nobody(tmp_path):
     from sqlalchemy import event, func, select
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-    from vectorguard.db.engine import set_sqlite_pragmas
-    from vectorguard.db.models import Base, Group, JoinRequest
+    from vectorguard.shared.infrastructure.db.engine import set_sqlite_pragmas
+    from vectorguard.shared.infrastructure.db.models import Base, Group, JoinRequest
 
     db = tmp_path / "race.db"
     eng = create_async_engine(f"sqlite+aiosqlite:///{db}")

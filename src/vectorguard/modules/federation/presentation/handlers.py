@@ -14,7 +14,6 @@ from aiogram.types import Message
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import FedAdmin, FedBan, FedChat, Federation, FedSub
 from vectorguard.i18n import t
 from vectorguard.modules.federation.application.federation import (
     MAX_SUBS,
@@ -29,6 +28,13 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _resolve,
 )
 from vectorguard.modules.verification.application.verification import ban_member, unban_member
+from vectorguard.shared.infrastructure.db.models import (
+    FedAdmin,
+    FedBan,
+    FedChat,
+    Federation,
+    FedSub,
+)
 
 log = logging.getLogger(__name__)
 router = Router(name="federation")

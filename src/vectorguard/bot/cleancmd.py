@@ -16,7 +16,7 @@ from aiogram.types import Message, TelegramObject
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Group
+from vectorguard.shared.infrastructure.db.models import Group
 
 _GROUP = ("group", "supergroup")
 

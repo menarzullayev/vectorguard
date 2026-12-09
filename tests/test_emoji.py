@@ -8,10 +8,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
-from vectorguard.db.models import EmojiPackItem, EmojiSlot
 from vectorguard.modules.emoji_admin.presentation.handlers import _is_root
 from vectorguard.shared import emoji
 from vectorguard.shared.emoji import DEFAULT_SLOTS, ce, icon, seed_emoji, set_slot
+from vectorguard.shared.infrastructure.db.models import EmojiPackItem, EmojiSlot
 
 
 @pytest.fixture(autouse=True)

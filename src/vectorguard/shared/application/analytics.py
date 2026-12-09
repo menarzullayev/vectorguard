@@ -9,8 +9,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import JoinRequest, ModLog
-from vectorguard.modules.verification.application.verification import get_group_stats
+from vectorguard.shared.infrastructure.db.models import JoinRequest, ModLog
 
 
 async def extended_stats(session: AsyncSession, group_id: int) -> dict[str, int]:
@@ -72,4 +71,23 @@ async def extended_stats(session: AsyncSession, group_id: int) -> dict[str, int]
         "via_dm": via_dm or 0,
         "floods": sum(v for k, v in mod.items() if k.startswith("flood_")),
         "ads": sum(v for k, v in mod.items() if k.startswith("ad_")),
+    }
+
+
+async def get_group_stats(session: AsyncSession, group_id: int) -> dict[str, int]:
+    result = await session.execute(
+        select(JoinRequest.status, func.count().label("cnt"))
+        .where(JoinRequest.group_id == group_id)
+        .group_by(JoinRequest.status)
+    )
+    stats = {row.status: row.cnt for row in result.all()}
+    # handoff — DM so'rovi guruh captcha'siga o'tgan; natija o'sha "open" qatorida sanaladi.
+    stats.pop("handoff", None)
+    return {
+        "total": sum(stats.values()),
+        "approved": stats.get("approved", 0),
+        "declined": stats.get("declined", 0),
+        "timeout": stats.get("timeout", 0),
+        "pending": stats.get("pending", 0),
+        "queued": stats.get("queued", 0),
     }

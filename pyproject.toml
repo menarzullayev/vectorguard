@@ -76,7 +76,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "src/vectorguard/modules/antiad/presentation/handlers.py" = ["RUF003"]
 "src/vectorguard/modules/verification/presentation/routes.py" = ["RUF003"]
 "src/vectorguard/config.py" = ["S104", "RUF003"]
-"src/vectorguard/db/models.py" = ["RUF003"]
+"src/vectorguard/shared/infrastructure/db/models.py" = ["RUF003"]
 "src/vectorguard/modules/announcements/application/announcements.py" = ["RUF002"]
 "src/vectorguard/shared/application/widgets.py" = ["RUF001", "RUF002"]
 # shortcut: offline marketing render and preview scripts, not in the bot runtime, bound: PR2 moves them out of the package or types them
@@ -85,7 +85,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–"]
 "deploy/**" = ["S110", "T201"]
 "alembic/versions/**" = ["S608"]
 # shortcut: public API names and fixed bind address kept for compatibility, bound: a breaking-change PR
-"src/vectorguard/core/telegram_resilience.py" = ["N818"]
+"src/vectorguard/shared/infrastructure/core/telegram_resilience.py" = ["N818"]
 # shortcut: test helper takes a timeout parameter by name (ASYNC109 false positive), bound: test rewrite
 "tests/test_instrumentation.py" = ["ASYNC109"]
 
@@ -97,7 +97,7 @@ plugins = ["pydantic.mypy"]
 
 
 [tool.tg-standard]
-logging = "vectorguard.core.logging:configure_logging"
+logging = "vectorguard.shared.infrastructure.core.logging:configure_logging"
 
 [tool.pytest.ini_options]
 addopts = ["--allow-hosts=127.0.0.1,::1"]  # 0008.84: no real network in tests
@@ -136,37 +136,181 @@ dev = [
 root_packages = ["vectorguard"]
 include_external_packages = false
 
+# Application code never imports presentation (features and shared).
 [[tool.importlinter.contracts]]
-name = "Inner layers do not import presentation (bot handlers, API routes, feature presentation)"
+name = "Application layers do not import presentation (features and shared)"
 type = "forbidden"
 source_modules = [
-    "vectorguard.db",
-    "vectorguard.core",
-    "vectorguard.i18n",
-    "vectorguard.config",
-    "vectorguard.shared",
+    "vectorguard.modules.*.application",
+    "vectorguard.shared.application",
 ]
-forbidden_modules = ["vectorguard.bot", "vectorguard.api", "vectorguard.modules.*.presentation"]
+forbidden_modules = [
+    "vectorguard.modules.*.presentation",
+    "vectorguard.shared.presentation",
+]
 
+# Domain layers are pure: no application, presentation, infrastructure, shared, bot or api.
 [[tool.importlinter.contracts]]
-name = "Feature application layer does not import its presentation"
-type = "forbidden"
-source_modules = ["vectorguard.modules.*.application"]
-forbidden_modules = ["vectorguard.modules.*.presentation"]
-
-# Domain layers are pure (0007 PR2c): no imports from application, presentation, infrastructure, bot, api or db.
-[[tool.importlinter.contracts]]
-name = "Domain layers are pure: no application, presentation, infrastructure, bot, api or db imports"
+name = "Domain layers are pure: no application, presentation, infrastructure, bot or api imports"
 type = "forbidden"
 source_modules = ["vectorguard.modules.*.domain"]
 forbidden_modules = [
     "vectorguard.modules.*.application",
     "vectorguard.modules.*.presentation",
-    "vectorguard.modules.*.infrastructure",
+    "vectorguard.shared",
     "vectorguard.bot",
     "vectorguard.api",
-    "vectorguard.db",
 ]
+
+# Shared code is generic: it never imports a feature module.
+[[tool.importlinter.contracts]]
+name = "Shared code does not import feature modules"
+type = "forbidden"
+source_modules = ["vectorguard.shared"]
+forbidden_modules = ["vectorguard.modules"]
+
+# Infrastructure is the bottom layer.
+[[tool.importlinter.contracts]]
+name = "Infrastructure does not import presentation, application, features, bot or api"
+type = "forbidden"
+source_modules = ["vectorguard.shared.infrastructure"]
+forbidden_modules = [
+    "vectorguard.shared.presentation",
+    "vectorguard.shared.application",
+    "vectorguard.modules",
+    "vectorguard.bot",
+    "vectorguard.api",
+]
+
+# Features are independent: each feature is listed. The exceptions below are the existing
+# cross-feature imports, named one by one with their reason (L3 debt, not new dependencies).
+[[tool.importlinter.contracts]]
+name = "Features do not import each other (every feature listed)"
+type = "independence"
+modules = [
+    "vectorguard.modules.admin_ux",
+    "vectorguard.modules.allowlist",
+    "vectorguard.modules.announcements",
+    "vectorguard.modules.antiad",
+    "vectorguard.modules.antiraid",
+    "vectorguard.modules.approval",
+    "vectorguard.modules.audit",
+    "vectorguard.modules.clone",
+    "vectorguard.modules.commands",
+    "vectorguard.modules.connections",
+    "vectorguard.modules.dashboard",
+    "vectorguard.modules.emoji_admin",
+    "vectorguard.modules.federation",
+    "vectorguard.modules.filters",
+    "vectorguard.modules.guest",
+    "vectorguard.modules.join_request",
+    "vectorguard.modules.locks",
+    "vectorguard.modules.membership",
+    "vectorguard.modules.moderation",
+    "vectorguard.modules.monetize",
+    "vectorguard.modules.open_captcha",
+    "vectorguard.modules.panel",
+    "vectorguard.modules.security",
+    "vectorguard.modules.setup_health",
+    "vectorguard.modules.user_lang",
+    "vectorguard.modules.verification",
+]
+ignore_imports = [
+    # uses the allowlist feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.modules.allowlist.application.allowlist",
+    "vectorguard.modules.filters.presentation.handlers -> vectorguard.modules.allowlist.application.allowlist",
+    "vectorguard.modules.locks.presentation.handlers -> vectorguard.modules.allowlist.application.allowlist",
+    # uses the announcements feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.announcements.application.announcements",
+    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.announcements.application.announcements",
+    # uses the antiad feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.antiad.application.antiad_cache",
+    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.antiad.application.antiad_cache",
+    "vectorguard.modules.dashboard.presentation.widget_query -> vectorguard.modules.antiad.application.antiad_cache",
+    "vectorguard.modules.guest.presentation.handlers -> vectorguard.modules.antiad.domain.antiad",
+    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.antiad.application.antiad_cache",
+    # uses the antiraid feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.antiraid.application.antiraid",
+    "vectorguard.modules.security.presentation.handlers -> vectorguard.modules.antiraid.application.antiraid",
+    # uses the approval feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.approval.application.approval",
+    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.modules.approval.application.approval",
+    "vectorguard.modules.filters.presentation.handlers -> vectorguard.modules.approval.application.approval",
+    "vectorguard.modules.locks.presentation.handlers -> vectorguard.modules.approval.application.approval",
+    "vectorguard.modules.open_captcha.presentation.handlers -> vectorguard.modules.approval.application.approval",
+    # uses the audit feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.audit.application.audit",
+    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.audit.application.audit",
+    # flood/admin cache lives in the bot package until the bot/ move (L3 PR2)
+    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.bot.antiflood",
+    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.bot.antiflood",
+    "vectorguard.modules.filters.presentation.handlers -> vectorguard.bot.antiflood",
+    "vectorguard.modules.locks.presentation.handlers -> vectorguard.bot.antiflood",
+    "vectorguard.modules.moderation.presentation.handlers -> vectorguard.bot.antiflood",
+    "vectorguard.modules.open_captcha.presentation.handlers -> vectorguard.bot.antiflood",
+    "vectorguard.modules.security.presentation.handlers -> vectorguard.bot.antiflood",
+    # uses the clone feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.monetize.presentation.handlers -> vectorguard.modules.clone.application.clone",
+    # uses the federation feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.federation.application.federation",
+    "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.federation.application.federation",
+    "vectorguard.modules.verification.presentation.routes -> vectorguard.modules.federation.application.federation",
+    # uses the filters feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.filters.application.blocklist",
+    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.filters.application.filter_cache",
+    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.filters.application.filter_cache",
+    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.filters.application.filter_cache",
+    # uses the locks feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.locks.presentation.handlers",
+    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.locks.presentation.handlers",
+    # uses the moderation feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
+    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
+    "vectorguard.modules.federation.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
+    "vectorguard.modules.filters.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
+    "vectorguard.modules.locks.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
+    "vectorguard.modules.monetize.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
+    "vectorguard.modules.security.presentation.handlers -> vectorguard.modules.moderation.presentation.handlers",
+    # uses the open_captcha feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.open_captcha.presentation.handlers",
+    "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.open_captcha.presentation.handlers",
+    # uses the panel feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.connections.presentation.handlers -> vectorguard.modules.panel.presentation.handlers",
+    # uses the setup_health feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.setup_health.application.setup_health",
+    "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.setup_health.application.setup_health",
+    # uses the user_lang feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.admin_ux.presentation.handlers -> vectorguard.modules.user_lang.application.user_lang",
+    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.modules.user_lang.application.user_lang",
+    "vectorguard.modules.commands.presentation.handlers -> vectorguard.modules.user_lang.application.user_lang",
+    "vectorguard.modules.connections.presentation.handlers -> vectorguard.modules.user_lang.application.user_lang",
+    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.user_lang.application.user_lang",
+    "vectorguard.modules.moderation.presentation.handlers -> vectorguard.modules.user_lang.application.user_lang",
+    "vectorguard.modules.monetize.presentation.handlers -> vectorguard.modules.user_lang.application.user_lang",
+    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.user_lang.application.user_lang",
+    # uses the verification feature's service; extract it to shared/ (L3 debt)
+    "vectorguard.modules.antiad.presentation.handlers -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.dashboard.presentation.routes -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.federation.presentation.handlers -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.filters.presentation.handlers -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.join_request.presentation.handlers -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.locks.presentation.handlers -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.membership.presentation.handlers -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.moderation.presentation.handlers -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.open_captcha.presentation.handlers -> vectorguard.modules.verification.application.verification",
+    "vectorguard.modules.panel.presentation.handlers -> vectorguard.modules.verification.application.verification",
+]
+
+# Core layers do not import bot handlers or the API.
+[[tool.importlinter.contracts]]
+name = "Shared, config and i18n do not import bot handlers or the API"
+type = "forbidden"
+source_modules = [
+    "vectorguard.shared",
+    "vectorguard.config",
+    "vectorguard.i18n",
+]
+forbidden_modules = ["vectorguard.bot", "vectorguard.api"]
 
 [tool.coverage.report]
 # 0007 PR3: total line coverage gate (the reusable CI pytest run reads this via --cov).

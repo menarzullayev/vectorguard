@@ -17,9 +17,6 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from vectorguard.config import settings
-from vectorguard.core.metrics import join_requests_total, slide_ms, verify_total
-from vectorguard.core.registry import get_bot
-from vectorguard.db import Group, async_session_factory
 from vectorguard.modules.federation.application.federation import enforce_check
 from vectorguard.modules.verification.application.verification import (
     approve_join,
@@ -32,6 +29,13 @@ from vectorguard.modules.verification.application.verification import (
 )
 from vectorguard.shared.application import activity
 from vectorguard.shared.application.welcome import deliver_welcome
+from vectorguard.shared.infrastructure.core.metrics import (
+    join_requests_total,
+    slide_ms,
+    verify_total,
+)
+from vectorguard.shared.infrastructure.core.registry import get_bot
+from vectorguard.shared.infrastructure.db import Group, async_session_factory
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -85,9 +89,9 @@ def _init_user_id(init_data: str) -> int | None:
 @router.post("/verify/opened")
 async def verify_opened(body: OpenedRequest) -> dict[str, bool]:
     """WebApp ochildi (instrumentation): "ochmadi" va "ochib tashlab ketdi"ni ajratadi."""
-    from vectorguard.core.cache import rate_limiter
-    from vectorguard.core.metrics import join_flow_total
     from vectorguard.modules.verification.application.verification import mark_opened
+    from vectorguard.shared.infrastructure.core.cache import rate_limiter
+    from vectorguard.shared.infrastructure.core.metrics import join_flow_total
 
     if not validate_init_data(body.init_data, bot_token=_token_for(body.bot_id)):
         raise HTTPException(status_code=401, detail="Invalid initData")

@@ -7,8 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tests.conftest import TEST_BOT_ID
 from vectorguard.bot.antiflood import AntiFloodMiddleware, FloodConfigCache
 from vectorguard.config import settings
-from vectorguard.db.models import Group
 from vectorguard.modules.antiraid.application.antiraid import AntiRaid
+from vectorguard.shared.infrastructure.db.models import Group
 
 # ── Antiraid service ──────────────────────────────────────────────────────────
 
@@ -130,7 +130,7 @@ async def test_limiter_sweep_evicts_stale():
     """MED regressiya: InMemoryRateLimiter stale kalitlarni tozalaydi (leak yo'q)."""
     import time
 
-    from vectorguard.core.cache import InMemoryRateLimiter
+    from vectorguard.shared.infrastructure.core.cache import InMemoryRateLimiter
 
     lim = InMemoryRateLimiter(5, 6)
     for i in range(1000):

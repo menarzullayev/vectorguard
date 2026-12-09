@@ -8,9 +8,9 @@ from aiogram.types import Chat, Message
 from aiogram.types import User as TgUser
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Group, User, UserActivity
-from vectorguard.modules.tiers.application.tiers import as_utc, effective_tier
 from vectorguard.shared.application import growth
+from vectorguard.shared.application.tiers import as_utc, effective_tier
+from vectorguard.shared.infrastructure.db.models import Group, User, UserActivity
 
 NOW = datetime.now(UTC)
 

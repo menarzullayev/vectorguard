@@ -18,7 +18,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import UserActivity
+from vectorguard.shared.infrastructure.db.models import UserActivity
 
 log = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ async def record(user_id: int, kind: str, group_id: int = 0) -> None:
         return
     _cache.add(key)
     try:
-        from vectorguard.db import async_session_factory
+        from vectorguard.shared.infrastructure.db import async_session_factory
 
         async with async_session_factory() as s:
             s.add(UserActivity(day=d, user_id=user_id, kind=kind, group_id=group_id))

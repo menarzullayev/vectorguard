@@ -108,7 +108,7 @@ async def test_kick_is_ban_then_unban(mock_bot: AsyncMock):
 
 
 async def test_unknown_bot_returns_false(monkeypatch: pytest.MonkeyPatch):
-    import vectorguard.core.registry as registry
+    import vectorguard.shared.infrastructure.core.registry as registry
 
     monkeypatch.setattr(registry, "_bots", {})  # bot yo'q
     assert await approve_join(TEST_BOT_ID, GID, 555) is False
@@ -124,7 +124,7 @@ async def _seed_pending(nonce: str, answer: int | None):
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
     from sqlalchemy.pool import StaticPool
 
-    from vectorguard.db.models import Base, Group, JoinRequest
+    from vectorguard.shared.infrastructure.db.models import Base, Group, JoinRequest
 
     engine = create_async_engine(
         "sqlite+aiosqlite:///:memory:",
@@ -198,8 +198,8 @@ async def test_join_request_generates_math_challenge(session, mock_bot):
 
     from sqlalchemy import select
 
-    from vectorguard.db.models import JoinRequest
     from vectorguard.modules.join_request.presentation.handlers import handle_join_request
+    from vectorguard.shared.infrastructure.db.models import JoinRequest
 
     mock_bot.id = TEST_BOT_ID
     gid = -1009999000

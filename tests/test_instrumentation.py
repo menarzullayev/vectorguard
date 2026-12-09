@@ -9,7 +9,6 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID, TEST_BOT_TOKEN, make_init_data
-from vectorguard.db.models import Group, JoinRequest, ModLog
 from vectorguard.modules.verification.application.verification import (
     effective_timeout_min,
     mark_opened,
@@ -18,6 +17,7 @@ from vectorguard.modules.verification.application.verification import (
     timeout_sweep,
 )
 from vectorguard.shared.application.analytics import extended_stats
+from vectorguard.shared.infrastructure.db.models import Group, JoinRequest, ModLog
 
 
 async def _pending(
@@ -156,7 +156,9 @@ async def test_purge_old_modlogs(session: AsyncSession):
 async def test_flood_action_written_to_modlog(session: AsyncSession, monkeypatch):
     from vectorguard.bot import antiflood
 
-    _patch_factory(monkeypatch, "vectorguard.db.async_session_factory", session)
+    _patch_factory(
+        monkeypatch, "vectorguard.shared.infrastructure.db.async_session_factory", session
+    )
     await antiflood._record_flood(-3001, 55, "mute", "flood:10/6s 30min")
 
     (row,) = (await session.execute(select(ModLog))).scalars().all()

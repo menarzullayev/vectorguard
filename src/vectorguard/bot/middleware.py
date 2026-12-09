@@ -4,7 +4,7 @@ from typing import Any
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject
 
-from vectorguard.db.engine import async_session_factory
+from vectorguard.shared.infrastructure.db.engine import async_session_factory
 
 
 class DbSessionMiddleware(BaseMiddleware):

@@ -35,8 +35,8 @@ async def test_dashboard_lang_follows_bot_rule(session, monkeypatch):
     """Dashboard tili botniki bilan bir xil: /start'da tanlangan til, aks holda language_code."""
     from contextlib import asynccontextmanager
 
-    from vectorguard.db.models import User
     from vectorguard.modules.dashboard.presentation import routes as dashboard
+    from vectorguard.shared.infrastructure.db.models import User
 
     @asynccontextmanager
     async def _factory():
@@ -94,7 +94,7 @@ async def test_dashboard_add_url_uses_app_ref(monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
-    import vectorguard.core.registry as registry
+    import vectorguard.shared.infrastructure.core.registry as registry
     from vectorguard.modules.dashboard.presentation.routes import _add_url
 
     bot = AsyncMock()

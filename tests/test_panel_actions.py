@@ -12,9 +12,9 @@ from aiogram.types import CallbackQuery, Chat, Message, User
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Group, Lock
 from vectorguard.i18n import t
 from vectorguard.modules.panel.presentation import handlers as panel
+from vectorguard.shared.infrastructure.db.models import Group, Lock
 
 GID = -1004700
 ADMIN = 4701

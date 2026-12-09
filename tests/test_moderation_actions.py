@@ -14,9 +14,9 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Group, ModLog, Warn
 from vectorguard.i18n import t
 from vectorguard.modules.moderation.presentation import handlers as mod
+from vectorguard.shared.infrastructure.db.models import Group, ModLog, Warn
 
 GID = -1004600
 ADMIN = 4601

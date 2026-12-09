@@ -15,8 +15,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
-from vectorguard.db.models import EmojiPackItem, EmojiSlot
 from vectorguard.shared.emoji import DEFAULT_SLOTS, load_registry, set_slot, sync_catalog
+from vectorguard.shared.infrastructure.db.models import EmojiPackItem, EmojiSlot
 
 log = logging.getLogger(__name__)
 router = Router(name="emoji_admin")

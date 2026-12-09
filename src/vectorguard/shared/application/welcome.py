@@ -5,18 +5,22 @@ Presentation-independent: used by the API verify route and by the open-captcha b
 
 import asyncio
 import contextlib
+import logging
 from typing import Any
 
-from vectorguard.core.registry import get_bot
-from vectorguard.db.models import Group
-from vectorguard.modules.fillings.application.fillings import (
+from aiogram.exceptions import TelegramAPIError
+
+from vectorguard.shared.application.fillings import (
     apply_fillings,
     build_context,
     has_greeting,
 )
-from vectorguard.modules.verification.application.verification import send_welcome
 from vectorguard.shared.application.growth import branding_enabled, branding_html
 from vectorguard.shared.emoji import ce
+from vectorguard.shared.infrastructure.core.registry import get_bot
+from vectorguard.shared.infrastructure.db.models import Group
+
+log = logging.getLogger(__name__)
 
 # cleanwelcome: guruh → oxirgi welcome message_id (yangi kelganda eskisi o'chiriladi).
 _last_welcome: dict[int, int] = {}
@@ -99,6 +103,34 @@ async def deliver_welcome(
 
     # 8b. B2 - tasdiqlangan a'zoga Member Tag (huquq/limit buzilsa jimgina o'tadi)
     if group and group.verified_tag:
-        from vectorguard.modules.member_tags.application.member_tags import tag_member
+        from vectorguard.shared.application.member_tags import tag_member
 
         await tag_member(bot_id, chat_id, user["id"], group.verified_tag)
+
+
+async def send_welcome(
+    bot_id: int,
+    chat_id: int,
+    text: str | None,
+    media_id: str | None = None,
+    media_type: str | None = None,
+) -> object | None:
+    """Welcome yuboradi — media bo'lsa caption bilan, aks holda matn. Xabarni qaytaradi."""
+    bot = get_bot(bot_id)
+    if bot is None:
+        return None
+    caption = text[:1024] if text else None  # media caption Telegram limiti
+    try:
+        if media_id and media_type == "photo":
+            return await bot.send_photo(chat_id=chat_id, photo=media_id, caption=caption)
+        if media_id and media_type == "video":
+            return await bot.send_video(chat_id=chat_id, video=media_id, caption=caption)
+        if media_id and media_type == "animation":
+            return await bot.send_animation(chat_id=chat_id, animation=media_id, caption=caption)
+        if text:
+            return await bot.send_message(chat_id=chat_id, text=text)
+    except TelegramAPIError as e:
+        log.warning("send_welcome failed bot=%s chat=%s: %s", bot_id, chat_id, type(e).__name__)
+    except Exception:
+        log.exception("send_welcome failed bot=%s chat=%s", bot_id, chat_id)
+    return None

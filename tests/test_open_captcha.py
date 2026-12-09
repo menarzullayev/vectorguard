@@ -11,9 +11,9 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import TEST_BOT_ID
-from vectorguard.db.models import Group, JoinRequest
 from vectorguard.modules.open_captcha.presentation import handlers as open_captcha
 from vectorguard.modules.verification.application.verification import timeout_sweep
+from vectorguard.shared.infrastructure.db.models import Group, JoinRequest
 
 GID = -3001
 NEW = TgUser(id=501, is_bot=False, first_name="New", language_code="uz")

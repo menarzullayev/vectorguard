@@ -13,9 +13,9 @@ from aiogram.types import (
 )
 
 from vectorguard.config import settings
-from vectorguard.db.models import Announcement
 from vectorguard.i18n import t
 from vectorguard.shared.emoji import icon as _icon
+from vectorguard.shared.infrastructure.db.models import Announcement
 
 
 def antiad_keyboard(ad_msg_id: int, language_code: str | None) -> InlineKeyboardMarkup:

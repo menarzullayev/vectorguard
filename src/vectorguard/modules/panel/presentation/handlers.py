@@ -35,7 +35,6 @@ from vectorguard.bot.keyboards import (
     wizard_lang_keyboard,
     wizard_preset_keyboard,
 )
-from vectorguard.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX, Announcement, Group, Lock
 from vectorguard.i18n import SUPPORTED, t
 from vectorguard.modules.announcements.application.announcements import (
     add_announcement,
@@ -46,11 +45,18 @@ from vectorguard.modules.announcements.application.announcements import (
 )
 from vectorguard.modules.antiad.application.antiad_cache import antiad_cache
 from vectorguard.modules.audit.application.audit import audit_admin
-from vectorguard.modules.member_tags.application.member_tags import sanitize_tag, tag_member
-from vectorguard.modules.presets.application.presets import PRESETS, apply_preset
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang
 from vectorguard.modules.verification.application.verification import ban_member, unban_member
 from vectorguard.shared.application.analytics import extended_stats
+from vectorguard.shared.application.member_tags import sanitize_tag, tag_member
+from vectorguard.shared.application.presets import PRESETS, apply_preset
+from vectorguard.shared.infrastructure.db.models import (
+    RULES_TEXT_MAX,
+    WELCOME_MESSAGE_MAX,
+    Announcement,
+    Group,
+    Lock,
+)
 
 log = logging.getLogger(__name__)
 router = Router(name="panel")
@@ -318,7 +324,7 @@ async def cb_preset(query: CallbackQuery, bot: Bot, session: AsyncSession) -> No
     await session.commit()
     antiad_cache.invalidate(group_id)
     await audit_admin(session, group_id, query.from_user.id, "cfg_preset", reason=level)
-    from vectorguard.core.metrics import onboarding_total
+    from vectorguard.shared.infrastructure.core.metrics import onboarding_total
 
     onboarding_total.labels(stage="preset_applied").inc()
     title = html.escape(group.title)
@@ -860,7 +866,7 @@ async def welcome_media_received(
 @router.callback_query(F.data.startswith("wp:"))
 async def cb_welcome_preview(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
     """Welcome preview — adminga yangi a'zo ko'radigan welcome'ni DM'da yuboradi."""
-    from vectorguard.modules.fillings.application.fillings import (
+    from vectorguard.shared.application.fillings import (
         apply_fillings,
         build_context,
         has_greeting,

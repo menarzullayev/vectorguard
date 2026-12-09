@@ -11,7 +11,7 @@ from aiogram.exceptions import (
 )
 
 from vectorguard.config import settings
-from vectorguard.core.telegram_resilience import (
+from vectorguard.shared.infrastructure.core.telegram_resilience import (
     CircuitBreakerOpen,
     ResilientRequestMiddleware,
     _CircuitState,
@@ -51,7 +51,10 @@ def test_circuit_success_resets_fails():
 def test_circuit_half_open_then_close(monkeypatch: pytest.MonkeyPatch):
     # Soxta soat: real sleep Windows'da (monotonic ~15ms aniqlik) flaky edi.
     clock = {"now": 1000.0}
-    monkeypatch.setattr("vectorguard.core.telegram_resilience.time.monotonic", lambda: clock["now"])
+    monkeypatch.setattr(
+        "vectorguard.shared.infrastructure.core.telegram_resilience.time.monotonic",
+        lambda: clock["now"],
+    )
     cb = _CircuitState(1, threshold=2, reset_timeout=0.05)
     cb.on_failure()
     cb.on_failure()
@@ -113,7 +116,9 @@ async def test_retry_after_respected(monkeypatch: pytest.MonkeyPatch):
     async def fake_sleep(d: float) -> None:
         slept.append(d)
 
-    monkeypatch.setattr("vectorguard.core.telegram_resilience.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr(
+        "vectorguard.shared.infrastructure.core.telegram_resilience.asyncio.sleep", fake_sleep
+    )
     monkeypatch.setattr(settings, "tg_retry_after_cap", 3.0)
     mw = ResilientRequestMiddleware()
     n = {"c": 0}

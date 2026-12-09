@@ -21,13 +21,13 @@ from vectorguard.bot.ephemeral import reply_private
 from vectorguard.bot.keyboards import start_keyboard
 from vectorguard.bot.rich import esc, reply_rich, table
 from vectorguard.config import settings
-from vectorguard.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX, Group
 from vectorguard.i18n import t
 from vectorguard.modules.setup_health.application import setup_health
-from vectorguard.modules.tiers.application.tiers import effective_tier
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang, set_user_lang
 from vectorguard.shared.application import activity, growth
 from vectorguard.shared.application.analytics import extended_stats
+from vectorguard.shared.application.tiers import effective_tier
+from vectorguard.shared.infrastructure.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX, Group
 
 log = logging.getLogger(__name__)
 router = Router(name="commands")
@@ -152,7 +152,7 @@ async def cb_help_category(query: CallbackQuery, bot: Bot, session: AsyncSession
 
 @router.callback_query(lambda c: c.data == "start:premium")
 async def cb_start_premium(query: CallbackQuery, session: AsyncSession) -> None:
-    from vectorguard.modules.tiers.application.tiers import STAR_PRICES
+    from vectorguard.shared.application.tiers import STAR_PRICES
 
     lang = await resolve_lang(session, query.from_user)
     if isinstance(query.message, Message):

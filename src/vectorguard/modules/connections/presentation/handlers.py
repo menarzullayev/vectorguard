@@ -16,10 +16,10 @@ from aiogram.filters import Command
 from aiogram.types import Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.db.models import Connection, Group
 from vectorguard.i18n import t
 from vectorguard.modules.panel.presentation.handlers import _is_group_admin, _panel_kb
 from vectorguard.modules.user_lang.application.user_lang import resolve_lang
+from vectorguard.shared.infrastructure.db.models import Connection, Group
 
 log = logging.getLogger(__name__)
 router = Router(name="connections")
