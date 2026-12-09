@@ -94,7 +94,7 @@ src/vectorguard/
 ## Ma'lumotlar bazasi (DB-agnostik)
 
 Kod SQLite / PostgreSQL / MySQL bilan **kodsiz** ishlaydi — faqat `DATABASE_URL`
-almashtiriladi. Dialekt farqlari (pool, timezone) `db/engine.py`da avtomatik yopiladi.
+almashtiriladi. Dialekt farqlari (pool, timezone) `shared/infrastructure/db/engine.py`da avtomatik yopiladi.
 
 ```bash
 # Dev — SQLite (hech narsa o'rnatish shart emas):
@@ -110,7 +110,7 @@ DATABASE_URL=mysql+asyncmy://user:pass@localhost/vectorguard
 ```
 
 Barcha timestamp'lar **timezone-aware** (`DateTime(timezone=True)`), modellar sof ORM —
-dialekt-maxsus SQL yo'q. `db/engine.py`: SQLite → `check_same_thread`; server DB → pool
+dialekt-maxsus SQL yo'q. `shared/infrastructure/db/engine.py`: SQLite → `check_same_thread`; server DB → pool
 (`pool_pre_ping`, `pool_size=10`, `pool_recycle=1800`).
 
 ### Migratsiyalar (Alembic)
