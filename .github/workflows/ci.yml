@@ -13,8 +13,8 @@ jobs:
     uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.11.1
     with:
       coverage-source: "src"
-      # 0008.16: PR1 formats untested legacy lines; coverage is still measured, PR3 restores 80
-      diff-cover-min: 0
+      # 0008.16 (PR3): changed lines in src must be at least 80% covered; total coverage is still below 80
+      diff-cover-min: 80
       logging-smoke-required: true
       import-linter: true
       # 0008.102-0008.105: the same suite on PostgreSQL 18 and MySQL 8.4 (db-marked tests) and SQLite (all)
