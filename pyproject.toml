@@ -165,3 +165,7 @@ forbidden_modules = [
     "vectorguard.api",
     "vectorguard.db",
 ]
+
+[tool.coverage.report]
+# 0007 PR3: total line coverage gate (the reusable CI pytest run reads this via --cov).
+fail_under = 80
