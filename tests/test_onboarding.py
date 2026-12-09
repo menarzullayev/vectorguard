@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.handlers.admin_ux import _delete_user_data
 from vectorguard.bot.keyboards import start_keyboard
 from vectorguard.db.models import (
     ApprovedUser,
@@ -17,6 +16,7 @@ from vectorguard.db.models import (
     JoinRequest,
     Warn,
 )
+from vectorguard.modules.admin_ux.presentation.handlers import _delete_user_data
 
 # ── /start klaviatura (Rose'dan farqli — ko'p qator, custom, monetizatsiya) ──
 

@@ -10,12 +10,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.bot.antiflood import admin_cache
-from vectorguard.bot.handlers.admin_ux import (
-    DisableMiddleware,
-    _apply_import,
-    _build_export,
-    disabled_cache,
-)
 from vectorguard.db.models import (
     ApprovedUser,
     BlacklistWord,
@@ -24,6 +18,12 @@ from vectorguard.db.models import (
     KeywordFilter,
     Lock,
     Note,
+)
+from vectorguard.modules.admin_ux.presentation.handlers import (
+    DisableMiddleware,
+    _apply_import,
+    _build_export,
+    disabled_cache,
 )
 from vectorguard.modules.approval.application.approval import approved_cache
 from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
@@ -179,7 +179,7 @@ async def test_export_import_roundtrip(session: AsyncSession):
 
 
 def test_extract_cmd_edges():
-    from vectorguard.bot.handlers.admin_ux import _extract_cmd
+    from vectorguard.modules.admin_ux.presentation.handlers import _extract_cmd
 
     assert _extract_cmd("/") is None  # HIGH: bare slash crash yo'q
     assert _extract_cmd("/ ") is None
