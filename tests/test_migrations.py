@@ -1,23 +1,32 @@
 """Alembic: head'ga chiqish, oxirgi revision'ni qaytarish va qayta chiqish (SQLite fayl)."""
 
-import os
 import pathlib
 import sqlite3
-import subprocess
-import sys
+
+from alembic.config import Config
+
+from alembic import command
+from vectorguard.config import settings
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
-def _alembic(db: pathlib.Path, *args: str) -> None:
-    env = {**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{db.as_posix()}"}
-    subprocess.run(
-        [sys.executable, "-m", "alembic", "-c", str(ROOT / "alembic.ini"), *args],
-        cwd=ROOT,
-        env=env,
-        check=True,
-        capture_output=True,
-    )
+def _alembic(db: pathlib.Path, action: str, target: str) -> None:
+    """Runs a real migration in-process (as db/migrate.py does), against the SQLite file `db`.
+
+    A subprocess per call paid the full app import (~2 s) every time; the migrations themselves
+    are the real cost and still run here. ``configure_logger`` stays off so env.py does not reset
+    the logging configuration of the test process.
+    """
+    cfg = Config(str(ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(ROOT / "alembic"))
+    cfg.attributes["configure_logger"] = False
+    previous = settings.database_url
+    settings.database_url = f"sqlite+aiosqlite:///{db.as_posix()}"  # env.py reads it
+    try:
+        getattr(command, action)(cfg, target)
+    finally:
+        settings.database_url = previous
 
 
 def _cols(db: pathlib.Path, table: str) -> dict[str, int]:
