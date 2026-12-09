@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import vectorguard.modules.admin_ux.presentation.handlers as ax
 from vectorguard.modules.admin_ux.presentation.handlers import _privacy_menu_kb
-from vectorguard.shared.application.data_export import build_export
+from vectorguard.shared.infrastructure.data_export import build_export
 from vectorguard.shared.infrastructure.db.models import (
     ApprovedUser,
     FedAdmin,

@@ -42,11 +42,11 @@ from vectorguard.modules.moderation.presentation.handlers import (
     _mention,
     _resolve,
 )
-from vectorguard.shared.application.data_export import build_export
 from vectorguard.shared.application.tiers import effective_tier, limit_for
 from vectorguard.shared.domain.emoji import icon as _emoji_icon
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.approval import approved_cache
+from vectorguard.shared.infrastructure.data_export import build_export
 from vectorguard.shared.infrastructure.db.models import (
     ApprovedUser,
     BlacklistWord,
