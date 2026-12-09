@@ -33,13 +33,11 @@ from vectorguard.bot.handlers import (
     commands,
     filters,
     join_request,
-    membership,
     moderation,
     monetize,
     open_captcha,
     panel,
 )
-from vectorguard.modules.emoji_admin.presentation import handlers as emoji_admin
 from vectorguard.bot.menu import setup_commands
 from vectorguard.bot.middleware import DbSessionMiddleware
 from vectorguard.config import settings
@@ -57,9 +55,11 @@ from vectorguard.db.migrate import upgrade_to_head
 from vectorguard.i18n import t
 from vectorguard.modules.antiad.presentation import handlers as antiad
 from vectorguard.modules.connections.presentation import handlers as connections
+from vectorguard.modules.emoji_admin.presentation import handlers as emoji_admin
 from vectorguard.modules.federation.presentation import handlers as federation
 from vectorguard.modules.guest.presentation import handlers as guest
 from vectorguard.modules.locks.presentation import handlers as locks
+from vectorguard.modules.membership.presentation import handlers as membership
 from vectorguard.modules.security.presentation import handlers as security
 from vectorguard.modules.verification.application.verification import (
     purge_old_modlogs,

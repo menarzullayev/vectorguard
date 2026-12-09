@@ -225,7 +225,7 @@ def _entered(chat_id: int, user_id: int):
 async def test_entry_with_pending_query_request_is_restricted(
     session: AsyncSession, mock_bot: AsyncMock
 ):
-    from vectorguard.bot.handlers.membership import on_chat_member
+    from vectorguard.modules.membership.presentation.handlers import on_chat_member
 
     await _group(session, -1010)
     await handle_join_request(_event(-1010, user_id=31), _bot(), session)
@@ -239,7 +239,7 @@ async def test_entry_with_pending_query_request_is_restricted(
 async def test_entry_with_pending_dm_request_respects_admin_approval(
     session: AsyncSession, mock_bot: AsyncMock
 ):
-    from vectorguard.bot.handlers.membership import on_chat_member
+    from vectorguard.modules.membership.presentation.handlers import on_chat_member
 
     await _group(session, -1011)
     await handle_join_request(_event(-1011, user_id=32, query_id=None), _bot(), session)
