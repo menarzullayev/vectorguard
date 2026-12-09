@@ -20,8 +20,8 @@ from vectorguard.config import settings
 from vectorguard.core.metrics import join_requests_total, slide_ms, verify_total
 from vectorguard.core.registry import get_bot
 from vectorguard.db import Group, async_session_factory
+from vectorguard.modules.federation.application.federation import enforce_check
 from vectorguard.services import activity
-from vectorguard.services.federation import enforce_check
 from vectorguard.services.verification import (
     approve_join,
     decline_join,

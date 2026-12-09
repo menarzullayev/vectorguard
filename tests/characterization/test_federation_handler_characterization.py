@@ -12,9 +12,9 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from vectorguard.bot.handlers import federation as fh
 from vectorguard.db.models import FedAdmin, FedBan, FedChat, Federation, FedSub
 from vectorguard.i18n import t
+from vectorguard.modules.federation.presentation import handlers as fh
 
 OWNER = 9001
 ADMIN = 9002

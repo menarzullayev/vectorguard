@@ -34,7 +34,6 @@ from vectorguard.bot.handlers import (
     commands,
     connections,
     emoji_admin,
-    federation,
     filters,
     guest,
     join_request,
@@ -61,6 +60,7 @@ from vectorguard.core.registry import all_bots, build_bots, close_bots, get_bot
 from vectorguard.db import Group, async_session_factory
 from vectorguard.db.migrate import upgrade_to_head
 from vectorguard.i18n import t
+from vectorguard.modules.federation.presentation import handlers as federation
 from vectorguard.services import activity
 from vectorguard.services.alerting import alert_admin
 from vectorguard.services.analytics import extended_stats
