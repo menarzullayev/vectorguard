@@ -178,8 +178,8 @@ async def _handoff_to_group_captcha(
     """DM yetmadi (bot foydalanuvchiga birinchi bo'lib yoza olmaydi): so'rovni tasdiqlab,
     a'zoni mute holda guruh ichidagi captcha'ga o'tkazamiz. Admin kerak emas, himoya saqlanadi.
     Tasdiqlab bo'lmasa (huquq yo'q) — adminlarga qoldiriladi (queued)."""
-    from vectorguard.bot.handlers.open_captcha import start_challenge
     from vectorguard.db.models import JoinRequest
+    from vectorguard.modules.open_captcha.presentation.handlers import start_challenge
     from vectorguard.modules.verification.application.verification import approve_join
 
     req = await session.get(JoinRequest, req_id)
