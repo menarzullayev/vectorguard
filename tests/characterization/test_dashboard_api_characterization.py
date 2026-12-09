@@ -1,4 +1,4 @@
-"""Characterization of api/dashboard.py: the Mini App endpoints, pinned through HTTP.
+"""Characterization of the dashboard routes (modules/dashboard/presentation): Mini App HTTP.
 
 Covers the auth gates (401 / 403 / 404 / 429), the whitelist and value clamping of /setting,
 preset application, and the announcement endpoints. Written before PR2c moves the module.

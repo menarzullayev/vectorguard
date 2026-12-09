@@ -40,7 +40,7 @@ yagona instans, Cloudflare Tunnel (TLS) orqali `guard.bugvector.uz`. Hestia jail
 | C11 | Mass Assignment | PASS | - | Mini App setting field whitelist (_STR/_INT/_BOOL/_ENUM); owner yozilmaydi (test) |
 | C12 | IDOR | PASS | - | har obyekt lookup admin+group_id tekshiradi; test `owner_user_id` yozilmasligi |
 | C13 | Clickjacking | PASS | - | SecurityHeadersMiddleware CSP frame-ancestors self+telegram.org+web.telegram.org; X-Frame-Options ataylab yo`q (test_security_headers.py) |
-| C14 | Content Security Policy | PASS | - | CSP har javobda (api/security_headers.py); script/style inline + telegram.org web-app skripti |
+| C14 | Content Security Policy | PASS | - | CSP har javobda (shared/presentation/security_headers.py); script/style inline + telegram.org web-app skripti |
 | C15 | Security Headers | PASS | - | HSTS 2y includeSubDomains + X-Content-Type-Options nosniff + Referrer-Policy no-referrer (SecurityHeadersMiddleware) |
 | C16 | HTTPS / TLS | PASS | - | Cloudflare Tunnel TLS termination (`run_tunnel.sh` cloudflared) |
 | C17 | Dependency Vulnerabilities | PASS | - | CI audit job: uv export -> pip-audit (44 pinned, No known vulnerabilities); har push/PR |
