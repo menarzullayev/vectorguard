@@ -175,7 +175,7 @@ async def api_group(body: GroupReq) -> dict[str, object]:
         if g is None:
             raise HTTPException(status_code=404, detail="Group not found")
         stats = await extended_stats(session, body.group_id)
-        from vectorguard.services.widgets import _active_preset
+        from vectorguard.shared.application.widgets import _active_preset
 
         settings_data = {
             "title": g.title,

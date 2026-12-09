@@ -4,7 +4,7 @@ import json
 import zlib
 
 from vectorguard.db.models import Group
-from vectorguard.services.widgets import (
+from vectorguard.shared.application.widgets import (
     _active_preset,
     _state,
     _state_json,

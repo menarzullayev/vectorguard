@@ -507,7 +507,7 @@ async def cb_lock_toggle(query: CallbackQuery, bot: Bot, session: AsyncSession) 
 @router.callback_query(F.data.startswith("p:widget:"))
 async def cb_widget(query: CallbackQuery, bot: Bot, session: AsyncSession) -> None:
     """C1 — admin DM'iga interaktiv dashboard widget yuboradi (Bot API 10.4)."""
-    from vectorguard.services.widgets import send_dashboard
+    from vectorguard.shared.application.widgets import send_dashboard
 
     group_id = int(_cb_data(query).rsplit(":", 1)[1])
     lang = await _lang(query, session)

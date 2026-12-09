@@ -265,7 +265,7 @@ def create_app() -> FastAPI:
         data = await request.json()
         # Bot API 10.4 widget_query — aiogram qamramaydi, aiogram'dan oldin ushlaymiz.
         if "widget_query" in data:
-            from vectorguard.services.widgets import handle_widget_query
+            from vectorguard.shared.application.widgets import handle_widget_query
 
             async with async_session_factory() as s:
                 try:
