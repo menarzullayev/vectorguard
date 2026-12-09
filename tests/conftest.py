@@ -9,8 +9,10 @@ import urllib.parse
 from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock
 
+import httpx2
 import pytest
 import pytest_asyncio
+from fastapi import FastAPI
 from hypothesis import HealthCheck, settings
 from sqlalchemy import MetaData
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -36,7 +38,10 @@ TEST_BOT_TOKEN = f"{TEST_BOT_ID}:AAtest-token-for-hmac-checks-only"
 @pytest.fixture(scope="session")
 def db_url(tmp_path_factory: pytest.TempPathFactory) -> str:
     """The matrix leg's URL (DATABASE_URL); locally a temp SQLite file, never a shared server."""
-    return os.environ.get("DATABASE_URL") or f"sqlite+aiosqlite:///{tmp_path_factory.mktemp('db') / 'test.db'}"
+    return (
+        os.environ.get("DATABASE_URL")
+        or f"sqlite+aiosqlite:///{tmp_path_factory.mktemp('db') / 'test.db'}"
+    )
 
 
 @pytest.fixture(scope="session")
@@ -67,13 +72,21 @@ async def session(db_clean: None, db_session: AsyncSession) -> AsyncGenerator[As
 
 
 @pytest.fixture(scope="session")
-def client():
-    """FastAPI TestClient — session bo'yicha bir marta (routerlar global attach)."""
-    from fastapi.testclient import TestClient
-
+def app() -> FastAPI:
+    """The FastAPI app, built once per session (routers attach globally)."""
     from vectorguard.api.app import create_app
 
-    return TestClient(create_app())
+    return create_app()
+
+
+@pytest_asyncio.fixture
+async def client(app: FastAPI) -> AsyncGenerator[httpx2.AsyncClient]:
+    """Requests run on the test's own event loop, so DB connections from the db fixtures work."""
+    async with httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=app), base_url="http://test"
+    ) as c:
+        c.app = app  # tests read client.app.state
+        yield c
 
 
 @pytest.fixture

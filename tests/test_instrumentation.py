@@ -50,7 +50,7 @@ async def _pending(
     return req
 
 
-def test_effective_timeout_prefers_group_value():
+async def test_effective_timeout_prefers_group_value():
     assert effective_timeout_min(Group(id=1, title="x", verify_timeout_min=15)) == 15
     assert effective_timeout_min(None) == 5
 
@@ -117,11 +117,11 @@ async def test_verify_opened_endpoint(
         session,
     )
 
-    bad = client.post(
+    bad = await client.post(
         "/verify/opened", json={"init_data": "x=1&hash=00", "bot_id": TEST_BOT_ID, "nonce": "op2"}
     )
     assert bad.status_code == 401
-    ok = client.post(
+    ok = await client.post(
         "/verify/opened",
         json={
             "init_data": make_init_data(TEST_BOT_TOKEN, user_id=req.user_id),

@@ -85,7 +85,8 @@ async def db_session(db_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
         session = AsyncSession(
             bind=connection,
             join_transaction_mode="create_savepoint",
-            expire_on_commit=False,  # project: the tests read attributes after commit, as the old in-memory fixture did
+            # project: tests read attributes after commit, as the old fixture allowed
+            expire_on_commit=False,
         )
         try:
             yield session
