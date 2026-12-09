@@ -8,8 +8,8 @@ import asyncio
 
 import structlog
 
-from vectorguard.api.app import _build_dispatcher
 from vectorguard.config import settings
+from vectorguard.runtime.app import _build_dispatcher
 from vectorguard.shared.infrastructure.core.logging import configure_logging
 from vectorguard.shared.infrastructure.core.registry import all_bots, build_bots
 from vectorguard.shared.infrastructure.db.migrate import upgrade_to_head
