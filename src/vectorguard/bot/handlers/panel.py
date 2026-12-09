@@ -44,10 +44,10 @@ from vectorguard.modules.announcements.application.announcements import (
     remove_announcement,
     toggle_announcement,
 )
+from vectorguard.modules.member_tags.application.member_tags import sanitize_tag, tag_member
 from vectorguard.services.analytics import extended_stats
 from vectorguard.services.antiad_cache import antiad_cache
 from vectorguard.services.audit import audit_admin
-from vectorguard.services.member_tags import sanitize_tag, tag_member
 from vectorguard.services.presets import PRESETS, apply_preset
 from vectorguard.services.user_lang import resolve_lang
 from vectorguard.services.verification import ban_member, unban_member

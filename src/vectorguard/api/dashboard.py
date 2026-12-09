@@ -216,7 +216,7 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
         if field in _STR_FIELDS:
             setattr(g, field, (str(value)[:2000]) or None)
         elif field == "verified_tag":
-            from vectorguard.services.member_tags import sanitize_tag
+            from vectorguard.modules.member_tags.application.member_tags import sanitize_tag
 
             g.verified_tag = sanitize_tag(str(value)) or None
         elif field in _INT_FIELDS:
