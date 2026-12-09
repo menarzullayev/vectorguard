@@ -13,7 +13,6 @@ import time
 from collections.abc import AsyncIterator
 from io import BytesIO
 
-import uvicorn
 from aiogram import Bot, Dispatcher
 from aiogram.types import Update
 from fastapi import FastAPI, Header, HTTPException, Request, Response
@@ -73,7 +72,13 @@ from vectorguard.shared.presentation.activity import ActivityMiddleware
 from vectorguard.shared.presentation.cleancmd import CleanCommandMiddleware
 from vectorguard.shared.presentation.menu import setup_commands
 from vectorguard.shared.presentation.middleware import DbSessionMiddleware
-from vectorguard.shared.infrastructure.monitoring.ops import build_ops_app, health_payload, ops_port
+from vectorguard.shared.infrastructure.monitoring.ops import (
+    build_ops_app,
+    health_payload,
+    ops_port,
+    start_ops_server,
+    stop_ops_server,
+)
 from vectorguard.shared.presentation.security_headers import SecurityHeadersMiddleware
 
 log = logging.getLogger(__name__)
@@ -213,17 +218,12 @@ def create_app() -> FastAPI:
         app.state.heartbeat = heartbeat
         heartbeat_stop = asyncio.Event()
         heartbeat_task = asyncio.create_task(heartbeat.run(heartbeat_stop))
-        ops_server = None
-        ops_task = None
+        ops = None
         port = ops_port(settings.ops_port)
         if port is not None:
-            ops_app = build_ops_app(lambda: getattr(app.state, "heartbeat", None))
-            ops_server = uvicorn.Server(
-                uvicorn.Config(
-                    ops_app, host="127.0.0.1", port=port, lifespan="off", log_level="warning"
-                )
+            ops = await start_ops_server(
+                build_ops_app(lambda: getattr(app.state, "heartbeat", None)), port
             )
-            ops_task = asyncio.create_task(ops_server.serve())
         sweep_task = asyncio.create_task(_sweep_loop())
         digest_task = asyncio.create_task(_digest_loop())
         announce_task = asyncio.create_task(_announce_loop())
@@ -232,9 +232,7 @@ def create_app() -> FastAPI:
             yield
         finally:
             heartbeat_stop.set()
-            if ops_server is not None and ops_task is not None:
-                ops_server.should_exit = True
-                await ops_task
+            await stop_ops_server(ops)
             for task in (heartbeat_task, sweep_task, digest_task, announce_task):
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):

@@ -7,10 +7,14 @@ on every request. OPS_PORT empty means the ops server is off.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
+import socket
 import time
 from collections.abc import Callable
 
+import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -92,3 +96,41 @@ def ops_port(setting: str) -> int | None:
     """OPS_PORT: empty or blank means off."""
     value = setting.strip()
     return int(value) if value else None
+
+
+class OpsServer:
+    """A running ops server: its uvicorn server and the task that serves it."""
+
+    def __init__(self, server: uvicorn.Server, task: asyncio.Task[None]) -> None:
+        self.server = server
+        self.task = task
+
+
+async def start_ops_server(app: FastAPI, port: int) -> OpsServer | None:
+    """Serve `app` on 127.0.0.1:port. A busy port is logged and skipped: the bot keeps running.
+
+    No log_config, log_level or access_log is passed: uvicorn's global logging stays as the main
+    server set it up.
+    """
+    try:
+        sock = socket.create_server(("127.0.0.1", port))
+    except OSError as exc:
+        log.error("ops port %s is not available, running without it: %s", port, exc)
+        return None
+    server = uvicorn.Server(uvicorn.Config(app, lifespan="off", log_config=None))
+    task = asyncio.create_task(server.serve(sockets=[sock]))
+    log.info("ops server listening on 127.0.0.1:%s", port)
+    return OpsServer(server, task)
+
+
+async def stop_ops_server(ops: OpsServer | None) -> None:
+    """Stops the ops server and waits for it. Never raises: the caller still cancels its tasks."""
+    if ops is None:
+        return
+    ops.server.should_exit = True
+    with contextlib.suppress(BaseException):
+        await asyncio.wait_for(ops.task, timeout=5.0)
+    if not ops.task.done():
+        ops.task.cancel()
+        with contextlib.suppress(BaseException):
+            await ops.task
