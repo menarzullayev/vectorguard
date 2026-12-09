@@ -1,4 +1,4 @@
-"""Characterization of modules/emoji_admin/presentation/handlers.py, services/member_tags.tag_member and bot/menu.py.
+"""Characterization of the emoji admin handler, member_tags.tag_member and bot/menu.py."""
 
 Pins who may run the ROOT emoji commands, the reply texts they send, the DB rows they write and
 the registry they update; the member tag call; and the command menu each language gets.
