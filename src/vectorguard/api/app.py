@@ -24,7 +24,6 @@ from sqlalchemy import func, select, text
 
 from vectorguard.api.dashboard import router as dashboard_router
 from vectorguard.api.security_headers import SecurityHeadersMiddleware
-from vectorguard.api.verify import router as verify_router
 from vectorguard.bot.activity import ActivityMiddleware
 from vectorguard.bot.antiflood import AntiFloodMiddleware
 from vectorguard.bot.cleancmd import CleanCommandMiddleware
@@ -63,6 +62,7 @@ from vectorguard.modules.verification.application.verification import (
     purge_old_modlogs,
     timeout_sweep,
 )
+from vectorguard.modules.verification.presentation.routes import router as verify_router
 from vectorguard.shared.application import activity
 from vectorguard.shared.application.alerting import alert_admin
 from vectorguard.shared.application.analytics import extended_stats

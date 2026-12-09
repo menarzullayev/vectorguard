@@ -111,7 +111,11 @@ async def test_verify_opened_endpoint(
 
     monkeypatch.setattr(settings, "bot_token", TEST_BOT_TOKEN)
     req = await _pending(session, -2006, "op2", minutes_ago=0)
-    _patch_factory(monkeypatch, "vectorguard.api.verify.async_session_factory", session)
+    _patch_factory(
+        monkeypatch,
+        "vectorguard.modules.verification.presentation.routes.async_session_factory",
+        session,
+    )
 
     bad = client.post(
         "/verify/opened", json={"init_data": "x=1&hash=00", "bot_id": TEST_BOT_ID, "nonce": "op2"}
