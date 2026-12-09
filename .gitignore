@@ -30,3 +30,8 @@ backups/
 
 # ── Deploy signallari (host-cron watchdog o'qiydi) ─────────────────────────
 deploy/.force-restart*
+
+# Live env files stay out of git; encrypted ones (*.enc.env) and the example are kept.
+*.env
+!*.enc.env
+!.env.example

@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     hc_ping_key: str = ""
     hc_slug: str = "vectorguard-api"
     sentry_dsn: str = ""
+    # Ops port (127.0.0.1): /health, /ready, /metrics. Empty = off.
+    ops_port: str = ""
 
     # Rate-limit: bir user_id oynada nechta /verify urinishi
     rate_limit_max: int = 5

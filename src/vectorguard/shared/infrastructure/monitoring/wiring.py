@@ -16,6 +16,7 @@ from sqlalchemy import text
 from vectorguard.config import settings
 from vectorguard.shared.infrastructure.core.registry import get_bot
 from vectorguard.shared.infrastructure.db import async_session_factory
+from vectorguard.shared.infrastructure.monitoring import errors
 from vectorguard.shared.infrastructure.monitoring.heartbeat import Heartbeat, Pinger
 
 log = logging.getLogger(__name__)
@@ -60,11 +61,5 @@ def build_heartbeat() -> Heartbeat:
 
 
 def init_sentry() -> bool:
-    """Starts Sentry when SENTRY_DSN is set. Returns whether it was started."""
-    if not settings.sentry_dsn:
-        return False
-    import sentry_sdk
-
-    sentry_sdk.init(dsn=settings.sentry_dsn, traces_sample_rate=0.0)
-    log.info("sentry started")
-    return True
+    """Starts Sentry (scrubbed, see errors.py) when SENTRY_DSN is set."""
+    return errors.init_sentry(settings.sentry_dsn)

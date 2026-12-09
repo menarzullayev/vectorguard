@@ -5,7 +5,6 @@ The clock is fake: each pulse advances it by PULSE_SEC. Healthchecks sends are r
 
 import asyncio
 import logging
-from typing import Any
 
 import pytest
 
@@ -185,23 +184,3 @@ async def test_the_key_never_reaches_a_log(caplog: pytest.LogCaptureFixture) -> 
     text = "\n".join(r.getMessage() for r in caplog.records)
     assert SECRET_KEY not in text
     assert "vectorguard-api" in text  # the check slug is allowed
-
-
-async def test_ready_route_reports_200_when_ready_and_503_when_not(client: Any, app: Any) -> None:
-    probe, clock = Probe(), Clock()
-    hbeat, _sent = _heartbeat(probe, clock, key="")
-    app.state.heartbeat = hbeat
-    await hbeat.pulse()
-    ok = await client.get("/ready")
-    assert ok.status_code == 200 and ok.json()["ok"] is True
-
-    probe.db_ok = False
-    down = await client.get("/ready")
-    assert down.status_code == 503 and down.json()["db"] is False
-
-
-async def test_ready_route_is_503_before_the_heartbeat_starts(client: Any, app: Any) -> None:
-    if hasattr(app.state, "heartbeat"):
-        delattr(app.state, "heartbeat")
-    response = await client.get("/ready")
-    assert response.status_code == 503 and response.json()["starting"] is True

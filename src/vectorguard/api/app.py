@@ -13,14 +13,14 @@ import time
 from collections.abc import AsyncIterator
 from io import BytesIO
 
+import uvicorn
 from aiogram import Bot, Dispatcher
 from aiogram.types import Update
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.routing import APIRoute
-from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
-from sqlalchemy import func, select, text
+from sqlalchemy import select
 
 from vectorguard.config import settings
 from vectorguard.i18n import t
@@ -59,8 +59,8 @@ from vectorguard.shared.infrastructure.core.context_aiogram import (
 from vectorguard.shared.infrastructure.core.context_asgi import RequestLogContext
 from vectorguard.shared.infrastructure.core.limiter import TelegramSendLimiter
 from vectorguard.shared.infrastructure.core.logging import configure_logging
-from vectorguard.shared.infrastructure.core.metrics import active_groups, reach_users_30d
 from vectorguard.shared.infrastructure.core.metrics import active_users as active_users_g
+from vectorguard.shared.infrastructure.core.metrics import reach_users_30d
 from vectorguard.shared.infrastructure.core.registry import (
     all_bots,
     build_bots,
@@ -73,6 +73,7 @@ from vectorguard.shared.presentation.activity import ActivityMiddleware
 from vectorguard.shared.presentation.cleancmd import CleanCommandMiddleware
 from vectorguard.shared.presentation.menu import setup_commands
 from vectorguard.shared.presentation.middleware import DbSessionMiddleware
+from vectorguard.shared.infrastructure.monitoring.ops import build_ops_app, health_payload, ops_port
 from vectorguard.shared.presentation.security_headers import SecurityHeadersMiddleware
 
 log = logging.getLogger(__name__)
@@ -212,6 +213,17 @@ def create_app() -> FastAPI:
         app.state.heartbeat = heartbeat
         heartbeat_stop = asyncio.Event()
         heartbeat_task = asyncio.create_task(heartbeat.run(heartbeat_stop))
+        ops_server = None
+        ops_task = None
+        port = ops_port(settings.ops_port)
+        if port is not None:
+            ops_app = build_ops_app(lambda: getattr(app.state, "heartbeat", None))
+            ops_server = uvicorn.Server(
+                uvicorn.Config(
+                    ops_app, host="127.0.0.1", port=port, lifespan="off", log_level="warning"
+                )
+            )
+            ops_task = asyncio.create_task(ops_server.serve())
         sweep_task = asyncio.create_task(_sweep_loop())
         digest_task = asyncio.create_task(_digest_loop())
         announce_task = asyncio.create_task(_announce_loop())
@@ -220,6 +232,9 @@ def create_app() -> FastAPI:
             yield
         finally:
             heartbeat_stop.set()
+            if ops_server is not None and ops_task is not None:
+                ops_server.should_exit = True
+                await ops_task
             for task in (heartbeat_task, sweep_task, digest_task, announce_task):
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
@@ -366,36 +381,8 @@ def create_app() -> FastAPI:
 
     @app.get("/health")
     async def health() -> dict[str, object]:
-        # DB ping + bot soni — monitoring/liveness uchun
-        db_ok = True
-        try:
-            async with async_session_factory() as s:
-                await s.execute(text("SELECT 1"))
-        except Exception:
-            db_ok = False
-        return {"ok": db_ok, "db": "up" if db_ok else "down", "bots": len(all_bots())}
-
-    @app.get("/ready")
-    async def ready() -> Response:
-        # Readiness for the process supervisor and Healthchecks: DB and Telegram (see monitoring).
-        heartbeat = getattr(app.state, "heartbeat", None)
-        if heartbeat is None:
-            return JSONResponse({"ok": False, "starting": True}, status_code=503)
-        state = await heartbeat.readiness()
-        return JSONResponse(state.as_dict(), status_code=200 if state.ok else 503)
-
-    @app.get("/metrics")
-    async def metrics() -> Response:
-        # Faol guruhlar gauge'ini yangilaymiz (bot admin bo'lgan guruhlar)
-        try:
-            async with async_session_factory() as s:
-                n = await s.scalar(
-                    select(func.count()).select_from(Group).where(Group.bot_present.is_(True))
-                )
-            active_groups.set(n or 0)
-        except Exception:
-            log.exception("metrics: active_groups yangilanmadi")
-        return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+        # Public port: the production watchdog reads this (unchanged). /ready, /metrics: ops port.
+        return await health_payload()
 
     return app
 
