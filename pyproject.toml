@@ -9,7 +9,7 @@ dependencies = [
     "alembic>=1.20.1",
     "aiosqlite>=0.22.1",
     "pydantic-settings>=2.16.4,<3",
-    "fastapi>=0.165.2,<0.166",
+    "fastapi>=0.165.2,<0.169",
     "uvicorn>=0.56.0,<0.57",
     "aiohttp>=3.14.5",
     "structlog>=26.1.0",
@@ -35,10 +35,10 @@ dev = [
     "pytest-cov>=7.1.0,<8",
     "pytest-timeout==2.4.0",
     "pytest-randomly==5.1.0",
-    "hypothesis==6.170.34",
+    "hypothesis==6.173.2",
     "pytest-socket==0.8.1",
     "time-machine==3.6.0",
-    "pytest-xdist==3.8.0",
+    "pytest-xdist==3.9.0",
     "diff-cover>=12.0.0,<13",
 ]
 
@@ -127,7 +127,7 @@ DEP002 = [
 
 [dependency-groups]
 dev = [
-    "httpx2==2.18.0",
+    "httpx2==2.18.1",
 ]
 
 # Layering (0007 PR2c): inner layers never import presentation; feature application never imports its presentation.
