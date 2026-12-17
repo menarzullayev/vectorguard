@@ -34,7 +34,7 @@ from vectorguard.shared.domain.blocklist import ACTIONS as BL_ACTIONS
 from vectorguard.shared.domain.blocklist import MODES as BL_MODES
 from vectorguard.shared.domain.blocklist import TEXT_MODES
 from vectorguard.shared.domain.emoji import icon as _emoji_icon
-from vectorguard.shared.domain.locks import LOCK_TYPES
+from vectorguard.shared.domain.locks import LOCK_ACTIONS, LOCK_TYPES
 from vectorguard.shared.domain.tiers import effective_tier, limit_for
 from vectorguard.shared.infrastructure.antiad_cache import antiad_cache
 from vectorguard.shared.infrastructure.antiflood import admin_cache, flood_config
@@ -340,10 +340,10 @@ async def cmd_actiontopic(msg: Message, bot: Bot, session: AsyncSession) -> None
 
 async def _build_export(session: AsyncSession, group: Group) -> dict[str, Any]:
     locks = [
-        lt
-        for (lt,) in (
-            await session.execute(select(Lock.lock_type).where(Lock.group_id == group.id))
-        ).all()
+        {"type": r.lock_type, "action": r.action, "reason": r.reason}
+        for r in (await session.execute(select(Lock).where(Lock.group_id == group.id)))
+        .scalars()
+        .all()
     ]
     blocklist = [
         {"word": r.word, "mode": r.match_mode, "action": r.action, "reason": r.reason}
@@ -532,10 +532,24 @@ async def _apply_import(session: AsyncSession, group: Group, data: dict[str, Any
     if isinstance(data.get("locks"), list):
         await session.execute(delete(Lock).where(Lock.group_id == gid))
         cap = limit_for(tier, "locks")
-        for lt in list(
-            dict.fromkeys(x for x in data["locks"] if isinstance(x, str) and x in LOCK_TYPES)
-        )[:cap]:
-            session.add(Lock(group_id=gid, lock_type=lt))
+        lseen: set[str] = set()
+        for item in data["locks"]:
+            if len(lseen) >= cap:
+                break
+            if isinstance(item, str):  # v1 orqaga-moslik: oddiy tur satri
+                lt, l_action, l_reason = item, None, None
+            elif isinstance(item, dict) and isinstance(item.get("type"), str):
+                lt = item["type"]
+                la = item.get("action")
+                l_action = la if la in LOCK_ACTIONS else None
+                l_reason = str(item["reason"])[:200] if item.get("reason") else None
+            else:
+                continue
+            lt = lt.lower()
+            if lt not in LOCK_TYPES or lt in lseen:
+                continue
+            lseen.add(lt)
+            session.add(Lock(group_id=gid, lock_type=lt, action=l_action, reason=l_reason))
     if isinstance(data.get("blocklist"), list):
         await session.execute(delete(BlacklistWord).where(BlacklistWord.group_id == gid))
         cap = limit_for(tier, "blocklist")

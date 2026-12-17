@@ -15,9 +15,10 @@
 
 | # | Ish | Holat | Risk | Prod-deploy kerakmi |
 |---|---|---|---|---|
-| P0 | Baseline CI yashil (test env bilan) | ⏳ | — | yo'q |
-| P1 | Export/import — VG o'z barcha maydonlariga to'liq qamrov | ⬜ | past | migration yo'q |
-| P2 | Locks: `reason` ustuni + yangi lock turlari | ⬜ | past (additive) | ha (migration) |
+| P0 | Baseline CI yashil (test env bilan) | ✅ | — | yo'q |
+| P1 | Export/import — VG o'z barcha maydonlariga to'liq qamrov | ✅ | past | migration yo'q |
+| P2a | Locks: `reason`+`action` ustunlari + per-lock override | ⏳ | past (additive) | ha (migration) |
+| P2b | Yangi lock turlari (spoiler, externalreply, forward*, ...) | ⬜ | past (additive) | yo'q (kod) |
 | P3 | Pins moduli (antichannelpin, cleanlinked) | ⬜ | past (additive) | ha (migration) |
 | P4 | Per-tur clean_service / clean_command | ⬜ | past (additive) | ha (migration) |
 | P5 | Greetings granularligi (kick_after/mute_for/mute_mode) | ⬜ | o'rta | ha (migration) |

@@ -146,7 +146,7 @@ async def test_export_import_roundtrip(session: AsyncSession):
     await session.commit()
 
     data = await _build_export(session, src)
-    assert data["group"]["warn_limit"] == 5 and data["locks"] == ["url"]
+    assert data["group"]["warn_limit"] == 5 and data["locks"][0]["type"] == "url"
 
     dst = Group(id=-8601, title="Dst")
     session.add(dst)
@@ -364,3 +364,31 @@ async def test_import_children_dedupe_and_validate(session: AsyncSession):
         .all()
     )
     assert list(ra) == [9]
+
+
+async def test_export_import_lock_reason_action(session: AsyncSession):
+    """P2: per-lock action+reason round-trip; v1 satr-ro'yxat import ham ishlaydi."""
+    src = Group(id=-8640, title="S3")
+    session.add(src)
+    session.add(Lock(group_id=-8640, lock_type="url", action="ban", reason="no links"))
+    await session.commit()
+    data = await _build_export(session, src)
+    assert data["locks"] == [{"type": "url", "action": "ban", "reason": "no links"}]
+
+    dst = Group(id=-8641, title="D3")
+    session.add(dst)
+    await session.commit()
+    await _apply_import(session, dst, data)
+    lk = (await session.execute(select(Lock).where(Lock.group_id == -8641))).scalars().first()
+    assert lk is not None and lk.lock_type == "url"
+    assert lk.action == "ban" and lk.reason == "no links"
+
+    # v1 orqaga-moslik: oddiy satrlar; invalid action → None
+    dst2 = Group(id=-8642, title="D4")
+    session.add(dst2)
+    await session.commit()
+    await _apply_import(session, dst2, {"locks": ["sticker", {"type": "url", "action": "evil"}]})
+    rows = (await session.execute(select(Lock).where(Lock.group_id == -8642))).scalars().all()
+    by = {r.lock_type: r for r in rows}
+    assert set(by) == {"sticker", "url"}
+    assert by["sticker"].action is None and by["url"].action is None

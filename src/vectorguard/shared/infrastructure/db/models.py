@@ -411,6 +411,9 @@ class Lock(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     group_id: Mapped[int] = mapped_column(BigInteger, index=True)
     lock_type: Mapped[str] = mapped_column(String(24))  # url|forward|media|sticker|...
+    # Per-lock override (None = Group.lock_action) va sabab matni — Rose pariteti.
+    action: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
 
 class Connection(Base):

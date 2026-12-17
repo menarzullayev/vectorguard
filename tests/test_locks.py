@@ -229,3 +229,36 @@ async def test_lock_no_duplicate_rows(session: AsyncSession, mock_bot: AsyncMock
     rows = (await session.execute(select(Lock.lock_type).where(Lock.group_id == gid))).all()
     c = Counter(r[0] for r in rows)
     assert c["photo"] == 1 and c["video"] == 1
+
+
+# ── P2: per-lock action override + reason ─────────────────────────────────────
+
+
+async def test_lock_cache_detail_returns_override(session: AsyncSession):
+    """lock_cache.detail per-lock (action, reason) ni qaytaradi; yo'q bo'lsa (None, None)."""
+    gid = -9150
+    session.add(Group(id=gid, title="T"))
+    session.add(Lock(group_id=gid, lock_type="url", action="mute", reason="no"))
+    await session.commit()
+    lc = LockCache()
+    assert await lc.detail(session, gid, "url") == ("mute", "no")
+    assert await lc.detail(session, gid, "sticker") == (None, None)
+
+
+async def test_lock_reason_in_modlog(session: AsyncSession, mock_bot: AsyncMock):
+    """Per-lock reason enforcement modlog'iga yoziladi (delete yo'li)."""
+    from sqlalchemy import select
+
+    from vectorguard.shared.infrastructure.db.models import ModLog
+
+    gid = -9260
+    session.add(Group(id=gid, title="T"))  # lock_action default → delete
+    session.add(Lock(group_id=gid, lock_type="sticker", reason="stikerlar taqiq"))
+    await session.commit()
+    lock_cache.invalidate(gid)
+    admin_cache._cache.pop(gid, None)
+    mock_bot.get_chat_administrators = AsyncMock(return_value=[])
+    await lock_scan(_live_msg(gid, sticker=object()), mock_bot, session)
+    mock_bot.delete_message.assert_awaited_once()
+    ml = (await session.execute(select(ModLog).where(ModLog.group_id == gid))).scalars().first()
+    assert ml is not None and ml.action == "lock_del" and ml.reason == "stikerlar taqiq"

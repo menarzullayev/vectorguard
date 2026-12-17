@@ -21,7 +21,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.shared.domain.locks import LOCK_TYPES
+from vectorguard.shared.domain.locks import LOCK_ACTIONS, LOCK_TYPES
 from vectorguard.shared.domain.tiers import effective_tier, limit_for
 from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.shared.infrastructure.antiflood import admin_cache
@@ -41,7 +41,6 @@ log = logging.getLogger(__name__)
 router = Router(name="locks")
 
 _GROUP = {"group", "supergroup"}
-_ACTIONS = ("delete", "warn", "mute", "ban", "kick")
 
 # Qo'llab-quvvatlanadigan qulf turlari (validatsiya + /locktypes).
 
@@ -236,7 +235,7 @@ async def cmd_lockaction(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     lang, _ = g
     parts = (msg.text or "").split()
-    if len(parts) < 2 or parts[1].lower() not in _ACTIONS:
+    if len(parts) < 2 or parts[1].lower() not in LOCK_ACTIONS:
         await msg.answer(t("lockaction_usage", lang))
         return
     grp = await _ensure_group(session, msg)
@@ -255,27 +254,36 @@ def _is_command(msg: Message) -> bool:
 
 
 async def _enforce(
-    msg: Message, bot: Bot, session: AsyncSession, ltype: str, action: str, lang: str
+    msg: Message,
+    bot: Bot,
+    session: AsyncSession,
+    ltype: str,
+    action: str,
+    lang: str,
+    reason: str | None = None,
 ) -> None:
     with contextlib.suppress(Exception):
         await bot.delete_message(msg.chat.id, msg.message_id)
     if msg.from_user is None:
         return
     uid, name = msg.from_user.id, msg.from_user.full_name
+    rtext = reason or ltype  # per-lock sabab bo'lsa modlog/warn'da ko'rsatiladi
     # DIQQAT: mute/ban/kick FAQAT muvaffaqiyatda log qilinadi (soxta "muted" audit yozmasin).
     if action == "warn":
-        await _apply_warn(msg, bot, session, lang, 0, uid, name, f"lock:{ltype}", quiet=True)
+        await _apply_warn(
+            msg, bot, session, lang, 0, uid, name, reason or f"lock:{ltype}", quiet=True
+        )
     elif action == "mute":
         if await restrict_member(bot.id, msg.chat.id, uid, can_send=False):
-            await _log(session, msg.chat.id, 0, uid, "lock_mute", ltype)
+            await _log(session, msg.chat.id, 0, uid, "lock_mute", rtext)
     elif action == "ban":
         if await ban_member(bot.id, msg.chat.id, uid):
-            await _log(session, msg.chat.id, 0, uid, "lock_ban", ltype)
+            await _log(session, msg.chat.id, 0, uid, "lock_ban", rtext)
     elif action == "kick":
         if await kick_member(bot.id, msg.chat.id, uid):
-            await _log(session, msg.chat.id, 0, uid, "lock_kick", ltype)
+            await _log(session, msg.chat.id, 0, uid, "lock_kick", rtext)
     else:  # delete
-        await _log(session, msg.chat.id, 0, uid, "lock_del", ltype)
+        await _log(session, msg.chat.id, 0, uid, "lock_del", rtext)
 
 
 @router.message(F.chat.type.in_(_GROUP))
@@ -309,4 +317,6 @@ async def lock_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     matched = locks & _message_locks(msg)
     if not matched:
         raise SkipHandler
-    await _enforce(msg, bot, session, sorted(matched)[0], action, await _lang(msg, session))
+    ltype = sorted(matched)[0]
+    override, reason = await lock_cache.detail(session, msg.chat.id, ltype)
+    await _enforce(msg, bot, session, ltype, override or action, await _lang(msg, session), reason)

@@ -41,3 +41,6 @@ LOCK_TYPES: frozenset[str] = frozenset(
         "all",
     }
 )
+
+# Qulf enforcement harakatlari (Group.lock_action va per-lock Lock.action uchun yagona manba).
+LOCK_ACTIONS: frozenset[str] = frozenset({"delete", "warn", "mute", "ban", "kick"})
