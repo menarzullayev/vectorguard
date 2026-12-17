@@ -262,3 +262,41 @@ async def test_lock_reason_in_modlog(session: AsyncSession, mock_bot: AsyncMock)
     mock_bot.delete_message.assert_awaited_once()
     ml = (await session.execute(select(ModLog).where(ModLog.group_id == gid))).scalars().first()
     assert ml is not None and ml.action == "lock_del" and ml.reason == "stikerlar taqiq"
+
+
+# ── P2b: kengaytirilgan lock turlari ──────────────────────────────────────────
+
+
+def test_detect_p2b_structural_types():
+    assert "spoiler" in _message_locks(_m(text="x", has_media_spoiler=True))
+    assert "externalreply" in _message_locks(_m(text="x", external_reply=object()))
+    assert "paidmedia" in _message_locks(_m(paid_media=object()))
+    assert "giveaway" in _message_locks(_m(giveaway=object()))
+    assert "checklist" in _message_locks(_m(checklist=object()))
+    assert "album" in _message_locks(_m(photo=[object()], media_group_id="mg1"))
+
+
+def test_detect_cjk_and_zalgo():
+    assert "cjk" in _message_locks(_m(text="こんにちは"))  # yapon
+    assert "cjk" in _message_locks(_m(text="中文"))  # xitoy
+    assert "zalgo" in _message_locks(_m(text="a\u0300\u0301\u0302\u0303"))  # 4 birlashuvchi belgi
+    assert "zalgo" not in _message_locks(_m(text="normal latin text"))
+    assert "cjk" not in _message_locks(_m(text="normal latin text"))
+
+
+def test_detect_forward_subtypes():
+    from aiogram.types import MessageOriginChannel, MessageOriginUser
+
+    ch = MessageOriginChannel.model_construct(type="channel")
+    assert "forwardchannel" in _message_locks(_m(text="x", forward_origin=ch))
+
+    human = MessageOriginUser.model_construct(
+        type="user", sender_user=TgUser(id=1, is_bot=False, first_name="A")
+    )
+    h = _message_locks(_m(text="x", forward_origin=human))
+    assert "forwarduser" in h and "forwardbot" not in h
+
+    bot = MessageOriginUser.model_construct(
+        type="user", sender_user=TgUser(id=2, is_bot=True, first_name="B")
+    )
+    assert {"forwarduser", "forwardbot"} <= _message_locks(_m(text="x", forward_origin=bot))

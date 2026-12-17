@@ -16,7 +16,12 @@ import re
 from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.filters import Command
-from aiogram.types import Message
+from aiogram.types import (
+    Message,
+    MessageOriginChannel,
+    MessageOriginHiddenUser,
+    MessageOriginUser,
+)
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,6 +55,9 @@ _INVITE_RE = re.compile(r"(?i)(?:t|telegram)\.me/(?:joinchat/|\+)")
 _RTL_RE = re.compile(r"[‪-‮⁦-⁩‏]")
 _CYRILLIC_RE = re.compile(r"[Ѐ-ӿ]")
 _ARABIC_RE = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
+_CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]")
+# zalgo — ketma-ket 3+ birlashuvchi diakritik belgi (odatdagi matnda deyarli uchramaydi).
+_ZALGO_RE = re.compile(r"[\u0300-\u036f\u0483-\u0489\u1ab0-\u1aff\u1dc0-\u1dff]{3,}")
 
 
 def _message_locks(msg: Message) -> set[str]:
@@ -89,6 +97,26 @@ def _message_locks(msg: Message) -> set[str]:
         h.add("forward")
     if h & _MEDIA_SUBTYPES:
         h.add("media")
+    # P2b — kengaytirilgan turlar (Bot API 7.x–10.x)
+    if msg.has_media_spoiler:
+        h.add("spoiler")
+    if msg.external_reply:
+        h.add("externalreply")
+    if msg.paid_media:
+        h.add("paidmedia")
+    if msg.giveaway or msg.giveaway_winners:
+        h.add("giveaway")
+    if msg.checklist:
+        h.add("checklist")
+    if msg.media_group_id:
+        h.add("album")
+    origin = msg.forward_origin
+    if isinstance(origin, MessageOriginChannel):
+        h.add("forwardchannel")
+    elif isinstance(origin, MessageOriginUser | MessageOriginHiddenUser):
+        h.add("forwarduser")
+    if isinstance(origin, MessageOriginUser) and origin.sender_user.is_bot:
+        h.add("forwardbot")
 
     text = msg.text or msg.caption or ""
     ents = list(msg.entities or []) + list(msg.caption_entities or [])
@@ -122,6 +150,10 @@ def _message_locks(msg: Message) -> set[str]:
             h.add("cyrillic")
         if _ARABIC_RE.search(text):
             h.add("arabic")
+        if _CJK_RE.search(text):
+            h.add("cjk")
+        if _ZALGO_RE.search(text):
+            h.add("zalgo")
     h.add("all")  # 'all' qulf → har qanday non-admin xabar
     return h
 
