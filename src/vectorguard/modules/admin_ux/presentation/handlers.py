@@ -36,10 +36,12 @@ from vectorguard.shared.domain.blocklist import TEXT_MODES
 from vectorguard.shared.domain.emoji import icon as _emoji_icon
 from vectorguard.shared.domain.locks import LOCK_TYPES
 from vectorguard.shared.domain.tiers import effective_tier, limit_for
-from vectorguard.shared.infrastructure.antiflood import admin_cache
+from vectorguard.shared.infrastructure.antiad_cache import antiad_cache
+from vectorguard.shared.infrastructure.antiflood import admin_cache, flood_config
 from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.data_export import build_export
 from vectorguard.shared.infrastructure.db.models import (
+    AllowedChannel,
     ApprovedUser,
     BlacklistWord,
     DisabledCommand,
@@ -53,6 +55,7 @@ from vectorguard.shared.infrastructure.db.models import (
     KeywordFilter,
     Lock,
     Note,
+    ReportAdmin,
     Warn,
 )
 from vectorguard.shared.infrastructure.filter_cache import filter_cache
@@ -364,26 +367,88 @@ async def _build_export(session: AsyncSession, group: Group) -> dict[str, Any]:
         .scalars()
         .all()
     ]
+    approved = [
+        r.user_id
+        for r in (
+            await session.execute(select(ApprovedUser).where(ApprovedUser.group_id == group.id))
+        )
+        .scalars()
+        .all()
+    ]
+    allowed = [
+        {"chat_id": r.chat_id, "title": r.title}
+        for r in (
+            await session.execute(select(AllowedChannel).where(AllowedChannel.group_id == group.id))
+        )
+        .scalars()
+        .all()
+    ]
+    disabled = [
+        r.command
+        for r in (
+            await session.execute(
+                select(DisabledCommand).where(DisabledCommand.group_id == group.id)
+            )
+        )
+        .scalars()
+        .all()
+    ]
+    reports = [
+        r.user_id
+        for r in (
+            await session.execute(select(ReportAdmin).where(ReportAdmin.group_id == group.id))
+        )
+        .scalars()
+        .all()
+    ]
     return {
-        "version": 1,
+        "version": 2,
         "group": {
+            # greetings / rules
             "welcome_message": group.welcome_message,
+            "welcome_media_id": group.welcome_media_id,
+            "welcome_media_type": group.welcome_media_type,
             "rules_text": group.rules_text,
+            "goodbye_text": group.goodbye_text,
+            "clean_welcome": group.clean_welcome,
+            # moderation
             "clean_service": group.clean_service,
             "filter_links": group.filter_links,
-            "clean_welcome": group.clean_welcome,
-            "goodbye_text": group.goodbye_text,
+            "clean_commands": group.clean_commands,
+            "admin_error": group.admin_error,
+            "anon_admin": group.anon_admin,
             "warn_limit": group.warn_limit,
             "warn_action": group.warn_action,
             "warn_time_min": group.warn_time_min,
             "lock_action": group.lock_action,
             "blocklist_action": group.blocklist_action,
+            # captcha / join
             "captcha_mode": group.captcha_mode,
+            "open_captcha": group.open_captcha,
+            "verify_timeout_min": group.verify_timeout_min,
+            # antiflood / antiraid
+            "flood_max": group.flood_max,
+            "flood_window": group.flood_window,
+            "flood_mute": group.flood_mute,
+            "flood_action": group.flood_action,
+            "antiraid_auto": group.antiraid_auto,
+            # anti-ad
+            "antiad_enabled": group.antiad_enabled,
+            "antiad_action": group.antiad_action,
+            "antiad_threshold": group.antiad_threshold,
+            "antiad_grace_sec": group.antiad_grace_sec,
+            # misc
+            "verified_tag": group.verified_tag,
+            "language": group.language,
         },
         "locks": locks,
         "blocklist": blocklist,
         "filters": filters,
         "notes": notes,
+        "approved_users": approved,
+        "allowed_channels": allowed,
+        "disabled_commands": disabled,
+        "report_admins": reports,
     }
 
 
@@ -400,25 +465,55 @@ async def cmd_export(msg: Message, bot: Bot, session: AsyncSession) -> None:
     await msg.answer_document(doc, caption=t("export_done", lang))
 
 
-_STR_FIELDS = (
-    "welcome_message",
-    "rules_text",
-    "goodbye_text",
-    "warn_action",
-    "lock_action",
-    "blocklist_action",
-    "captcha_mode",
+# Import maydonlari. tier/monetizatsiya/identifikatsiya/internal maydonlar ATAYLAB tashqarida
+# (import monetizatsiya yoki identifikatsiyani buzmasin). String uzunliklari DB ustun
+# cheklovlariga mos — PG/MySQL overflow bermasin (SQLite jim qabul qilib xatoni yashirardi).
+_STR_FIELDS: dict[str, int] = {
+    "welcome_message": 1000,
+    "welcome_media_id": 255,
+    "welcome_media_type": 16,
+    "rules_text": 2000,
+    "goodbye_text": 1000,
+    "warn_action": 16,
+    "lock_action": 16,
+    "blocklist_action": 16,
+    "captcha_mode": 12,
+    "flood_action": 16,
+    "antiad_action": 16,
+    "verified_tag": 16,
+    "language": 5,
+}
+_INT_FIELDS = (
+    "warn_limit",
+    "warn_time_min",
+    "flood_max",
+    "flood_window",
+    "flood_mute",
+    "antiad_threshold",
+    "antiad_grace_sec",
+    "verify_timeout_min",
 )
-_INT_FIELDS = ("warn_limit", "warn_time_min")
-_BOOL_FIELDS = ("clean_service", "filter_links", "clean_welcome", "admin_error", "anon_admin")
+_BOOL_FIELDS = (
+    "clean_service",
+    "filter_links",
+    "clean_welcome",
+    "admin_error",
+    "anon_admin",
+    "clean_commands",
+    "antiraid_auto",
+    "antiad_enabled",
+    "open_captcha",
+)
+# Tarif limiti yo'q child jadvallar (approved/allowed/disabled/report) uchun qat'iy chegara.
+_MISC_IMPORT_CAP = 1000
 
 
 def _apply_group_fields(group: Group, gd: dict[str, Any]) -> None:
-    """Import qiymatlarini TUR bilan tekshirib qo'llaymiz (qo'lda tahrirlangan JSON buzmasin)."""
-    for f in _STR_FIELDS:
+    """Import qiymatlarini TUR + uzunlik bilan qo'llaymiz (buzuq/qo'lda JSON zarar qilmasin)."""
+    for f, maxlen in _STR_FIELDS.items():
         if f in gd:
             v = gd[f]
-            setattr(group, f, str(v)[:2000] if v is not None else None)
+            setattr(group, f, str(v)[:maxlen] if v is not None else None)
     for f in _INT_FIELDS:
         if f in gd and isinstance(gd[f], int) and not isinstance(gd[f], bool):
             setattr(group, f, gd[f])
@@ -501,6 +596,55 @@ async def _apply_import(session: AsyncSession, group: Group, data: dict[str, Any
                 continue
             nseen.add(tr)
             session.add(Note(group_id=gid, trigger=tr, content=str(n["content"])[:2000]))
+    if isinstance(data.get("approved_users"), list):
+        await session.execute(delete(ApprovedUser).where(ApprovedUser.group_id == gid))
+        aseen: set[int] = set()
+        for au in data["approved_users"]:
+            if len(aseen) >= _MISC_IMPORT_CAP:
+                break
+            if isinstance(au, int) and not isinstance(au, bool) and au not in aseen:
+                aseen.add(au)
+                session.add(ApprovedUser(group_id=gid, user_id=au))
+    if isinstance(data.get("allowed_channels"), list):
+        await session.execute(delete(AllowedChannel).where(AllowedChannel.group_id == gid))
+        cseen: set[int] = set()
+        for ch in data["allowed_channels"]:
+            if len(cseen) >= _MISC_IMPORT_CAP:
+                break
+            if not (isinstance(ch, dict) and isinstance(ch.get("chat_id"), int)):
+                continue
+            cid = ch["chat_id"]
+            if isinstance(cid, bool) or cid in cseen:
+                continue
+            cseen.add(cid)
+            ctitle = ch.get("title")
+            session.add(
+                AllowedChannel(
+                    group_id=gid, chat_id=cid, title=(str(ctitle)[:255] if ctitle else None)
+                )
+            )
+    if isinstance(data.get("disabled_commands"), list):
+        await session.execute(delete(DisabledCommand).where(DisabledCommand.group_id == gid))
+        dseen: set[str] = set()
+        for cmd in data["disabled_commands"]:
+            if len(dseen) >= _MISC_IMPORT_CAP:
+                break
+            if not isinstance(cmd, str):
+                continue
+            cmd2 = cmd.lower()[:32]
+            if not cmd2 or cmd2 in dseen:
+                continue
+            dseen.add(cmd2)
+            session.add(DisabledCommand(group_id=gid, command=cmd2))
+    if isinstance(data.get("report_admins"), list):
+        await session.execute(delete(ReportAdmin).where(ReportAdmin.group_id == gid))
+        rseen: set[int] = set()
+        for ru in data["report_admins"]:
+            if len(rseen) >= _MISC_IMPORT_CAP:
+                break
+            if isinstance(ru, int) and not isinstance(ru, bool) and ru not in rseen:
+                rseen.add(ru)
+                session.add(ReportAdmin(group_id=gid, user_id=ru))
     await session.commit()
 
 
@@ -536,8 +680,13 @@ async def cmd_import(msg: Message, bot: Bot, session: AsyncSession) -> None:
         log.warning("import failed chat=%s", msg.chat.id)
         await msg.answer(t("import_bad", lang))
         return
-    for cache in (filter_cache, lock_cache):
-        cache.invalidate(msg.chat.id)
+    # Import qilingan har bir sozlama guruhidagi keshni yangilaymiz (darhol kuchga kirsin).
+    filter_cache.invalidate(msg.chat.id)
+    lock_cache.invalidate(msg.chat.id)
+    approved_cache.invalidate(msg.chat.id)
+    disabled_cache.invalidate(msg.chat.id)
+    flood_config.invalidate(msg.chat.id)
+    antiad_cache.invalidate(msg.chat.id)
     await msg.answer(t("import_done", lang))
 
 

@@ -19,6 +19,7 @@ from vectorguard.modules.filters.presentation.handlers import filter_cache, scan
 from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.approval import approved_cache
 from vectorguard.shared.infrastructure.db.models import (
+    AllowedChannel,
     ApprovedUser,
     BlacklistWord,
     DisabledCommand,
@@ -26,6 +27,7 @@ from vectorguard.shared.infrastructure.db.models import (
     KeywordFilter,
     Lock,
     Note,
+    ReportAdmin,
 )
 
 
@@ -239,3 +241,126 @@ async def test_import_validates_and_dedupes(session: AsyncSession):
         .all()
     )
     assert len(kfs) == 1  # dublikat dedupe qilindi
+
+
+async def test_export_import_full_settings_and_children(session: AsyncSession):
+    """P1: export/import barcha sozlama maydonlari + child jadvallarni (approved/allowed/
+    disabled/report) to'liq qamraydi — VG eksporti haqiqiy backup."""
+    src = Group(
+        id=-8620,
+        title="Src2",
+        goodbye_text="bye",
+        clean_commands=True,
+        admin_error=False,
+        anon_admin=True,
+        antiad_enabled=True,
+        antiad_action="mute",
+        antiad_threshold=70,
+        antiad_grace_sec=30,
+        flood_max=5,
+        flood_window=10,
+        flood_mute=600,
+        flood_action="mute",
+        antiraid_auto=True,
+        open_captcha=False,
+        verify_timeout_min=9,
+        verified_tag="OK",
+        language="ru",
+    )
+    session.add(src)
+    session.add(ApprovedUser(group_id=-8620, user_id=111))
+    session.add(AllowedChannel(group_id=-8620, chat_id=-100222, title="Ch"))
+    session.add(DisabledCommand(group_id=-8620, command="stats"))
+    session.add(ReportAdmin(group_id=-8620, user_id=333))
+    await session.commit()
+
+    data = await _build_export(session, src)
+    assert data["version"] == 2
+    assert data["group"]["antiad_threshold"] == 70 and data["group"]["language"] == "ru"
+    assert data["approved_users"] == [111]
+    assert data["disabled_commands"] == ["stats"]
+    assert data["report_admins"] == [333]
+    assert data["allowed_channels"] == [{"chat_id": -100222, "title": "Ch"}]
+
+    dst = Group(id=-8621, title="Dst2")
+    session.add(dst)
+    await session.commit()
+    await _apply_import(session, dst, data)
+
+    assert dst.goodbye_text == "bye"
+    assert dst.clean_commands is True and dst.admin_error is False and dst.anon_admin is True
+    assert dst.antiad_enabled is True and dst.antiad_action == "mute"
+    assert dst.antiad_threshold == 70 and dst.antiad_grace_sec == 30
+    assert dst.flood_max == 5 and dst.flood_mute == 600 and dst.flood_action == "mute"
+    assert dst.antiraid_auto is True and dst.open_captcha is False
+    assert dst.verify_timeout_min == 9 and dst.verified_tag == "OK" and dst.language == "ru"
+    ap = (
+        (await session.execute(select(ApprovedUser.user_id).where(ApprovedUser.group_id == -8621)))
+        .scalars()
+        .all()
+    )
+    assert list(ap) == [111]
+    ac = (
+        (await session.execute(select(AllowedChannel).where(AllowedChannel.group_id == -8621)))
+        .scalars()
+        .first()
+    )
+    assert ac is not None and ac.chat_id == -100222 and ac.title == "Ch"
+    dc = (
+        (
+            await session.execute(
+                select(DisabledCommand.command).where(DisabledCommand.group_id == -8621)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert list(dc) == ["stats"]
+    ra = (
+        (await session.execute(select(ReportAdmin.user_id).where(ReportAdmin.group_id == -8621)))
+        .scalars()
+        .all()
+    )
+    assert list(ra) == [333]
+
+
+async def test_import_children_dedupe_and_validate(session: AsyncSession):
+    """P1 regressiya: child import bool/non-int/dublikatni tozalaydi, cap'ga bo'ysunadi."""
+    dst = Group(id=-8720, title="D2")
+    session.add(dst)
+    await session.commit()
+    data = {
+        "approved_users": [5, 5, True, "x"],  # dup + bool + non-int → faqat 5
+        "allowed_channels": [{"title": "no-id"}, {"chat_id": -1}],  # birinchi (id yo'q) tashlanadi
+        "disabled_commands": ["Stats", "stats", 7],  # lowercase dedupe + non-str tashlanadi
+        "report_admins": [9, 9],  # dedupe
+    }
+    await _apply_import(session, dst, data)
+    ap = (
+        (await session.execute(select(ApprovedUser.user_id).where(ApprovedUser.group_id == -8720)))
+        .scalars()
+        .all()
+    )
+    assert list(ap) == [5]
+    ac = (
+        (await session.execute(select(AllowedChannel).where(AllowedChannel.group_id == -8720)))
+        .scalars()
+        .all()
+    )
+    assert len(ac) == 1 and ac[0].chat_id == -1
+    dc = (
+        (
+            await session.execute(
+                select(DisabledCommand.command).where(DisabledCommand.group_id == -8720)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert list(dc) == ["stats"]
+    ra = (
+        (await session.execute(select(ReportAdmin.user_id).where(ReportAdmin.group_id == -8720)))
+        .scalars()
+        .all()
+    )
+    assert list(ra) == [9]
