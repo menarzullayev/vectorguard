@@ -81,6 +81,10 @@ class Group(Base):
     log_bot_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # Clean commands — /buyruq xabarlarini qayta ishlangach avto-o'chirish (tozalik).
     clean_commands: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    # Pins (Rose 'pins'): antichannelpin — linked kanal auto-pin'ini bekor qilish;
+    # cleanlinked — linked kanaldan avto-forward postlarni o'chirish.
+    antichannelpin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    cleanlinked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
     # Admin modul. admin_error: non-admin buyruq ishlatganda xato javob (default ON).
     admin_error: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
     # anon_admin: anonim adminlarga (guruh nomidan yozuvchilar) ruxsat (default OFF — xavfsizlik).

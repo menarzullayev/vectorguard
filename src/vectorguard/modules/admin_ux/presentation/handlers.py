@@ -415,6 +415,8 @@ async def _build_export(session: AsyncSession, group: Group) -> dict[str, Any]:
             "clean_service": group.clean_service,
             "filter_links": group.filter_links,
             "clean_commands": group.clean_commands,
+            "antichannelpin": group.antichannelpin,
+            "cleanlinked": group.cleanlinked,
             "admin_error": group.admin_error,
             "anon_admin": group.anon_admin,
             "warn_limit": group.warn_limit,
@@ -503,6 +505,8 @@ _BOOL_FIELDS = (
     "antiraid_auto",
     "antiad_enabled",
     "open_captcha",
+    "antichannelpin",
+    "cleanlinked",
 )
 # Tarif limiti yo'q child jadvallar (approved/allowed/disabled/report) uchun qat'iy chegara.
 _MISC_IMPORT_CAP = 1000

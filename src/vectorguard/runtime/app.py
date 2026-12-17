@@ -32,6 +32,7 @@ from vectorguard.modules.moderation.presentation import handlers as moderation
 from vectorguard.modules.monetize.presentation import handlers as monetize
 from vectorguard.modules.open_captcha.presentation import handlers as open_captcha
 from vectorguard.modules.panel.presentation import handlers as panel
+from vectorguard.modules.pins.presentation import handlers as pins
 from vectorguard.modules.security.presentation import handlers as security
 from vectorguard.modules.verification.presentation.routes import router as verify_router
 from vectorguard.runtime.jobs import (
@@ -100,6 +101,8 @@ def _build_dispatcher() -> Dispatcher:
     dp.include_router(admin_ux.router)  # W7 approval/disable/import-export/privacy
     dp.include_router(monetize.router)  # W8 tier/upgrade/Stars/clone
     dp.include_router(emoji_admin.router)  # ROOT: custom emoji sozlash
+    # pins: linked-kanal avto-forward postlari (cleanlinked/antichannelpin) — antiad/locks'dan OLDIN
+    dp.include_router(pins.router)
     # antiad: reklama skaneri locks/filters'dan OLDIN — reklama topilmasa SkipHandler
     # (aks holda locks'ning url qulfi reklamani jimgina o'chirib, grace oqimini yutardi)
     dp.include_router(antiad.router)
