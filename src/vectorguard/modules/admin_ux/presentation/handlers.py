@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.config import settings
 from vectorguard.i18n import t
+from vectorguard.modules.admin_ux.application.rose_import import is_rose_export, rose_to_import
 from vectorguard.shared.domain.blocklist import ACTIONS as BL_ACTIONS
 from vectorguard.shared.domain.blocklist import MODES as BL_MODES
 from vectorguard.shared.domain.blocklist import TEXT_MODES
@@ -690,6 +691,8 @@ async def cmd_import(msg: Message, bot: Bot, session: AsyncSession) -> None:
     except Exception:
         await msg.answer(t("import_bad", lang))
         return
+    if is_rose_export(data):  # @MissRose_bot /export faylini avto-aniqlab o'giramiz
+        data = rose_to_import(data)
     group = await _ensure_group(session, msg)
     try:
         await _apply_import(session, group, data)

@@ -22,7 +22,9 @@
 | P3 | Pins moduli (antichannelpin, cleanlinked) | ✅ | past (additive) | ha (migration) |
 | P4 | Per-tur clean_service / clean_command | ⬜ | past (additive) | ha (migration) |
 | P5 | Greetings granularligi (kick_after/mute_for/mute_mode) | ⬜ | o'rta | ha (migration) |
-| P6 | Rose-format import adapter (DSL + mapping) | ⬜ | o'rta | yo'q (kod) |
+| P6 | Rose-format import adapter (DSL + mapping) | ✅ | o'rta | yo'q (kod) |
+| P4 | Per-tur clean_service / clean_command | ⬜ | past (additive) | ha (migration) |
+| P5 | Greetings granularligi (kick_after/mute_for/mute_mode) | ⬜ | o'rta | ha (migration) |
 | P7 | B-guruh: FK+cascade + orphan cleanup (TAYYORLASH) | ⬜ | yuqori | owner qarori |
 | P8 | C-guruh: enum/CHECK, tier dedup, sentinel | ⬜ | o'rta | owner qarori |
 
