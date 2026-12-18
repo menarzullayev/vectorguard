@@ -627,6 +627,38 @@ async def cmd_setgoodbye(msg: Message, bot: Bot, session: AsyncSession) -> None:
     await msg.answer(t("goodbye_saved", lang))
 
 
+def _onoff_toggle(current: bool, text: str | None) -> bool:
+    val = (text or "").split(maxsplit=1)
+    arg = val[1].strip().lower() if len(val) > 1 else ""
+    return (not current) if arg not in ("on", "off") else (arg == "on")
+
+
+@router.message(Command("welcome"))
+async def cmd_welcome_toggle(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    """Welcome yuborishni yoqadi/o'chiradi (matn saqlanadi): /welcome [on|off]."""
+    g = await _guard(msg, bot, session)
+    if g is None:
+        return
+    lang, _ = g
+    grp = await _ensure_group(session, msg)
+    grp.welcome_enabled = _onoff_toggle(grp.welcome_enabled, msg.text)
+    await session.commit()
+    await msg.answer(t("welcome_on" if grp.welcome_enabled else "welcome_off", lang))
+
+
+@router.message(Command("goodbye"))
+async def cmd_goodbye_toggle(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    """Goodbye yuborishni yoqadi/o'chiradi (matn saqlanadi): /goodbye [on|off]."""
+    g = await _guard(msg, bot, session)
+    if g is None:
+        return
+    lang, _ = g
+    grp = await _ensure_group(session, msg)
+    grp.goodbye_enabled = _onoff_toggle(grp.goodbye_enabled, msg.text)
+    await session.commit()
+    await msg.answer(t("goodbye_on" if grp.goodbye_enabled else "goodbye_off", lang))
+
+
 @router.message(Command("cleanwelcome"))
 async def cmd_cleanwelcome(msg: Message, bot: Bot, session: AsyncSession) -> None:
     g = await _guard(msg, bot, session)

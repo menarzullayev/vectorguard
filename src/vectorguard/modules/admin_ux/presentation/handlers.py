@@ -412,6 +412,8 @@ async def _build_export(session: AsyncSession, group: Group) -> dict[str, Any]:
             "rules_text": group.rules_text,
             "goodbye_text": group.goodbye_text,
             "clean_welcome": group.clean_welcome,
+            "welcome_enabled": group.welcome_enabled,
+            "goodbye_enabled": group.goodbye_enabled,
             # moderation
             "clean_service": group.clean_service,
             "filter_links": group.filter_links,
@@ -512,6 +514,8 @@ _BOOL_FIELDS = (
     "open_captcha",
     "antichannelpin",
     "cleanlinked",
+    "welcome_enabled",
+    "goodbye_enabled",
 )
 # Tarif limiti yo'q child jadvallar (approved/allowed/disabled/report) uchun qat'iy chegara.
 _MISC_IMPORT_CAP = 1000

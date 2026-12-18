@@ -124,9 +124,13 @@ def _apply_group(data: dict[str, Any], group: dict[str, Any]) -> None:
         w = greet.get("welcome")
         if isinstance(w, dict) and w.get("text"):
             group["welcome_message"] = str(w["text"])
+        if "should_welcome" in greet:
+            group["welcome_enabled"] = bool(greet["should_welcome"])
         gb = greet.get("goodbye")
-        if greet.get("should_goodbye") and isinstance(gb, dict) and gb.get("text"):
+        if isinstance(gb, dict) and gb.get("text"):
             group["goodbye_text"] = str(gb["text"])
+        if "should_goodbye" in greet:
+            group["goodbye_enabled"] = bool(greet["should_goodbye"])
         if "should_clean" in greet:
             group["clean_welcome"] = bool(greet["should_clean"])
         mm = greet.get("mute_mode")

@@ -73,6 +73,9 @@ class Group(Base):
     # W5. Xayrlashuv xabari (a'zo chiqqanda) + eski welcome'ni tozalash.
     goodbye_text: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     clean_welcome: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    # Welcome/goodbye yoqilganmi — matn saqlab, yuborishni to'xtatish (Rose should_*).
+    welcome_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
+    goodbye_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
     # W7. Forum topic — mod harakat/log xabarlari yuboriladigan topic (None = umumiy).
     action_topic_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Log kanal — mod harakatlar aks ettiriladi (None = o'chiq). log_bot_id = kanalda
