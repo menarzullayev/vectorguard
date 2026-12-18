@@ -89,7 +89,10 @@ def test_rose_to_import_structure():
     assert g["warn_limit"] == 3 and g["warn_action"] == "ban"
     assert g["flood_max"] == 5 and g["flood_window"] == 10 and g["flood_mute"] == 600
     assert g["flood_action"] == "mute" and g["antiraid_auto"] is True
-    assert g["clean_service"] is True and g["clean_commands"] is True
+    from vectorguard.shared.domain.clean import COMMAND_BITS, SERVICE_BITS
+
+    assert g["clean_service"] is True and g["clean_service_mask"] == SERVICE_BITS["join"]
+    assert g["clean_commands"] is True and g["clean_command_mask"] == COMMAND_BITS["admin"]
 
     ltypes = {lk["type"] for lk in out["locks"]}
     assert ltypes == {"url", "invitelink"}  # anonchannel + sticker(off) tashlandi

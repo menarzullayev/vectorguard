@@ -416,6 +416,8 @@ async def _build_export(session: AsyncSession, group: Group) -> dict[str, Any]:
             "clean_service": group.clean_service,
             "filter_links": group.filter_links,
             "clean_commands": group.clean_commands,
+            "clean_service_mask": group.clean_service_mask,
+            "clean_command_mask": group.clean_command_mask,
             "antichannelpin": group.antichannelpin,
             "cleanlinked": group.cleanlinked,
             "admin_error": group.admin_error,
@@ -495,6 +497,8 @@ _INT_FIELDS = (
     "antiad_threshold",
     "antiad_grace_sec",
     "verify_timeout_min",
+    "clean_service_mask",
+    "clean_command_mask",
 )
 _BOOL_FIELDS = (
     "clean_service",

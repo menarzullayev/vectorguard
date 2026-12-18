@@ -81,6 +81,9 @@ class Group(Base):
     log_bot_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # Clean commands — /buyruq xabarlarini qayta ishlangach avto-o'chirish (tozalik).
     clean_commands: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    # Per-tur tozalash maskasi (0 = hamma tur). clean_service/clean_commands yoqilganda qo'llanadi.
+    clean_service_mask: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    clean_command_mask: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Pins (Rose 'pins'): antichannelpin — linked kanal auto-pin'ini bekor qilish;
     # cleanlinked — linked kanaldan avto-forward postlarni o'chirish.
     antichannelpin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())

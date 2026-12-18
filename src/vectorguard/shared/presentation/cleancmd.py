@@ -1,7 +1,8 @@
 """Clean Commands — /buyruq xabarlarini qayta ishlangach avto-o'chirish (guruh tozaligi).
 
 Group.clean_commands yoqilgan bo'lsa: outer middleware handler tugagach guruhdagi
-buyruq xabarini (best-effort) o'chiradi. Sozlama TTL-cache bilan (DB'ni har xabarda urмaymiz).
+buyruq xabarini (best-effort) o'chiradi. Per-tur (admin/user/other) mask bilan cheklanadi.
+Sozlama TTL-cache bilan (DB'ni har xabarda urmaymiz).
 """
 
 from __future__ import annotations
@@ -16,24 +17,31 @@ from aiogram.types import Message, TelegramObject
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from vectorguard.shared.domain.clean import COMMAND_BITS, should_clean
+from vectorguard.shared.infrastructure.antiflood import admin_cache
 from vectorguard.shared.infrastructure.db.models import Group
 
 _GROUP = ("group", "supergroup")
 
 
 class CleanCommandCache:
-    """Group.clean_commands — TTL kesh (chat_id → bool)."""
+    """Group.clean_commands + per-tur mask — TTL kesh (chat_id → (enabled, mask))."""
 
     def __init__(self, ttl: float = 60.0) -> None:
         self._ttl = ttl
-        self._cache: dict[int, tuple[bool, float]] = {}
+        self._cache: dict[int, tuple[tuple[bool, int], float]] = {}
 
-    async def get(self, session: AsyncSession, chat_id: int) -> bool:
+    async def get(self, session: AsyncSession, chat_id: int) -> tuple[bool, int]:
         now = time.monotonic()
         entry = self._cache.get(chat_id)
         if entry is not None and entry[1] > now:
             return entry[0]
-        val = bool(await session.scalar(select(Group.clean_commands).where(Group.id == chat_id)))
+        row = (
+            await session.execute(
+                select(Group.clean_commands, Group.clean_command_mask).where(Group.id == chat_id)
+            )
+        ).first()
+        val: tuple[bool, int] = (bool(row[0]), int(row[1])) if row else (False, 0)
         self._cache[chat_id] = (val, now + self._ttl)
         return val
 
@@ -42,6 +50,21 @@ class CleanCommandCache:
 
 
 clean_cmd_cache = CleanCommandCache()
+
+
+async def _should_clean_cmd(bot: Any, event: Message, session: AsyncSession, mask: int) -> bool:
+    """mask==0 → hammasi; aks holda yuboruvchi kategoriyasi (admin/user/other) bo'yicha."""
+    if mask == 0:
+        return True
+    if event.sender_chat is not None:
+        bit = COMMAND_BITS["other"]
+    elif event.from_user is not None and await admin_cache.is_admin(
+        bot, event.chat.id, event.from_user.id
+    ):
+        bit = COMMAND_BITS["admin"]
+    else:
+        bit = COMMAND_BITS["user"]
+    return should_clean(mask, bit)
 
 
 class CleanCommandMiddleware(BaseMiddleware):
@@ -64,10 +87,11 @@ class CleanCommandMiddleware(BaseMiddleware):
                 and session is not None
                 and bot is not None
                 and await _addressed_to_us(bot, text)
-                and await clean_cmd_cache.get(session, event.chat.id)
             ):
-                with contextlib.suppress(Exception):
-                    await bot.delete_message(event.chat.id, event.message_id)
+                enabled, mask = await clean_cmd_cache.get(session, event.chat.id)
+                if enabled and await _should_clean_cmd(bot, event, session, mask):
+                    with contextlib.suppress(Exception):
+                        await bot.delete_message(event.chat.id, event.message_id)
         return result
 
 

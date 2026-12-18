@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from vectorguard.shared.domain.clean import COMMAND_BITS, SERVICE_BITS
 from vectorguard.shared.domain.locks import LOCK_ACTIONS, LOCK_TYPES
 
 # Rose reason-DSL amal tokenlari → VG action.
@@ -87,6 +88,22 @@ def is_rose_export(data: dict[str, Any]) -> bool:
     return isinstance(data.get("data"), dict) and "bot_id" in data and "version" in data
 
 
+def _rose_clean_mask(typed: dict[str, Any], bits: dict[str, int]) -> tuple[bool, int] | None:
+    """Rose {type: {clean: bool}} → (enabled, mask). None = hech narsa tozalanmaydi.
+
+    'all' tozalansa mask=0 (hammasi). VG qamramaydigan tur (videochat) e'tiborsiz.
+    """
+    cleaned = [t for t, v in typed.items() if isinstance(v, dict) and v.get("clean")]
+    if not cleaned:
+        return None
+    if "all" in cleaned:
+        return (True, 0)
+    mask = 0
+    for t in cleaned:
+        mask |= bits.get(t, 0)
+    return (True, mask)
+
+
 def _apply_group(data: dict[str, Any], group: dict[str, Any]) -> None:
     admin = data.get("admin")
     if isinstance(admin, dict):
@@ -156,15 +173,15 @@ def _apply_group(data: dict[str, Any], group: dict[str, Any]) -> None:
 
     cs = data.get("clean_service")
     if isinstance(cs, dict) and isinstance(cs.get("service_types"), dict):
-        group["clean_service"] = any(
-            isinstance(v, dict) and v.get("clean") for v in cs["service_types"].values()
-        )
+        r = _rose_clean_mask(cs["service_types"], SERVICE_BITS)
+        if r is not None:
+            group["clean_service"], group["clean_service_mask"] = r
 
     cc = data.get("clean_command")
     if isinstance(cc, dict) and isinstance(cc.get("command_types"), dict):
-        group["clean_commands"] = any(
-            isinstance(v, dict) and v.get("clean") for v in cc["command_types"].values()
-        )
+        r = _rose_clean_mask(cc["command_types"], COMMAND_BITS)
+        if r is not None:
+            group["clean_commands"], group["clean_command_mask"] = r
 
 
 def rose_to_import(rose: dict[str, Any]) -> dict[str, Any]:
