@@ -13,14 +13,26 @@ import urllib.parse
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 
 from vectorguard.modules.verification.application.verification import validate_init_data
+from vectorguard.shared.domain.blocklist import ACTIONS as BLOCK_ACTIONS
+from vectorguard.shared.domain.blocklist import MODES as BLOCK_MODES
+from vectorguard.shared.domain.blocklist import TEXT_MODES
+from vectorguard.shared.domain.locks import LOCK_ACTIONS, LOCK_TYPES
 from vectorguard.shared.infrastructure.analytics import extended_stats
 from vectorguard.shared.infrastructure.audit import audit_admin
 from vectorguard.shared.infrastructure.core.registry import all_bots
 from vectorguard.shared.infrastructure.db import Group, async_session_factory
-from vectorguard.shared.infrastructure.db.models import RULES_TEXT_MAX, WELCOME_MESSAGE_MAX
+from vectorguard.shared.infrastructure.db.models import (
+    RULES_TEXT_MAX,
+    WELCOME_MESSAGE_MAX,
+    BlacklistWord,
+    KeywordFilter,
+    Lock,
+    Note,
+)
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -32,11 +44,14 @@ _STR_MAX = {"welcome_message": WELCOME_MESSAGE_MAX, "rules_text": RULES_TEXT_MAX
 _INT_FIELDS = {"verify_timeout_min": (1, 60), "warn_limit": (1, 10), "flood_max": (3, 50)}
 _BOOL_FIELDS = {
     "clean_service",
+    "clean_commands",
     "filter_links",
     "antiad_enabled",
     "admin_error",
     "anon_admin",
     "antiraid_auto",
+    "antichannelpin",
+    "cleanlinked",
 }
 # enum maydon -> ruxsat etilgan qiymatlar
 _ENUM_FIELDS = {
@@ -187,11 +202,16 @@ async def api_group(body: GroupReq) -> dict[str, object]:
             "verify_timeout_min": g.verify_timeout_min,
             "language": g.language or "",
             "clean_service": g.clean_service,
+            "clean_commands": g.clean_commands,
             "filter_links": g.filter_links,
             "antiad_enabled": g.antiad_enabled,
             "admin_error": g.admin_error,
             "anon_admin": g.anon_admin,
             "antiraid_auto": g.antiraid_auto,
+            "antichannelpin": g.antichannelpin,
+            "cleanlinked": g.cleanlinked,
+            "lock_action": g.lock_action or "delete",
+            "blocklist_action": g.blocklist_action or "delete",
             "captcha_mode": g.captcha_mode or "slider",
             "warn_action": g.warn_action or "mute",
             "warn_limit": g.warn_limit or 3,
@@ -254,6 +274,10 @@ async def api_setting(body: SettingReq) -> dict[str, bool]:
         from vectorguard.shared.infrastructure.filter_cache import filter_cache
 
         filter_cache.invalidate(body.group_id)
+    if field == "clean_commands":
+        from vectorguard.shared.presentation.cleancmd import clean_cmd_cache
+
+        clean_cmd_cache.invalidate(body.group_id)
     return {"ok": True}
 
 
@@ -370,3 +394,402 @@ async def api_ann_remove(body: AnnIdReq) -> dict[str, bool]:
         if ok:
             await audit_admin(session, body.group_id, uid, "ann_remove", reason=f"id={body.ann_id}")
     return {"ok": ok}
+
+
+# ── Parite: locks / notes / filters / blocklist ────────────────────────────────
+# Har amal /komanda bilan bir xil normalizatsiya + tarif limiti + kesh yangilash.
+# Guruh admini (group-admin) autentifikatsiyasi _auth_admin orqali.
+
+_ITEM_MAX = 2000  # note content / filter reply uzunligi (model String(2000))
+
+
+def _affected(res: object) -> int:
+    """DELETE natijasidan ta'sirlangan qatorlar soni (async Result.rowcount tiplanmagan)."""
+    return int(getattr(res, "rowcount", 0) or 0)
+
+
+class IdReq(BaseModel):
+    init_data: str
+    group_id: int
+    item_id: int
+
+
+class LockToggleReq(BaseModel):
+    init_data: str
+    group_id: int
+    lock_type: str
+    on: bool
+
+
+class ActionReq(BaseModel):
+    init_data: str
+    group_id: int
+    action: str
+
+
+class NoteAddReq(BaseModel):
+    init_data: str
+    group_id: int
+    trigger: str
+    content: str
+
+
+class FilterAddReq(BaseModel):
+    init_data: str
+    group_id: int
+    keyword: str
+    reply: str
+    match_mode: str = "word"
+
+
+class BlocklistAddReq(BaseModel):
+    init_data: str
+    group_id: int
+    word: str
+    match_mode: str = "word"
+    action: str | None = None
+    reason: str | None = None
+
+
+@router.post("/api/dashboard/locks")
+async def api_locks(body: GroupReq) -> dict[str, object]:
+    await _auth_admin(body.init_data, body.group_id)
+    from vectorguard.shared.infrastructure.lock_cache import lock_cache
+
+    async with async_session_factory() as session:
+        active, action = await lock_cache.get(session, body.group_id)
+    # 'all' — wildcard (faqat /unlock uchun), grid'da ko'rsatilmaydi.
+    return {
+        "active": sorted(active),
+        "all": sorted(LOCK_TYPES - {"all"}),
+        "action": action,
+        "actions": sorted(LOCK_ACTIONS),
+    }
+
+
+@router.post("/api/dashboard/lock_toggle")
+async def api_lock_toggle(body: LockToggleReq) -> dict[str, bool]:
+    uid = await _auth_admin(body.init_data, body.group_id)
+    lt = body.lock_type.strip().lower().lstrip("#")
+    if lt not in LOCK_TYPES or lt == "all":
+        raise HTTPException(status_code=400, detail="Bad lock type")
+    from vectorguard.shared.infrastructure.lock_cache import lock_cache
+    from vectorguard.shared.presentation.tiers import at_limit
+
+    async with async_session_factory() as session:
+        g = await session.get(Group, body.group_id)
+        if g is None:
+            raise HTTPException(status_code=404, detail="Group not found")
+        exists = (
+            await session.execute(
+                select(Lock).where(Lock.group_id == body.group_id, Lock.lock_type == lt)
+            )
+        ).scalar_one_or_none()
+        if body.on:
+            if exists is None:
+                if await at_limit(session, g, body.group_id, "locks"):
+                    raise HTTPException(status_code=400, detail="Limit reached")
+                session.add(Lock(group_id=body.group_id, lock_type=lt))
+        elif exists is not None:
+            await session.delete(exists)
+        await session.commit()
+        await audit_admin(
+            session, body.group_id, uid, "lock_toggle", reason=f"{lt}={'on' if body.on else 'off'}"
+        )
+    lock_cache.invalidate(body.group_id)
+    return {"ok": True}
+
+
+@router.post("/api/dashboard/lock_action")
+async def api_lock_action(body: ActionReq) -> dict[str, bool]:
+    uid = await _auth_admin(body.init_data, body.group_id)
+    if body.action not in LOCK_ACTIONS:
+        raise HTTPException(status_code=400, detail="Bad action")
+    from vectorguard.shared.infrastructure.lock_cache import lock_cache
+
+    async with async_session_factory() as session:
+        g = await session.get(Group, body.group_id)
+        if g is None:
+            raise HTTPException(status_code=404, detail="Group not found")
+        g.lock_action = None if body.action == "delete" else body.action
+        await session.commit()
+        await audit_admin(session, body.group_id, uid, "lock_action", reason=body.action)
+    lock_cache.invalidate(body.group_id)
+    return {"ok": True}
+
+
+@router.post("/api/dashboard/notes")
+async def api_notes(body: GroupReq) -> dict[str, object]:
+    await _auth_admin(body.init_data, body.group_id)
+    async with async_session_factory() as session:
+        rows = (
+            (
+                await session.execute(
+                    select(Note).where(Note.group_id == body.group_id).order_by(Note.trigger)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        items = [{"id": n.id, "trigger": n.trigger, "content": n.content} for n in rows]
+    return {"notes": items}
+
+
+@router.post("/api/dashboard/note_add")
+async def api_note_add(body: NoteAddReq) -> dict[str, object]:
+    uid = await _auth_admin(body.init_data, body.group_id)
+    trigger = body.trigger.lstrip("#").lower()[:64].strip()
+    content = body.content[:_ITEM_MAX]
+    if not trigger or not content.strip():
+        raise HTTPException(status_code=400, detail="Empty trigger or content")
+    from vectorguard.shared.infrastructure.filter_cache import filter_cache
+    from vectorguard.shared.presentation.tiers import at_limit
+
+    async with async_session_factory() as session:
+        g = await session.get(Group, body.group_id)
+        if g is None:
+            raise HTTPException(status_code=404, detail="Group not found")
+        note = (
+            await session.execute(
+                select(Note).where(Note.group_id == body.group_id, Note.trigger == trigger)
+            )
+        ).scalar_one_or_none()
+        if note is not None:
+            note.content = content
+        else:
+            if await at_limit(session, g, body.group_id, "notes"):
+                raise HTTPException(status_code=400, detail="Limit reached")
+            session.add(Note(group_id=body.group_id, trigger=trigger, content=content))
+        await session.commit()
+        await audit_admin(session, body.group_id, uid, "note_add", reason=trigger)
+    filter_cache.invalidate(body.group_id)
+    return {"ok": True}
+
+
+@router.post("/api/dashboard/note_remove")
+async def api_note_remove(body: IdReq) -> dict[str, bool]:
+    uid = await _auth_admin(body.init_data, body.group_id)
+    from vectorguard.shared.infrastructure.filter_cache import filter_cache
+
+    async with async_session_factory() as session:
+        res = await session.execute(
+            delete(Note).where(Note.id == body.item_id, Note.group_id == body.group_id)
+        )
+        n = _affected(res)
+        await session.commit()
+        if n:
+            await audit_admin(
+                session, body.group_id, uid, "note_remove", reason=f"id={body.item_id}"
+            )
+    filter_cache.invalidate(body.group_id)
+    return {"ok": bool(n)}
+
+
+@router.post("/api/dashboard/filters")
+async def api_filters(body: GroupReq) -> dict[str, object]:
+    await _auth_admin(body.init_data, body.group_id)
+    async with async_session_factory() as session:
+        rows = (
+            (
+                await session.execute(
+                    select(KeywordFilter)
+                    .where(KeywordFilter.group_id == body.group_id)
+                    .order_by(KeywordFilter.keyword)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        items = [
+            {"id": f.id, "keyword": f.keyword, "reply": f.reply, "match_mode": f.match_mode}
+            for f in rows
+        ]
+    return {"filters": items, "modes": list(TEXT_MODES)}
+
+
+@router.post("/api/dashboard/filter_add")
+async def api_filter_add(body: FilterAddReq) -> dict[str, object]:
+    uid = await _auth_admin(body.init_data, body.group_id)
+    kw = body.keyword.lower().strip()[:128]
+    reply = body.reply[:_ITEM_MAX]
+    mode = body.match_mode if body.match_mode in TEXT_MODES else "word"
+    if mode == "word" and ("*" in kw or "?" in kw):
+        mode = "glob"
+    if not kw or not reply.strip():
+        raise HTTPException(status_code=400, detail="Empty keyword or reply")
+    from vectorguard.shared.infrastructure.filter_cache import filter_cache
+    from vectorguard.shared.presentation.tiers import at_limit
+
+    async with async_session_factory() as session:
+        g = await session.get(Group, body.group_id)
+        if g is None:
+            raise HTTPException(status_code=404, detail="Group not found")
+        row = (
+            await session.execute(
+                select(KeywordFilter).where(
+                    KeywordFilter.group_id == body.group_id, KeywordFilter.keyword == kw
+                )
+            )
+        ).scalar_one_or_none()
+        if row is not None:
+            row.reply, row.match_mode = reply, mode
+            await session.commit()
+        else:
+            if await at_limit(session, g, body.group_id, "filters"):
+                raise HTTPException(status_code=400, detail="Limit reached")
+            try:
+                async with session.begin_nested():
+                    session.add(
+                        KeywordFilter(
+                            group_id=body.group_id, keyword=kw, reply=reply, match_mode=mode
+                        )
+                    )
+                    await session.flush()
+                await session.commit()
+            except IntegrityError:
+                await session.rollback()
+                row = (
+                    await session.execute(
+                        select(KeywordFilter).where(
+                            KeywordFilter.group_id == body.group_id, KeywordFilter.keyword == kw
+                        )
+                    )
+                ).scalar_one_or_none()
+                if row is not None:
+                    row.reply, row.match_mode = reply, mode
+                    await session.commit()
+        await audit_admin(session, body.group_id, uid, "filter_add", reason=kw)
+    filter_cache.invalidate(body.group_id)
+    return {"ok": True}
+
+
+@router.post("/api/dashboard/filter_remove")
+async def api_filter_remove(body: IdReq) -> dict[str, bool]:
+    uid = await _auth_admin(body.init_data, body.group_id)
+    from vectorguard.shared.infrastructure.filter_cache import filter_cache
+
+    async with async_session_factory() as session:
+        res = await session.execute(
+            delete(KeywordFilter).where(
+                KeywordFilter.id == body.item_id, KeywordFilter.group_id == body.group_id
+            )
+        )
+        n = _affected(res)
+        await session.commit()
+        if n:
+            await audit_admin(
+                session, body.group_id, uid, "filter_remove", reason=f"id={body.item_id}"
+            )
+    filter_cache.invalidate(body.group_id)
+    return {"ok": bool(n)}
+
+
+@router.post("/api/dashboard/blocklist")
+async def api_blocklist(body: GroupReq) -> dict[str, object]:
+    await _auth_admin(body.init_data, body.group_id)
+    async with async_session_factory() as session:
+        g = await session.get(Group, body.group_id)
+        rows = (
+            (
+                await session.execute(
+                    select(BlacklistWord)
+                    .where(BlacklistWord.group_id == body.group_id)
+                    .order_by(BlacklistWord.word)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        items = [
+            {"id": b.id, "word": b.word, "match_mode": b.match_mode, "action": b.action}
+            for b in rows
+        ]
+        action = (g.blocklist_action if g else None) or "delete"
+    return {
+        "items": items,
+        "action": action,
+        "modes": list(BLOCK_MODES),
+        "actions": sorted(BLOCK_ACTIONS),
+    }
+
+
+@router.post("/api/dashboard/blocklist_add")
+async def api_blocklist_add(body: BlocklistAddReq) -> dict[str, object]:
+    uid = await _auth_admin(body.init_data, body.group_id)
+    word = body.word.strip().lower()[:128]
+    mode = body.match_mode if body.match_mode in BLOCK_MODES else "word"
+    action = body.action if body.action in BLOCK_ACTIONS else None
+    reason = (body.reason or "").strip()[:200] or None
+    if not word:
+        raise HTTPException(status_code=400, detail="Empty word")
+    from vectorguard.shared.infrastructure.filter_cache import filter_cache
+    from vectorguard.shared.presentation.tiers import at_limit
+
+    async with async_session_factory() as session:
+        g = await session.get(Group, body.group_id)
+        if g is None:
+            raise HTTPException(status_code=404, detail="Group not found")
+        row = (
+            await session.execute(
+                select(BlacklistWord).where(
+                    BlacklistWord.group_id == body.group_id, BlacklistWord.word == word
+                )
+            )
+        ).scalar_one_or_none()
+        if row is not None:
+            row.match_mode, row.action, row.reason = mode, action, reason
+        else:
+            if await at_limit(session, g, body.group_id, "blocklist"):
+                raise HTTPException(status_code=400, detail="Limit reached")
+            session.add(
+                BlacklistWord(
+                    group_id=body.group_id,
+                    word=word,
+                    match_mode=mode,
+                    action=action,
+                    reason=reason,
+                )
+            )
+        await session.commit()
+        await audit_admin(session, body.group_id, uid, "blocklist_add", reason=word)
+    filter_cache.invalidate(body.group_id)
+    return {"ok": True}
+
+
+@router.post("/api/dashboard/blocklist_remove")
+async def api_blocklist_remove(body: IdReq) -> dict[str, bool]:
+    uid = await _auth_admin(body.init_data, body.group_id)
+    from vectorguard.shared.infrastructure.filter_cache import filter_cache
+
+    async with async_session_factory() as session:
+        res = await session.execute(
+            delete(BlacklistWord).where(
+                BlacklistWord.id == body.item_id, BlacklistWord.group_id == body.group_id
+            )
+        )
+        n = _affected(res)
+        await session.commit()
+        if n:
+            await audit_admin(
+                session, body.group_id, uid, "blocklist_remove", reason=f"id={body.item_id}"
+            )
+    filter_cache.invalidate(body.group_id)
+    return {"ok": bool(n)}
+
+
+@router.post("/api/dashboard/blocklist_action")
+async def api_blocklist_action(body: ActionReq) -> dict[str, bool]:
+    uid = await _auth_admin(body.init_data, body.group_id)
+    if body.action not in BLOCK_ACTIONS:
+        raise HTTPException(status_code=400, detail="Bad action")
+    from vectorguard.shared.infrastructure.filter_cache import filter_cache
+
+    async with async_session_factory() as session:
+        g = await session.get(Group, body.group_id)
+        if g is None:
+            raise HTTPException(status_code=404, detail="Group not found")
+        g.blocklist_action = None if body.action == "delete" else body.action
+        await session.commit()
+        await audit_admin(session, body.group_id, uid, "blocklist_action", reason=body.action)
+    filter_cache.invalidate(body.group_id)
+    return {"ok": True}
