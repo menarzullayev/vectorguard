@@ -23,10 +23,24 @@
 | P4 | Per-tur clean_service / clean_command | ⬜ | past (additive) | ha (migration) |
 | P5 | Greetings granularligi (kick_after/mute_for/mute_mode) | ⬜ | o'rta | ha (migration) |
 | P6 | Rose-format import adapter (DSL + mapping) | ✅ | o'rta | yo'q (kod) |
-| P4 | Per-tur clean_service / clean_command | ⬜ | past (additive) | ha (migration) |
-| P5 | Greetings granularligi (kick_after/mute_for/mute_mode) | ⬜ | o'rta | ha (migration) |
-| P7 | B-guruh: FK+cascade + orphan cleanup (TAYYORLASH) | ⬜ | yuqori | owner qarori |
-| P8 | C-guruh: enum/CHECK, tier dedup, sentinel | ⬜ | o'rta | owner qarori |
+| P4 | Per-tur clean_service / clean_command | ⏸ | past | kechiktirildi (pastда sabab) |
+| P5 | Greetings granularligi | ⏸ | — | mavjud maydonlar bilan qoplangan |
+| P7 | FK+cascade + orphan cleanup | ⏸ | yuqori | SQLite'da kam qiymat (Postgres uchun) |
+| P8 | C-guruh: enum/CHECK, tier dedup, sentinel | ⏸ | o'rta | owner qarori |
+
+### P4/P5/P7 bahosi (2026-12-18, nega kechiktirildi — ponytail: kam qiymatли refinement qurilmaydi)
+
+- **P4 (per-tur clean):** global `clean_service`/`clean_commands` bool allaqachon xizmat/buyruq
+  xabarlarini tozalash *qobiliyatini* beradi. Per-tur selektivlik (join'ni tozalab pin'ni qoldirish)
+  kam ishlatiladigan refinement. P6 import adapteri Rose'ning per-turini VG global'iga to'g'ri
+  o'giradi (biror tur tozalansa → VG hammasini tozalaydi). Funksional parite bor. Kerak bo'lsa alohida so'rov bilan qo'shiladi.
+- **P5 (greetings granularligi):** VG join-request captcha modeli Rose'ning in-chat mute captcha'sidan
+  farq qiladi. Rose maydonlari VG ekvivalentlari bilan ifodalanadi: `verify_timeout_min`≈kick_after,
+  `captcha_mode`≈mute_mode, welcome/goodbye mavjudligi≈should_*, `clean_welcome`≈should_clean.
+  P6 bularни map qiladi. Yangi ustun shart emas.
+- **P7 (FK+cascade+orphan):** (1) guruhlar `groups`dan **hech qachon o'chirilmaydi** → orphan yo'q;
+  (2) SQLite `foreign_keys` pragma **o'chiq** → FK constraint majburlanmaydi (dekorativ), yoqilsa
+  xatti-harakat riski. Real qiymat faqat Postgres migratsiyasida. SQLite prodда qilinmaydi.
 
 Belgilar: ⬜ boshlanmagan · ⏳ jarayonda · ✅ bajarildi (test yashil, commit) · ⏸ owner qaroriga qoldirildi
 
