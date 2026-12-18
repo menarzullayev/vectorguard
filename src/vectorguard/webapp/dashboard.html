@@ -5,76 +5,166 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>VectorGuard Dashboard</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: var(--tg-theme-bg-color, #17212b);
-    --sec: var(--tg-theme-secondary-bg-color, #232e3c);
-    --text: var(--tg-theme-text-color, #f5f5f5);
-    --hint: var(--tg-theme-hint-color, #8a99a8);
-    --link: var(--tg-theme-link-color, #6ab3f3);
-    --btn: var(--tg-theme-button-color, #50a8eb);
-    --btn-text: var(--tg-theme-button-text-color, #fff);
+    --bg: #0b0d12;
+    --emerald: #10b981;
+    --cyan: #06b6d4;
+    --violet: #8b5cf6;
+    --text: #ffffff;
+    --hint: rgba(255,255,255,0.60);
+    --line: rgba(255,255,255,0.08);
+    --glass: rgba(255,255,255,0.06);
+    --glass-2: rgba(255,255,255,0.04);
+    --field: rgba(0,0,0,0.30);
+    --danger: #e5484d;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--text); }
   body {
-    margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--text); padding: 14px; font-size: 15px;
+    margin: 0; font-family: 'Inter', -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px; min-height: 100vh; position: relative;
+    padding: calc(62px + var(--safe-top)) 14px calc(28px + var(--safe-bottom));
+    overscroll-behavior-y: none; -webkit-font-smoothing: antialiased;
   }
-  h1 { font-size: 19px; margin: 4px 0 14px; }
-  h2 { font-size: 16px; margin: 18px 0 8px; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* ── Aurora background ── */
+  .aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--bg); pointer-events: none; }
+  .aurora .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .4; }
+  .aurora .b1 { width: 300px; height: 300px; top: -80px; left: -60px; background: radial-gradient(circle, var(--emerald) 0%, transparent 70%); animation: d1 15s ease-in-out infinite; }
+  .aurora .b2 { width: 360px; height: 360px; top: 28%; right: -110px; background: radial-gradient(circle, var(--cyan) 0%, transparent 70%); animation: d2 18s ease-in-out infinite; }
+  .aurora .b3 { width: 320px; height: 320px; bottom: -100px; left: 20%; background: radial-gradient(circle, var(--violet) 0%, transparent 70%); animation: d3 16s ease-in-out infinite; }
+  .aurora .grid { position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.03) 1px, transparent 1px); background-size: 32px 32px; }
+  @keyframes d1 { 0%,100%{transform:translate(0,0) scale(1);opacity:.4;} 33%{transform:translate(26px,-22px) scale(1.08);opacity:.5;} 66%{transform:translate(-18px,16px) scale(.95);opacity:.34;} }
+  @keyframes d2 { 0%,100%{transform:translate(0,0) scale(1);opacity:.34;} 40%{transform:translate(-30px,20px) scale(1.1);opacity:.46;} 75%{transform:translate(22px,-14px) scale(.94);opacity:.3;} }
+  @keyframes d3 { 0%,100%{transform:translate(0,0) scale(1);opacity:.3;} 50%{transform:translate(16px,26px) scale(1.12);opacity:.42;} }
+
+  /* ── Top app bar ── */
+  .topbar { position: fixed; top: 0; left: 0; width: 100%; z-index: 50; height: calc(54px + var(--safe-top)); padding: var(--safe-top) 14px 0; display: flex; align-items: center; justify-content: space-between; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .topbar .tb-logo { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; }
+  .topbar .tb-logo svg { width: 20px; height: 20px; fill: var(--emerald); }
+  .topbar .tb-ic svg { width: 22px; height: 22px; fill: rgba(255,255,255,.6); }
+
+  #app { position: relative; z-index: 1; max-width: 460px; margin: 0 auto; animation: fadeUp .4s cubic-bezier(.22,1,.36,1) both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  h1 { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 2px 0 4px; }
+  h2 { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600; margin: 20px 4px 10px; color: var(--hint); text-transform: uppercase; letter-spacing: .08em; }
   .hint { color: var(--hint); font-size: 13px; }
+
+  /* ── Hero (groups list header) ── */
+  .hero { display: flex; align-items: center; gap: 14px; margin: 4px 2px 18px; }
+  .hero-logo { width: 50px; height: 50px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.3); box-shadow: 0 0 28px rgba(16,185,129,.28); flex: 0 0 auto; }
+  .hero-logo svg { width: 26px; height: 26px; fill: var(--emerald); }
+
+  /* ── Glass card ── */
   .card {
-    background: var(--sec); border-radius: 12px; padding: 14px; margin-bottom: 10px;
+    background: var(--glass);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,.12); border-radius: 20px;
+    padding: 16px; margin-bottom: 12px;
+    box-shadow: inset 0 1px 0 0 rgba(255,255,255,.14), 0 18px 40px -16px rgba(0,0,0,.6);
   }
-  .group { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
-  .group:active { opacity: .7; }
-  .group .chev { color: var(--hint); }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
-  .stat { background: var(--sec); border-radius: 10px; padding: 12px; }
-  .stat .n { font-size: 22px; font-weight: 700; }
-  .stat .l { color: var(--hint); font-size: 12px; margin-top: 2px; }
-  .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0;
-         border-bottom: 1px solid rgba(255,255,255,.06); }
+
+  /* ── Group row ── */
+  .group { display: flex; align-items: center; gap: 13px; cursor: pointer; transition: transform .12s, border-color .15s; }
+  .group:active { transform: scale(.985); }
+  .gav { width: 46px; height: 46px; flex: 0 0 auto; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; color: #fff; }
+  .gmeta { min-width: 0; flex: 1; }
+  .gt { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gs { font-size: 10.5px; letter-spacing: .12em; color: var(--emerald); margin-top: 3px; }
+  .group .chev { color: var(--hint); font-size: 22px; }
+
+  /* ── Protection score ── */
+  .score-card { display: flex; align-items: center; gap: 18px; }
+  .score { width: 112px; height: 112px; flex: 0 0 auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 30px rgba(16,185,129,.3); background: conic-gradient(var(--emerald) calc(var(--p,80) * 1%), rgba(255,255,255,.08) 0); }
+  .score-in { width: 86px; height: 86px; border-radius: 50%; background: #0d1016; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .score-val { font-family: 'JetBrains Mono', monospace; font-size: 30px; font-weight: 700; line-height: 1; }
+  .score-lbl { font-size: 10.5px; color: var(--hint); margin-top: 3px; letter-spacing: .04em; }
+  .score-meta { min-width: 0; }
+  .score-mode { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; }
+  .score-meta .hint { margin-top: 4px; }
+
+  /* ── Stat grid ── */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+  .stat { background: var(--glass-2); border: 1px solid var(--line); border-radius: 14px; padding: 13px; }
+  .stat .n { font-family: 'JetBrains Mono', monospace; font-size: 23px; font-weight: 700; background: linear-gradient(135deg, #fff, #9fe8cf); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat .l { color: var(--hint); font-size: 11.5px; margin-top: 3px; }
+
+  /* ── Rows / controls ── */
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: 0; }
-  label { color: var(--hint); font-size: 13px; }
+  label { color: rgba(255,255,255,.82); font-size: 13.5px; }
   select, textarea, input {
-    background: var(--bg); color: var(--text); border: 1px solid rgba(255,255,255,.12);
-    border-radius: 8px; padding: 8px; font-size: 14px; font-family: inherit; width: 100%;
+    background: var(--field); color: var(--text); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 10px; padding: 9px; font-size: 14px; font-family: inherit; width: 100%;
   }
-  textarea { resize: vertical; min-height: 60px; }
-  .sw { position: relative; width: 46px; height: 26px; flex: 0 0 auto; }
+  select { -webkit-appearance: none; appearance: none; padding-right: 26px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 15px) center, calc(100% - 10px) center; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+  select:focus, textarea:focus, input:focus { outline: none; border-color: rgba(16,185,129,.6); box-shadow: 0 0 0 3px rgba(16,185,129,.18); }
+  textarea { resize: vertical; min-height: 64px; }
+
+  /* ── Toggle switch ── */
+  .sw { position: relative; width: 48px; height: 28px; flex: 0 0 auto; }
   .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
-  .sw span {
-    position: absolute; inset: 0; background: #55606b; border-radius: 26px; transition: .2s;
-  }
-  .sw span::before {
-    content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px;
-    background: #fff; border-radius: 50%; transition: .2s;
-  }
-  .sw input:checked + span { background: var(--btn); }
+  .sw span { position: absolute; inset: 0; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.1); border-radius: 28px; transition: .22s; }
+  .sw span::before { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 2px; background: #fff; border-radius: 50%; transition: .22s; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  .sw input:checked + span { background: linear-gradient(135deg, var(--emerald), var(--cyan)); border-color: transparent; box-shadow: 0 0 16px rgba(16,185,129,.5); }
   .sw input:checked + span::before { transform: translateX(20px); }
-  button.save {
-    background: var(--btn); color: var(--btn-text); border: 0; border-radius: 8px;
-    padding: 8px 14px; font-size: 14px; margin-top: 8px; cursor: pointer;
-  }
-  .back { color: var(--link); cursor: pointer; margin-bottom: 10px; display: inline-block; }
+
+  /* ── Segmented preset ── */
+  .seg { display: flex; gap: 8px; margin-top: 10px; }
+  .seg-btn { flex: 1; padding: 11px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: var(--glass-2); color: var(--text); font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; transition: transform .12s, box-shadow .2s, background .2s; }
+  .seg-btn:active { transform: scale(.96); }
+  .seg-btn.on { border-color: transparent; }
+  .seg-btn.on.soft { background: linear-gradient(135deg, #10b981, #06b6d4); box-shadow: 0 0 18px rgba(16,185,129,.45); }
+  .seg-btn.on.medium { background: linear-gradient(135deg, #f59e0b, #f97316); box-shadow: 0 0 18px rgba(245,158,11,.4); }
+  .seg-btn.on.strict { background: linear-gradient(135deg, #e5484d, #b91c1c); box-shadow: 0 0 18px rgba(229,72,77,.4); }
+
+  /* ── Buttons ── */
+  button.save { background: linear-gradient(135deg, var(--emerald), var(--cyan)); color: #fff; border: 0; border-radius: 11px; padding: 10px 16px; font-size: 14px; font-weight: 600; font-family: 'Space Grotesk', sans-serif; margin-top: 10px; cursor: pointer; box-shadow: 0 0 18px rgba(16,185,129,.35); transition: transform .12s; }
+  button.save:active { transform: scale(.97); }
+  button.save.danger { background: linear-gradient(135deg, #e5484d, #b91c1c); box-shadow: 0 0 16px rgba(229,72,77,.35); }
+  button.save.ghost { background: var(--glass-2); border: 1px solid rgba(255,255,255,.12); box-shadow: none; }
+
+  .back { color: var(--emerald); cursor: pointer; margin-bottom: 12px; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; }
+  .field { margin: 12px 0; }
+  .field label { display: block; margin-bottom: 6px; }
+
   #toast {
-    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(60px);
-    background: #2ea043; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 14px;
-    transition: transform .25s; z-index: 9;
+    position: fixed; left: 50%; bottom: calc(22px + var(--safe-bottom)); transform: translateX(-50%) translateY(70px);
+    background: linear-gradient(135deg, var(--emerald), var(--cyan)); color: #fff; padding: 11px 20px;
+    border-radius: 22px; font-size: 14px; font-weight: 600; z-index: 99; box-shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 22px rgba(16,185,129,.4);
+    transition: transform .28s cubic-bezier(.34,1.56,.64,1); white-space: nowrap;
   }
   #toast.show { transform: translateX(-50%) translateY(0); }
-  .field { margin: 10px 0; }
-  .field label { display: block; margin-bottom: 4px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aurora .blob, #app { animation: none !important; }
+  }
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true">
+  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+  <span class="grid"></span>
+</div>
+<header class="topbar">
+  <span class="tb-logo"><svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>VectorGuard</span>
+  <span class="tb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z"/></svg></span>
+</header>
+
 <div id="app"><p class="hint">…</p></div>
 <div id="toast"></div>
 
 <script>
 const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0b0d12'); } catch(_){} try { tg.setBackgroundColor('#0b0d12'); } catch(_){} }
 const INIT = tg?.initData || "";
 const app = document.getElementById("app");
 const toastEl = document.getElementById("toast");
@@ -85,7 +175,7 @@ const I18N = {
     loading: "Yuklanmoqda…", openInTg: "Bu sahifa Telegram ichida ochilishi kerak.", error: "Xatolik",
     groups: "Guruhlaringiz", addOther: "Boshqa guruhga qo'shish", addFirst: "Guruhimga qo'shish",
     noGroups: "Siz admin bo'lgan guruh topilmadi. Botni guruhingizga admin qilib qo'shing — himoya darhol ishlaydi.",
-    back: "‹ Guruhlar",
+    back: "Guruhlar", active: "FAOL HIMOYA", protected: "Himoyalangan",
     sTotal: "Jami so'rov", sConv: "Konversiya", sStopped: "To'xtatilgan", sJoins7: "7 kun kirish",
     sSlide: "O'rt. slider", sBans: "Ban/kick",
     presetTitle: "Himoya preseti", soft: "Yumshoq", medium: "O'rta", strict: "Qattiq", current: "Joriy",
@@ -95,15 +185,16 @@ const I18N = {
     captcha: "Captcha turi", cSlider: "Slayder", cButton: "Tugma", cMath: "Matematika",
     warnLimit: "Ogohlantirish limiti", welcome: "Welcome xabar", rules: "Qoidalar (/rules)",
     tag: "Tasdiq tegi (≤16, emojisiz)", save: "Saqlash",
-    ann: "📢 Jadvalli e'lonlar", annPh: "Yangi e'lon matni…", perHours: "soatda bir", add: "Qo'shish",
+    ann: "Jadvalli e'lonlar", annPh: "Yangi e'lon matni…", perHours: "soatda bir", add: "Qo'shish",
     noAnn: "Hali e'lon yo'q.", saved: "✓ Saqlandi", presetApplied: "✓ Preset qo'llandi",
     emptyText: "Matn bo'sh", added: "✓ Qo'shildi", removed: "✓ O'chirildi",
+    secVerify: "Tekshiruv", secMod: "Moderatsiya", secContent: "Kontent",
   },
   ru: {
     loading: "Загрузка…", openInTg: "Эту страницу нужно открыть внутри Telegram.", error: "Ошибка",
     groups: "Ваши группы", addOther: "Добавить в другую группу", addFirst: "Добавить в мою группу",
     noGroups: "Групп, где вы администратор, не найдено. Добавьте бота в группу администратором — защита заработает сразу.",
-    back: "‹ Группы",
+    back: "Группы", active: "АКТИВНАЯ ЗАЩИТА", protected: "Защищено",
     sTotal: "Всего заявок", sConv: "Конверсия", sStopped: "Остановлено", sJoins7: "Вступили за 7 дней",
     sSlide: "Ср. слайдер", sBans: "Бан/кик",
     presetTitle: "Пресет защиты", soft: "Мягкий", medium: "Средний", strict: "Строгий", current: "Текущий",
@@ -113,15 +204,16 @@ const I18N = {
     captcha: "Тип капчи", cSlider: "Слайдер", cButton: "Кнопка", cMath: "Математика",
     warnLimit: "Лимит предупреждений", welcome: "Приветствие", rules: "Правила (/rules)",
     tag: "Тег подтверждения (≤16, без эмодзи)", save: "Сохранить",
-    ann: "📢 Объявления по расписанию", annPh: "Текст нового объявления…", perHours: "ч — периодичность", add: "Добавить",
+    ann: "Объявления по расписанию", annPh: "Текст нового объявления…", perHours: "ч — периодичность", add: "Добавить",
     noAnn: "Объявлений пока нет.", saved: "✓ Сохранено", presetApplied: "✓ Пресет применён",
     emptyText: "Пустой текст", added: "✓ Добавлено", removed: "✓ Удалено",
+    secVerify: "Проверка", secMod: "Модерация", secContent: "Контент",
   },
   en: {
     loading: "Loading…", openInTg: "This page must be opened inside Telegram.", error: "Error",
     groups: "Your groups", addOther: "Add to another group", addFirst: "Add to my group",
     noGroups: "No groups where you are an admin. Add the bot to your group as an admin — protection starts right away.",
-    back: "‹ Groups",
+    back: "Groups", active: "ACTIVE PROTECTION", protected: "Protected",
     sTotal: "Total requests", sConv: "Conversion", sStopped: "Stopped", sJoins7: "Joined in 7 days",
     sSlide: "Avg. slider", sBans: "Ban/kick",
     presetTitle: "Protection preset", soft: "Soft", medium: "Medium", strict: "Strict", current: "Current",
@@ -131,9 +223,10 @@ const I18N = {
     captcha: "Captcha type", cSlider: "Slider", cButton: "Button", cMath: "Math",
     warnLimit: "Warning limit", welcome: "Welcome message", rules: "Rules (/rules)",
     tag: "Verified tag (≤16, no emoji)", save: "Save",
-    ann: "📢 Scheduled announcements", annPh: "New announcement text…", perHours: "h — repeat interval", add: "Add",
+    ann: "Scheduled announcements", annPh: "New announcement text…", perHours: "h — repeat interval", add: "Add",
     noAnn: "No announcements yet.", saved: "✓ Saved", presetApplied: "✓ Preset applied",
     emptyText: "Text is empty", added: "✓ Added", removed: "✓ Removed",
+    secVerify: "Verification", secMod: "Moderation", secContent: "Content",
   },
 };
 const norm = c => { const b = String(c || "").split("-")[0].toLowerCase(); return I18N[b] ? b : "en"; };
@@ -158,30 +251,46 @@ function addToGroup(){
   try { tg.openTelegramLink(u); } catch(_) { location.href = u; }
 }
 
+function avatarHtml(title){
+  const t = String(title || "G");
+  const ch = [...t][0] ? [...t][0].toUpperCase() : "G";
+  let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return `<span class="gav" style="background:linear-gradient(135deg,hsl(${h},68%,55%),hsl(${(h+42)%360},64%,46%))">${esc(ch)}</span>`;
+}
+
 async function loadGroups(){
-  app.innerHTML = `<h1>🛡 VectorGuard</h1><p class="hint">${esc(L.groups)}</p><div id="gl"><p class="hint">${esc(L.loading)}</p></div>`;
+  app.innerHTML = `
+    <div class="hero">
+      <div class="hero-logo"><svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg></div>
+      <div><h1>VectorGuard</h1><p class="hint">${esc(L.groups)}</p></div>
+    </div>
+    <div id="gl"><p class="hint">${esc(L.loading)}</p></div>`;
   try {
     const { groups, add_url, lang } = await api("/api/dashboard/groups");
-    if (lang) { setLang(lang); app.querySelector(".hint").textContent = L.groups; }
+    if (lang) { setLang(lang); const h = app.querySelector(".hero .hint"); if (h) h.textContent = L.groups; }
     const gl = document.getElementById("gl");
     // G5: guruhga qo'shish (admin huquqlari oldindan belgilangan, ref=app)
     const addBtn = (add_url && add_url.startsWith("https://t.me/"))
-      ? `<button class="save" style="width:100%;margin-top:12px" onclick="addToGroup()">➕ ${esc(groups.length ? L.addOther : L.addFirst)}</button>`
+      ? `<button class="save" style="width:100%;margin-top:14px" onclick="addToGroup()">➕ ${esc(groups.length ? L.addOther : L.addFirst)}</button>`
       : "";
     window.__addUrl = add_url;
-    if (!groups.length){ gl.innerHTML = `<p class="hint">${esc(L.noGroups)}</p>${addBtn}`; return; }
+    if (!groups.length){ gl.innerHTML = `<div class="card"><p class="hint">${esc(L.noGroups)}</p></div>${addBtn}`; return; }
     gl.innerHTML = groups.map(g =>
-      `<div class="card group" onclick="loadGroup(${g.id})"><span>${esc(g.title)}</span><span class="chev">›</span></div>`
+      `<div class="card group" onclick="loadGroup(${g.id})">`+
+        avatarHtml(g.title)+
+        `<div class="gmeta"><div class="gt">${esc(g.title)}</div><div class="gs mono">● ${esc(L.active)}</div></div>`+
+        `<span class="chev">›</span>`+
+      `</div>`
     ).join("") + addBtn;
-  } catch(e){ app.innerHTML = `<p class="hint">${esc(L.error)}: ${esc(e.message)}</p>`; }
+  } catch(e){ app.innerHTML = `<div class="card"><p class="hint">${esc(L.error)}: ${esc(e.message)}</p></div>`; }
 }
 
 async function loadGroup(id){
-  app.innerHTML = `<span class="back" onclick="loadGroups()">${esc(L.back)}</span><p class="hint">${esc(L.loading)}</p>`;
+  app.innerHTML = `<span class="back" onclick="loadGroups()">‹ ${esc(L.back)}</span><p class="hint">${esc(L.loading)}</p>`;
   try {
     const { settings, stats } = await api("/api/dashboard/group", { group_id: id });
     render(id, settings, stats);
-  } catch(e){ app.innerHTML = `<span class="back" onclick="loadGroups()">${esc(L.back)}</span><p class="hint">${esc(L.error)}: ${esc(e.message)}</p>`; }
+  } catch(e){ app.innerHTML = `<span class="back" onclick="loadGroups()">‹ ${esc(L.back)}</span><p class="hint">${esc(L.error)}: ${esc(e.message)}</p>`; }
 }
 
 function statCard(n, l){ return `<div class="stat"><div class="n">${n}</div><div class="l">${esc(l)}</div></div>`; }
@@ -189,9 +298,19 @@ function statCard(n, l){ return `<div class="stat"><div class="n">${n}</div><div
 function render(id, s, st){
   const langs = [["", L.auto], ["uz", "O'zbekcha"], ["ru", "Русский"], ["en", "English"]];
   const presetName = { soft: L.soft, medium: L.medium, strict: L.strict }[s.preset] || s.preset || "—";
+  const score = { strict: 98, medium: 86, soft: 72 }[s.preset] || 80;
   app.innerHTML = `
-    <span class="back" onclick="loadGroups()">${esc(L.back)}</span>
+    <span class="back" onclick="loadGroups()">‹ ${esc(L.back)}</span>
     <h1>${esc(s.title)}</h1>
+    <div class="card score-card">
+      <div class="score" style="--p:${score}">
+        <div class="score-in"><div class="score-val">${score}</div><div class="score-lbl">${esc(L.protected)}</div></div>
+      </div>
+      <div class="score-meta">
+        <div class="score-mode">${esc(presetName)}</div>
+        <p class="hint">${esc(L.presetTitle)}</p>
+      </div>
+    </div>
     <div class="grid">
       ${statCard(st.total, L.sTotal)}
       ${statCard(st.conversion + "%", L.sConv)}
@@ -202,22 +321,33 @@ function render(id, s, st){
     </div>
     <div class="card">
       <label>${esc(L.presetTitle)}</label>
-      <div class="row" style="gap:6px;margin-top:8px">
-        <button class="save" style="flex:1;background:#059669" onclick="applyPreset(${id},'soft')">🟢 ${esc(L.soft)}</button>
-        <button class="save" style="flex:1" onclick="applyPreset(${id},'medium')">🟡 ${esc(L.medium)}</button>
-        <button class="save" style="flex:1;background:#dc2626" onclick="applyPreset(${id},'strict')">🔴 ${esc(L.strict)}</button>
+      <div class="seg">
+        <button class="seg-btn soft${s.preset==='soft'?' on':''}" onclick="applyPreset(${id},'soft')">🟢 ${esc(L.soft)}</button>
+        <button class="seg-btn medium${s.preset==='medium'?' on':''}" onclick="applyPreset(${id},'medium')">🟡 ${esc(L.medium)}</button>
+        <button class="seg-btn strict${s.preset==='strict'?' on':''}" onclick="applyPreset(${id},'strict')">🔴 ${esc(L.strict)}</button>
       </div>
-      <p class="hint" style="margin-top:6px">${esc(L.current)}: ${esc(presetName)}</p>
     </div>
+    <h2>${esc(L.secVerify)}</h2>
     <div class="card">
       <div class="row"><label>${esc(L.timeout)}</label>
         <select id="timeout" style="width:auto" onchange="setF(${id},'verify_timeout_min',this.value)">
           ${[3,5,10,15].map(m=>`<option value="${m}" ${s.verify_timeout_min==m?"selected":""}>${m} ${esc(L.min)}</option>`).join("")}
         </select></div>
+      <div class="row"><label>${esc(L.captcha)}</label>
+        <select style="width:auto" onchange="setF(${id},'captcha_mode',this.value)">
+          ${[["slider",L.cSlider],["button",L.cButton],["math",L.cMath]].map(([c,l])=>`<option value="${c}" ${s.captcha_mode==c?"selected":""}>${esc(l)}</option>`).join("")}
+        </select></div>
+      <div class="row"><label>${esc(L.warnLimit)}</label>
+        <select style="width:auto" onchange="setF(${id},'warn_limit',this.value)">
+          ${[2,3,4,5].map(n=>`<option value="${n}" ${s.warn_limit==n?"selected":""}>${n}</option>`).join("")}
+        </select></div>
       <div class="row"><label>${esc(L.lang)}</label>
         <select id="lang" style="width:auto" onchange="setF(${id},'language',this.value)">
           ${langs.map(([c,l])=>`<option value="${c}" ${s.language==c?"selected":""}>${esc(l)}</option>`).join("")}
         </select></div>
+    </div>
+    <h2>${esc(L.secMod)}</h2>
+    <div class="card">
       <div class="row"><label>${esc(L.cleanService)}</label>
         <div class="sw"><input type="checkbox" ${s.clean_service?"checked":""} onchange="setF(${id},'clean_service',this.checked)"><span></span></div></div>
       <div class="row"><label>${esc(L.linkFilter)}</label>
@@ -228,15 +358,8 @@ function render(id, s, st){
         <div class="sw"><input type="checkbox" ${s.admin_error?"checked":""} onchange="setF(${id},'admin_error',this.checked)"><span></span></div></div>
       <div class="row"><label>${esc(L.anonAdmin)}</label>
         <div class="sw"><input type="checkbox" ${s.anon_admin?"checked":""} onchange="setF(${id},'anon_admin',this.checked)"><span></span></div></div>
-      <div class="row"><label>${esc(L.captcha)}</label>
-        <select style="width:auto" onchange="setF(${id},'captcha_mode',this.value)">
-          ${[["slider",L.cSlider],["button",L.cButton],["math",L.cMath]].map(([c,l])=>`<option value="${c}" ${s.captcha_mode==c?"selected":""}>${esc(l)}</option>`).join("")}
-        </select></div>
-      <div class="row"><label>${esc(L.warnLimit)}</label>
-        <select style="width:auto" onchange="setF(${id},'warn_limit',this.value)">
-          ${[2,3,4,5].map(n=>`<option value="${n}" ${s.warn_limit==n?"selected":""}>${n}</option>`).join("")}
-        </select></div>
     </div>
+    <h2>${esc(L.secContent)}</h2>
     <div class="card">
       <div class="field"><label>${esc(L.welcome)}</label>
         <textarea id="wm">${esc(s.welcome_message)}</textarea>
@@ -245,16 +368,16 @@ function render(id, s, st){
         <textarea id="rt">${esc(s.rules_text)}</textarea>
         <button class="save" onclick="setF(${id},'rules_text',document.getElementById('rt').value)">${esc(L.save)}</button></div>
       <div class="field"><label>${esc(L.tag)}</label>
-        <input id="vt" maxlength="16" value="${esc(s.verified_tag)}" style="width:100%;padding:9px;border-radius:9px;border:0;background:var(--bg);color:var(--text);font-size:15px">
+        <input id="vt" maxlength="16" value="${esc(s.verified_tag)}">
         <button class="save" onclick="setF(${id},'verified_tag',document.getElementById('vt').value)">${esc(L.save)}</button></div>
     </div>
+    <h2>📢 ${esc(L.ann)}</h2>
     <div class="card">
-      <label>${esc(L.ann)}</label>
       <div id="annlist"><p class="hint">${esc(L.loading)}</p></div>
-      <div class="field" style="margin-top:8px">
+      <div class="field" style="margin-top:10px">
         <textarea id="anntext" placeholder="${esc(L.annPh)}"></textarea>
-        <div class="row" style="margin-top:6px">
-          <input id="annint" type="number" min="1" max="720" value="24" style="width:72px;padding:8px;border-radius:8px;border:0;background:var(--bg);color:var(--text)">
+        <div class="row" style="margin-top:8px;border:0;padding:0">
+          <input id="annint" type="number" min="1" max="720" value="24" style="width:72px">
           <span class="hint">${esc(L.perHours)}</span>
           <button class="save" style="margin-left:auto" onclick="annAdd(${id})">${esc(L.add)}</button>
         </div>
@@ -278,10 +401,10 @@ async function loadAnns(id){
     const el = document.getElementById("annlist"); if (!el) return;
     if (!announcements.length){ el.innerHTML = `<p class="hint">${esc(L.noAnn)}</p>`; return; }
     el.innerHTML = announcements.map(a =>
-      `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bg)">`+
-      `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.enabled?"✅":"⚪"} ${a.interval_hours}h: ${esc(a.text)}</span>`+
-      `<button class="save" style="padding:4px 10px;margin:0 4px" onclick="annToggle(${id},${a.id})">${a.enabled?"⏸":"▶"}</button>`+
-      `<button class="save" style="padding:4px 10px;margin:0;background:#dc2626" onclick="annRemove(${id},${a.id})">🗑</button>`+
+      `<div class="row">`+
+      `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.enabled?"✅":"⚪"} <span class="mono">${a.interval_hours}h</span> ${esc(a.text)}</span>`+
+      `<button class="save ghost" style="padding:5px 10px;margin:0 4px" onclick="annToggle(${id},${a.id})">${a.enabled?"⏸":"▶"}</button>`+
+      `<button class="save danger" style="padding:5px 10px;margin:0" onclick="annRemove(${id},${a.id})">🗑</button>`+
       `</div>`
     ).join("");
   } catch(e){ const el=document.getElementById("annlist"); if(el) el.innerHTML=`<p class="hint">${esc(e.message)}</p>`; }
@@ -297,7 +420,7 @@ async function annToggle(id, aid){ try { await api("/api/dashboard/announce_togg
 async function annRemove(id, aid){ try { await api("/api/dashboard/announce_remove",{group_id:id,ann_id:aid}); toast(L.removed); loadAnns(id); } catch(e){ toast("✗ "+e.message); } }
 
 setLang(tg?.initDataUnsafe?.user?.language_code);
-if (!INIT) app.innerHTML = `<p class="hint">${esc(L.openInTg)}</p>`;
+if (!INIT) app.innerHTML = `<div class="card"><p class="hint">${esc(L.openInTg)}</p></div>`;
 else loadGroups();
 </script>
 </body>
