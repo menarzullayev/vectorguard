@@ -136,6 +136,26 @@
   .field { margin: 12px 0; }
   .field label { display: block; margin-bottom: 6px; }
 
+  /* ── Advanced nav rows ── */
+  .navr { display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: transform .12s; }
+  .navr:active { transform: scale(.99); }
+  .navr .nl { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 14.5px; display: flex; align-items: center; gap: 11px; }
+  .navr .chev { color: var(--hint); font-size: 22px; }
+
+  /* ── Lock chips ── */
+  .lockgrid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lchip { padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: var(--glass-2); color: var(--hint); font-family: 'JetBrains Mono', monospace; font-size: 12.5px; cursor: pointer; transition: transform .1s, background .2s, color .2s; }
+  .lchip:active { transform: scale(.94); }
+  .lchip.on { background: linear-gradient(135deg, var(--emerald), var(--cyan)); color: #fff; border-color: transparent; box-shadow: 0 0 12px rgba(16,185,129,.4); }
+
+  /* ── CRUD item rows ── */
+  .itemrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .itemrow:last-child { border-bottom: 0; }
+  .itemrow .ic { flex: 1; min-width: 0; }
+  .itemrow .ic .k { font-family: 'JetBrains Mono', monospace; color: var(--emerald); font-size: 13px; word-break: break-word; }
+  .itemrow .ic .v { color: var(--hint); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tagm { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--cyan); margin-left: 4px; }
+
   #toast {
     position: fixed; left: 50%; bottom: calc(22px + var(--safe-bottom)); transform: translateX(-50%) translateY(70px);
     background: linear-gradient(135deg, var(--emerald), var(--cyan)); color: #fff; padding: 11px 20px;
@@ -189,6 +209,14 @@ const I18N = {
     noAnn: "Hali e'lon yo'q.", saved: "✓ Saqlandi", presetApplied: "✓ Preset qo'llandi",
     emptyText: "Matn bo'sh", added: "✓ Qo'shildi", removed: "✓ O'chirildi",
     secVerify: "Tekshiruv", secMod: "Moderatsiya", secContent: "Kontent",
+    cleanCmd: "Buyruqlarni tozalash", antiPin: "Kanal pinini bekor", cleanLinked: "Linked postlarni tozalash",
+    advanced: "Qo'shimcha",
+    locksT: "Qulflar", locksDesc: "Tanlangan turdagi xabarlar (admin bo'lmaganlarda) avtomatik yo'q qilinadi.", lockAction: "Qulf harakati",
+    notesT: "Eslatmalar", notesDesc: "#trigger yozilsa bot saqlangan javobni yuboradi.", trigPh: "trigger (masalan: rules)", contentPh: "Javob matni…", noNotes: "Hali eslatma yo'q.",
+    filtersT: "Filtrlar", filtersDesc: "Xabar matnida kalit so'z uchrasa bot javob beradi.", kwPh: "kalit so'z", replyPh: "Javob matni…", mode: "Rejim", noFilters: "Hali filtr yo'q.",
+    blockT: "Bloklist", blockDesc: "Mos keluvchi xabarlar o'chiriladi (yoki tanlangan harakat).", wordPh: "so'z yoki shablon", defAction: "Standart harakat", noBlock: "Hali element yo'q.",
+    backGroup: "Guruh",
+    act: { delete: "O'chirish", warn: "Ogohlantirish", mute: "Mute", ban: "Ban", kick: "Kick" },
   },
   ru: {
     loading: "Загрузка…", openInTg: "Эту страницу нужно открыть внутри Telegram.", error: "Ошибка",
@@ -208,6 +236,14 @@ const I18N = {
     noAnn: "Объявлений пока нет.", saved: "✓ Сохранено", presetApplied: "✓ Пресет применён",
     emptyText: "Пустой текст", added: "✓ Добавлено", removed: "✓ Удалено",
     secVerify: "Проверка", secMod: "Модерация", secContent: "Контент",
+    cleanCmd: "Очистка команд", antiPin: "Отмена пина канала", cleanLinked: "Очистка постов канала",
+    advanced: "Дополнительно",
+    locksT: "Блокировки", locksDesc: "Сообщения выбранного типа (у неадминов) удаляются автоматически.", lockAction: "Действие блокировки",
+    notesT: "Заметки", notesDesc: "При вводе #trigger бот отправит сохранённый ответ.", trigPh: "триггер (напр.: rules)", contentPh: "Текст ответа…", noNotes: "Заметок пока нет.",
+    filtersT: "Фильтры", filtersDesc: "Если в тексте есть ключевое слово — бот ответит.", kwPh: "ключевое слово", replyPh: "Текст ответа…", mode: "Режим", noFilters: "Фильтров пока нет.",
+    blockT: "Блоклист", blockDesc: "Подходящие сообщения удаляются (или выбранное действие).", wordPh: "слово или шаблон", defAction: "Действие по умолчанию", noBlock: "Элементов пока нет.",
+    backGroup: "Группа",
+    act: { delete: "Удалить", warn: "Предупредить", mute: "Мут", ban: "Бан", kick: "Кик" },
   },
   en: {
     loading: "Loading…", openInTg: "This page must be opened inside Telegram.", error: "Error",
@@ -227,6 +263,14 @@ const I18N = {
     noAnn: "No announcements yet.", saved: "✓ Saved", presetApplied: "✓ Preset applied",
     emptyText: "Text is empty", added: "✓ Added", removed: "✓ Removed",
     secVerify: "Verification", secMod: "Moderation", secContent: "Content",
+    cleanCmd: "Clean commands", antiPin: "Cancel channel pin", cleanLinked: "Clean linked posts",
+    advanced: "Advanced",
+    locksT: "Locks", locksDesc: "Messages of the selected type (from non-admins) are removed automatically.", lockAction: "Lock action",
+    notesT: "Notes", notesDesc: "Typing #trigger makes the bot send the saved reply.", trigPh: "trigger (e.g. rules)", contentPh: "Reply text…", noNotes: "No notes yet.",
+    filtersT: "Filters", filtersDesc: "If a keyword appears in a message, the bot replies.", kwPh: "keyword", replyPh: "Reply text…", mode: "Mode", noFilters: "No filters yet.",
+    blockT: "Blocklist", blockDesc: "Matching messages are deleted (or the chosen action).", wordPh: "word or pattern", defAction: "Default action", noBlock: "No items yet.",
+    backGroup: "Group",
+    act: { delete: "Delete", warn: "Warn", mute: "Mute", ban: "Ban", kick: "Kick" },
   },
 };
 const norm = c => { const b = String(c || "").split("-")[0].toLowerCase(); return I18N[b] ? b : "en"; };
@@ -358,6 +402,12 @@ function render(id, s, st){
         <div class="sw"><input type="checkbox" ${s.admin_error?"checked":""} onchange="setF(${id},'admin_error',this.checked)"><span></span></div></div>
       <div class="row"><label>${esc(L.anonAdmin)}</label>
         <div class="sw"><input type="checkbox" ${s.anon_admin?"checked":""} onchange="setF(${id},'anon_admin',this.checked)"><span></span></div></div>
+      <div class="row"><label>${esc(L.cleanCmd)}</label>
+        <div class="sw"><input type="checkbox" ${s.clean_commands?"checked":""} onchange="setF(${id},'clean_commands',this.checked)"><span></span></div></div>
+      <div class="row"><label>${esc(L.antiPin)}</label>
+        <div class="sw"><input type="checkbox" ${s.antichannelpin?"checked":""} onchange="setF(${id},'antichannelpin',this.checked)"><span></span></div></div>
+      <div class="row"><label>${esc(L.cleanLinked)}</label>
+        <div class="sw"><input type="checkbox" ${s.cleanlinked?"checked":""} onchange="setF(${id},'cleanlinked',this.checked)"><span></span></div></div>
     </div>
     <h2>${esc(L.secContent)}</h2>
     <div class="card">
@@ -382,9 +432,155 @@ function render(id, s, st){
           <button class="save" style="margin-left:auto" onclick="annAdd(${id})">${esc(L.add)}</button>
         </div>
       </div>
-    </div>`;
+    </div>
+    <h2>${esc(L.advanced)}</h2>
+    <div class="card navr" onclick="openLocks(${id})"><span class="nl">🔒 ${esc(L.locksT)}</span><span class="chev">›</span></div>
+    <div class="card navr" onclick="openNotes(${id})"><span class="nl">📝 ${esc(L.notesT)}</span><span class="chev">›</span></div>
+    <div class="card navr" onclick="openFilters(${id})"><span class="nl">🧩 ${esc(L.filtersT)}</span><span class="chev">›</span></div>
+    <div class="card navr" onclick="openBlocklist(${id})"><span class="nl">🚫 ${esc(L.blockT)}</span><span class="chev">›</span></div>`;
   loadAnns(id);
 }
+
+// ── Parite sub-ekranlar: locks / notes / filters / blocklist ───────────────────
+function backTo(id){ return `<span class="back" onclick="loadGroup(${id})">‹ ${esc(L.backGroup)}</span>`; }
+function haptic(){ try { tg?.HapticFeedback?.impactOccurred("light"); } catch(_){} }
+
+async function openLocks(id){
+  app.innerHTML = `${backTo(id)}<p class="hint">${esc(L.loading)}</p>`;
+  try {
+    const d = await api("/api/dashboard/locks", { group_id: id });
+    const active = new Set(d.active);
+    const chips = d.all.map(t =>
+      `<button class="lchip${active.has(t)?" on":""}" onclick="lockToggle(${id},'${t}',this)">${esc(t)}</button>`
+    ).join("");
+    const actSel = d.actions.map(a =>
+      `<option value="${a}" ${d.action===a?"selected":""}>${esc((L.act[a])||a)}</option>`
+    ).join("");
+    app.innerHTML = `${backTo(id)}
+      <h1>🔒 ${esc(L.locksT)}</h1><p class="hint">${esc(L.locksDesc)}</p>
+      <div class="card"><div class="lockgrid">${chips}</div></div>
+      <div class="card"><div class="row"><label>${esc(L.lockAction)}</label>
+        <select style="width:auto" onchange="lockAction(${id},this.value)">${actSel}</select></div></div>`;
+  } catch(e){ app.innerHTML = `${backTo(id)}<div class="card"><p class="hint">${esc(L.error)}: ${esc(e.message)}</p></div>`; }
+}
+async function lockToggle(id, type, el){
+  const on = !el.classList.contains("on");
+  try { await api("/api/dashboard/lock_toggle", { group_id:id, lock_type:type, on }); el.classList.toggle("on", on); haptic(); }
+  catch(e){ toast("✗ " + e.message); }
+}
+async function lockAction(id, action){
+  try { await api("/api/dashboard/lock_action", { group_id:id, action }); toast(L.saved); }
+  catch(e){ toast("✗ " + e.message); }
+}
+
+async function openNotes(id){
+  app.innerHTML = `${backTo(id)}
+    <h1>📝 ${esc(L.notesT)}</h1><p class="hint">${esc(L.notesDesc)}</p>
+    <div class="card">
+      <div class="field"><input id="ntrig" maxlength="64" placeholder="${esc(L.trigPh)}"></div>
+      <div class="field"><textarea id="ncont" placeholder="${esc(L.contentPh)}"></textarea></div>
+      <button class="save" style="width:100%" onclick="noteAdd(${id})">${esc(L.add)}</button>
+    </div>
+    <div id="nlist"><p class="hint">${esc(L.loading)}</p></div>`;
+  loadNotes(id);
+}
+async function loadNotes(id){
+  try {
+    const { notes } = await api("/api/dashboard/notes", { group_id: id });
+    const el = document.getElementById("nlist"); if (!el) return;
+    if (!notes.length){ el.innerHTML = `<div class="card"><p class="hint">${esc(L.noNotes)}</p></div>`; return; }
+    el.innerHTML = `<div class="card">` + notes.map(n =>
+      `<div class="itemrow"><div class="ic"><div class="k">#${esc(n.trigger)}</div><div class="v">${esc(n.content)}</div></div>`+
+      `<button class="save danger" style="padding:6px 10px;margin:0" onclick="noteRemove(${id},${n.id})">🗑</button></div>`
+    ).join("") + `</div>`;
+  } catch(e){ const el=document.getElementById("nlist"); if(el) el.innerHTML=`<p class="hint">${esc(e.message)}</p>`; }
+}
+async function noteAdd(id){
+  const trigger=document.getElementById("ntrig").value.trim();
+  const content=document.getElementById("ncont").value;
+  if(!trigger || !content.trim()){ toast(L.emptyText); return; }
+  try { await api("/api/dashboard/note_add", { group_id:id, trigger, content });
+    document.getElementById("ntrig").value=""; document.getElementById("ncont").value=""; toast(L.added); loadNotes(id); }
+  catch(e){ toast("✗ "+e.message); }
+}
+async function noteRemove(id, iid){ try { await api("/api/dashboard/note_remove",{group_id:id,item_id:iid}); toast(L.removed); loadNotes(id); } catch(e){ toast("✗ "+e.message); } }
+
+async function openFilters(id){
+  app.innerHTML = `${backTo(id)}
+    <h1>🧩 ${esc(L.filtersT)}</h1><p class="hint">${esc(L.filtersDesc)}</p>
+    <div class="card">
+      <div class="field"><input id="fkw" maxlength="128" placeholder="${esc(L.kwPh)}"></div>
+      <div class="field"><textarea id="frep" placeholder="${esc(L.replyPh)}"></textarea></div>
+      <button class="save" style="width:100%" onclick="filterAdd(${id})">${esc(L.add)}</button>
+    </div>
+    <div id="flist"><p class="hint">${esc(L.loading)}</p></div>`;
+  loadFilters(id);
+}
+async function loadFilters(id){
+  try {
+    const { filters } = await api("/api/dashboard/filters", { group_id: id });
+    const el = document.getElementById("flist"); if (!el) return;
+    if (!filters.length){ el.innerHTML = `<div class="card"><p class="hint">${esc(L.noFilters)}</p></div>`; return; }
+    el.innerHTML = `<div class="card">` + filters.map(f =>
+      `<div class="itemrow"><div class="ic"><div class="k">${esc(f.keyword)}<span class="tagm">[${esc(f.match_mode)}]</span></div><div class="v">${esc(f.reply)}</div></div>`+
+      `<button class="save danger" style="padding:6px 10px;margin:0" onclick="filterRemove(${id},${f.id})">🗑</button></div>`
+    ).join("") + `</div>`;
+  } catch(e){ const el=document.getElementById("flist"); if(el) el.innerHTML=`<p class="hint">${esc(e.message)}</p>`; }
+}
+async function filterAdd(id){
+  const keyword=document.getElementById("fkw").value.trim();
+  const reply=document.getElementById("frep").value;
+  if(!keyword || !reply.trim()){ toast(L.emptyText); return; }
+  try { await api("/api/dashboard/filter_add", { group_id:id, keyword, reply });
+    document.getElementById("fkw").value=""; document.getElementById("frep").value=""; toast(L.added); loadFilters(id); }
+  catch(e){ toast("✗ "+e.message); }
+}
+async function filterRemove(id, iid){ try { await api("/api/dashboard/filter_remove",{group_id:id,item_id:iid}); toast(L.removed); loadFilters(id); } catch(e){ toast("✗ "+e.message); } }
+
+async function openBlocklist(id){
+  app.innerHTML = `${backTo(id)}<p class="hint">${esc(L.loading)}</p>`;
+  try {
+    const d = await api("/api/dashboard/blocklist", { group_id: id });
+    const modeSel = d.modes.map(m=>`<option value="${m}">${esc(m)}</option>`).join("");
+    const defSel = d.actions.map(a=>`<option value="${a}" ${d.action===a?"selected":""}>${esc((L.act[a])||a)}</option>`).join("");
+    app.innerHTML = `${backTo(id)}
+      <h1>🚫 ${esc(L.blockT)}</h1><p class="hint">${esc(L.blockDesc)}</p>
+      <div class="card">
+        <div class="field"><input id="bword" maxlength="128" placeholder="${esc(L.wordPh)}"></div>
+        <div class="row" style="padding:0;border:0;gap:8px">
+          <select id="bmode" style="flex:1">${modeSel}</select>
+          <button class="save" style="margin:0" onclick="blockAdd(${id})">${esc(L.add)}</button>
+        </div>
+      </div>
+      <div class="card"><div class="row"><label>${esc(L.defAction)}</label>
+        <select style="width:auto" onchange="blockAction(${id},this.value)">${defSel}</select></div></div>
+      <div id="blist"><p class="hint">${esc(L.loading)}</p></div>`;
+    loadBlock(id);
+  } catch(e){ app.innerHTML = `${backTo(id)}<div class="card"><p class="hint">${esc(L.error)}: ${esc(e.message)}</p></div>`; }
+}
+async function loadBlock(id){
+  try {
+    const { items } = await api("/api/dashboard/blocklist", { group_id: id });
+    const el = document.getElementById("blist"); if (!el) return;
+    if (!items.length){ el.innerHTML = `<div class="card"><p class="hint">${esc(L.noBlock)}</p></div>`; return; }
+    el.innerHTML = `<div class="card">` + items.map(b => {
+      const act = b.action ? ` {${esc((L.act[b.action])||b.action)}}` : "";
+      const m = b.match_mode!=="word" ? `<span class="tagm">[${esc(b.match_mode)}]</span>` : "";
+      return `<div class="itemrow"><div class="ic"><div class="k">${esc(b.word)}${m}</div><div class="v">${esc(act)}</div></div>`+
+        `<button class="save danger" style="padding:6px 10px;margin:0" onclick="blockRemove(${id},${b.id})">🗑</button></div>`;
+    }).join("") + `</div>`;
+  } catch(e){ const el=document.getElementById("blist"); if(el) el.innerHTML=`<p class="hint">${esc(e.message)}</p>`; }
+}
+async function blockAdd(id){
+  const word=document.getElementById("bword").value.trim();
+  const match_mode=document.getElementById("bmode").value;
+  if(!word){ toast(L.emptyText); return; }
+  try { await api("/api/dashboard/blocklist_add", { group_id:id, word, match_mode });
+    document.getElementById("bword").value=""; toast(L.added); loadBlock(id); }
+  catch(e){ toast("✗ "+e.message); }
+}
+async function blockAction(id, action){ try { await api("/api/dashboard/blocklist_action",{group_id:id,action}); toast(L.saved); } catch(e){ toast("✗ "+e.message); } }
+async function blockRemove(id, iid){ try { await api("/api/dashboard/blocklist_remove",{group_id:id,item_id:iid}); toast(L.removed); loadBlock(id); } catch(e){ toast("✗ "+e.message); } }
 
 async function setF(id, field, value){
   try { await api("/api/dashboard/setting", { group_id: id, field, value }); toast(L.saved); }
