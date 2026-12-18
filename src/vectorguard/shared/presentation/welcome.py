@@ -37,7 +37,7 @@ async def deliver_welcome(
     bot_id: int, chat_id: int, user: dict[str, Any], group: Group | None
 ) -> None:
     """Tasdiqlangan a'zoga welcome (fillings, media, clean_welcome, brending) + member tag."""
-    if group and (group.welcome_message or group.welcome_media_id):
+    if group and group.welcome_enabled and (group.welcome_message or group.welcome_media_id):
         raw = group.welcome_message or ""
         count = None
         if raw and ("{count}" in raw.lower() or "{membercount}" in raw.lower()):

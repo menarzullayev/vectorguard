@@ -73,6 +73,9 @@ class Group(Base):
     # W5. Xayrlashuv xabari (a'zo chiqqanda) + eski welcome'ni tozalash.
     goodbye_text: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     clean_welcome: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    # Welcome/goodbye yoqilganmi — matn saqlab, yuborishni to'xtatish (Rose should_*).
+    welcome_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
+    goodbye_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
     # W7. Forum topic — mod harakat/log xabarlari yuboriladigan topic (None = umumiy).
     action_topic_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Log kanal — mod harakatlar aks ettiriladi (None = o'chiq). log_bot_id = kanalda
@@ -81,6 +84,13 @@ class Group(Base):
     log_bot_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # Clean commands — /buyruq xabarlarini qayta ishlangach avto-o'chirish (tozalik).
     clean_commands: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    # Per-tur tozalash maskasi (0 = hamma tur). clean_service/clean_commands yoqilganda qo'llanadi.
+    clean_service_mask: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    clean_command_mask: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Pins (Rose 'pins'): antichannelpin — linked kanal auto-pin'ini bekor qilish;
+    # cleanlinked — linked kanaldan avto-forward postlarni o'chirish.
+    antichannelpin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    cleanlinked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
     # Admin modul. admin_error: non-admin buyruq ishlatganda xato javob (default ON).
     admin_error: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
     # anon_admin: anonim adminlarga (guruh nomidan yozuvchilar) ruxsat (default OFF — xavfsizlik).
@@ -411,6 +421,9 @@ class Lock(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     group_id: Mapped[int] = mapped_column(BigInteger, index=True)
     lock_type: Mapped[str] = mapped_column(String(24))  # url|forward|media|sticker|...
+    # Per-lock override (None = Group.lock_action) va sabab matni — Rose pariteti.
+    action: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
 
 class Connection(Base):

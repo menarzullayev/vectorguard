@@ -16,12 +16,17 @@ import re
 from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.filters import Command
-from aiogram.types import Message
+from aiogram.types import (
+    Message,
+    MessageOriginChannel,
+    MessageOriginHiddenUser,
+    MessageOriginUser,
+)
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from vectorguard.i18n import t
-from vectorguard.shared.domain.locks import LOCK_TYPES
+from vectorguard.shared.domain.locks import LOCK_ACTIONS, LOCK_TYPES
 from vectorguard.shared.domain.tiers import effective_tier, limit_for
 from vectorguard.shared.infrastructure.allowlist import is_allowed_origin
 from vectorguard.shared.infrastructure.antiflood import admin_cache
@@ -41,7 +46,6 @@ log = logging.getLogger(__name__)
 router = Router(name="locks")
 
 _GROUP = {"group", "supergroup"}
-_ACTIONS = ("delete", "warn", "mute", "ban", "kick")
 
 # Qo'llab-quvvatlanadigan qulf turlari (validatsiya + /locktypes).
 
@@ -51,6 +55,9 @@ _INVITE_RE = re.compile(r"(?i)(?:t|telegram)\.me/(?:joinchat/|\+)")
 _RTL_RE = re.compile(r"[‪-‮⁦-⁩‏]")
 _CYRILLIC_RE = re.compile(r"[Ѐ-ӿ]")
 _ARABIC_RE = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
+_CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]")
+# zalgo — ketma-ket 3+ birlashuvchi diakritik belgi (odatdagi matnda deyarli uchramaydi).
+_ZALGO_RE = re.compile(r"[\u0300-\u036f\u0483-\u0489\u1ab0-\u1aff\u1dc0-\u1dff]{3,}")
 
 
 def _message_locks(msg: Message) -> set[str]:
@@ -90,6 +97,26 @@ def _message_locks(msg: Message) -> set[str]:
         h.add("forward")
     if h & _MEDIA_SUBTYPES:
         h.add("media")
+    # P2b — kengaytirilgan turlar (Bot API 7.x–10.x)
+    if msg.has_media_spoiler:
+        h.add("spoiler")
+    if msg.external_reply:
+        h.add("externalreply")
+    if msg.paid_media:
+        h.add("paidmedia")
+    if msg.giveaway or msg.giveaway_winners:
+        h.add("giveaway")
+    if msg.checklist:
+        h.add("checklist")
+    if msg.media_group_id:
+        h.add("album")
+    origin = msg.forward_origin
+    if isinstance(origin, MessageOriginChannel):
+        h.add("forwardchannel")
+    elif isinstance(origin, MessageOriginUser | MessageOriginHiddenUser):
+        h.add("forwarduser")
+    if isinstance(origin, MessageOriginUser) and origin.sender_user.is_bot:
+        h.add("forwardbot")
 
     text = msg.text or msg.caption or ""
     ents = list(msg.entities or []) + list(msg.caption_entities or [])
@@ -123,6 +150,10 @@ def _message_locks(msg: Message) -> set[str]:
             h.add("cyrillic")
         if _ARABIC_RE.search(text):
             h.add("arabic")
+        if _CJK_RE.search(text):
+            h.add("cjk")
+        if _ZALGO_RE.search(text):
+            h.add("zalgo")
     h.add("all")  # 'all' qulf → har qanday non-admin xabar
     return h
 
@@ -236,7 +267,7 @@ async def cmd_lockaction(msg: Message, bot: Bot, session: AsyncSession) -> None:
         return
     lang, _ = g
     parts = (msg.text or "").split()
-    if len(parts) < 2 or parts[1].lower() not in _ACTIONS:
+    if len(parts) < 2 or parts[1].lower() not in LOCK_ACTIONS:
         await msg.answer(t("lockaction_usage", lang))
         return
     grp = await _ensure_group(session, msg)
@@ -255,27 +286,36 @@ def _is_command(msg: Message) -> bool:
 
 
 async def _enforce(
-    msg: Message, bot: Bot, session: AsyncSession, ltype: str, action: str, lang: str
+    msg: Message,
+    bot: Bot,
+    session: AsyncSession,
+    ltype: str,
+    action: str,
+    lang: str,
+    reason: str | None = None,
 ) -> None:
     with contextlib.suppress(Exception):
         await bot.delete_message(msg.chat.id, msg.message_id)
     if msg.from_user is None:
         return
     uid, name = msg.from_user.id, msg.from_user.full_name
+    rtext = reason or ltype  # per-lock sabab bo'lsa modlog/warn'da ko'rsatiladi
     # DIQQAT: mute/ban/kick FAQAT muvaffaqiyatda log qilinadi (soxta "muted" audit yozmasin).
     if action == "warn":
-        await _apply_warn(msg, bot, session, lang, 0, uid, name, f"lock:{ltype}", quiet=True)
+        await _apply_warn(
+            msg, bot, session, lang, 0, uid, name, reason or f"lock:{ltype}", quiet=True
+        )
     elif action == "mute":
         if await restrict_member(bot.id, msg.chat.id, uid, can_send=False):
-            await _log(session, msg.chat.id, 0, uid, "lock_mute", ltype)
+            await _log(session, msg.chat.id, 0, uid, "lock_mute", rtext)
     elif action == "ban":
         if await ban_member(bot.id, msg.chat.id, uid):
-            await _log(session, msg.chat.id, 0, uid, "lock_ban", ltype)
+            await _log(session, msg.chat.id, 0, uid, "lock_ban", rtext)
     elif action == "kick":
         if await kick_member(bot.id, msg.chat.id, uid):
-            await _log(session, msg.chat.id, 0, uid, "lock_kick", ltype)
+            await _log(session, msg.chat.id, 0, uid, "lock_kick", rtext)
     else:  # delete
-        await _log(session, msg.chat.id, 0, uid, "lock_del", ltype)
+        await _log(session, msg.chat.id, 0, uid, "lock_del", rtext)
 
 
 @router.message(F.chat.type.in_(_GROUP))
@@ -309,4 +349,6 @@ async def lock_scan(msg: Message, bot: Bot, session: AsyncSession) -> None:
     matched = locks & _message_locks(msg)
     if not matched:
         raise SkipHandler
-    await _enforce(msg, bot, session, sorted(matched)[0], action, await _lang(msg, session))
+    ltype = sorted(matched)[0]
+    override, reason = await lock_cache.detail(session, msg.chat.id, ltype)
+    await _enforce(msg, bot, session, ltype, override or action, await _lang(msg, session), reason)

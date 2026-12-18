@@ -143,7 +143,7 @@ async def on_chat_member(event: ChatMemberUpdated, bot: Bot, session: AsyncSessi
     if old in _PRESENT and new in _LEFT and not event.new_chat_member.user.is_bot:
         members_left_total.inc()
         group = await session.get(Group, event.chat.id)
-        if group and group.goodbye_text:
+        if group and group.goodbye_enabled and group.goodbye_text:
             u = event.new_chat_member.user
             ctx = build_context(
                 first=u.first_name,

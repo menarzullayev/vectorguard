@@ -37,7 +37,22 @@ LOCK_TYPES: frozenset[str] = frozenset(
         "rtl",
         "cyrillic",
         "arabic",
+        "cjk",
+        "zalgo",
         "text",
+        # media / forward kengaytmalari (Bot API 7.x–10.x)
+        "spoiler",
+        "externalreply",
+        "paidmedia",
+        "giveaway",
+        "checklist",
+        "album",
+        "forwardchannel",
+        "forwarduser",
+        "forwardbot",
         "all",
     }
 )
+
+# Qulf enforcement harakatlari (Group.lock_action va per-lock Lock.action uchun yagona manba).
+LOCK_ACTIONS: frozenset[str] = frozenset({"delete", "warn", "mute", "ban", "kick"})

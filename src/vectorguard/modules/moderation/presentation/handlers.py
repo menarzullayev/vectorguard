@@ -21,6 +21,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from vectorguard.config import settings
 from vectorguard.i18n import t
 from vectorguard.modules.verification.infrastructure.verification import unpin_all
+from vectorguard.shared.domain.clean import (
+    COMMAND_BITS,
+    SERVICE_BITS,
+    mask_from_names,
+    service_bit,
+    should_clean,
+)
 from vectorguard.shared.domain.time import as_utc
 from vectorguard.shared.infrastructure.db.models import Group, ModLog, ReportAdmin, Warn
 from vectorguard.shared.infrastructure.member_actions import (
@@ -207,9 +214,14 @@ async def cmd_logchannel(msg: Message, bot: Bot, session: AsyncSession) -> None:
         await msg.answer(t("logchannel_off", lang))
 
 
+def _clean_args(text: str | None) -> list[str]:
+    parts = (text or "").split(maxsplit=1)
+    return parts[1].split() if len(parts) > 1 else []
+
+
 @router.message(Command("cleancommands"))
 async def cmd_cleancommands(msg: Message, bot: Bot, session: AsyncSession) -> None:
-    """Buyruq xabarlarini avto-o'chirishni yoqadi/o'chiradi (guruh tozaligi)."""
+    """Buyruq tozalash: argumentsiz — toggle; off; yoki turlar (admin/user/other)."""
     from vectorguard.shared.presentation.cleancmd import clean_cmd_cache
 
     g = await _guard(msg, bot, session)
@@ -217,11 +229,51 @@ async def cmd_cleancommands(msg: Message, bot: Bot, session: AsyncSession) -> No
         return
     lang, _ = g
     group = await _ensure_group(session, msg)
-    group.clean_commands = not group.clean_commands
+    args = _clean_args(msg.text)
+    if not args:
+        group.clean_commands = not group.clean_commands
+        group.clean_command_mask = 0
+    elif args[0].lower() == "off":
+        group.clean_commands = False
+    else:
+        group.clean_commands = True
+        group.clean_command_mask = mask_from_names(args, COMMAND_BITS)
     await session.commit()
     clean_cmd_cache.invalidate(msg.chat.id)
-    key = "cleancommands_on" if group.clean_commands else "cleancommands_off"
-    await msg.answer(t(key, lang))
+    if not group.clean_commands:
+        await msg.answer(t("cleancommands_off", lang))
+    elif group.clean_command_mask:
+        types = ", ".join(k for k, b in COMMAND_BITS.items() if group.clean_command_mask & b)
+        await msg.answer(t("cleancommands_types", lang, types=types))
+    else:
+        await msg.answer(t("cleancommands_on", lang))
+
+
+@router.message(Command("cleanservice"))
+async def cmd_cleanservice(msg: Message, bot: Bot, session: AsyncSession) -> None:
+    """Xizmat tozalash: toggle / off / turlar (join/leave/photo/title/pin/other)."""
+    g = await _guard(msg, bot, session)
+    if g is None:
+        return
+    lang, _ = g
+    group = await _ensure_group(session, msg)
+    args = _clean_args(msg.text)
+    if not args:
+        group.clean_service = not group.clean_service
+        group.clean_service_mask = 0
+    elif args[0].lower() == "off":
+        group.clean_service = False
+    else:
+        group.clean_service = True
+        group.clean_service_mask = mask_from_names(args, SERVICE_BITS)
+    await session.commit()
+    if not group.clean_service:
+        await msg.answer(t("cleanservice_off", lang))
+    elif group.clean_service_mask:
+        types = ", ".join(k for k, b in SERVICE_BITS.items() if group.clean_service_mask & b)
+        await msg.answer(t("cleanservice_types", lang, types=types))
+    else:
+        await msg.answer(t("cleanservice_on", lang))
 
 
 # ── Ban / Mute / Kick ─────────────────────────────────────────────────────────
@@ -546,7 +598,11 @@ async def clean_service_messages(msg: Message, bot: Bot, session: AsyncSession) 
     if msg.chat.type not in _GROUP:
         return
     group = await session.get(Group, msg.chat.id)
-    if group and group.clean_service:
+    if (
+        group
+        and group.clean_service
+        and should_clean(group.clean_service_mask, service_bit(msg.content_type))
+    ):
         try:
             await bot.delete_message(msg.chat.id, msg.message_id)
         except Exception:
